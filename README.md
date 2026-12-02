@@ -2,7 +2,7 @@
 
 Study system design in plain English. Phases 0–5 follow the [curriculum spreadsheet](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit). Phase 6 stays in the source roadmap for later work.
 
-Open site/index.html in your browser. The study kit has no build dependencies and stores phase completion in that browser. For GitHub Pages, use the GitHub Actions source. The workflow checks the curriculum and then publishes the site directory.
+Open site/index.html in your browser. The study kit stores phase and skill progress in that browser. The GitHub Actions workflow checks the curriculum and builds a static copy with content hashes in asset filenames so browsers load the files for each update.
 
 - **Roadmap:** Read each phase, try its lab and quiz, and compare your handwritten code with the example.
 - **Skills and building blocks:** Search the catalog and open individual study pages. Start with the full scalability lesson, which includes a capacity simulator, worked example, quiz, and Python exercise. Each skill links to its spreadsheet row and technical sources.

@@ -23,10 +23,11 @@ jobs:
         with:
           node-version: "24"
       - run: node scripts/check.mjs
+      - run: node scripts/build-pages.mjs "$RUNNER_TEMP/study-kit-pages"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: ${{ runner.temp }}/study-kit-pages
 
   deploy:
     runs-on: ubuntu-latest
