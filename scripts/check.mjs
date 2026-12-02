@@ -14,6 +14,7 @@ for (const name of scripts) {
 assert.ok(statSync(new URL("style.css", site)).size);
 assert.ok(statSync(new URL("request-lab.html", site)).size);
 assert.ok(statSync(new URL("fundamentals-art.webp", site)).size);
+assert.ok(statSync(new URL("networking-art.webp", site)).size);
 
 runInContext(String.raw`
   const expect = (result, explanation) => { if (!result) throw new Error(explanation); };
@@ -60,12 +61,11 @@ runInContext(String.raw`
   expect(scalingOutcome(600, 4, 650, true).horizontal.served === 600, "Spare node did not cover one failure");
   expect(scalingOutcome(600, 4, 350, false).horizontal.excess === 250, "Wrong database bottleneck");
   expect(scalingOutcome(0, 1, 0, true).horizontal.served === 0, "Wrong zero-demand outcome");
-  const deeperSkills = catalog.skills.filter(([row, category]) => row > 5 && category === "Fundamentals");
-  expect(Object.keys(fundamentalLessons).length === deeperSkills.length, "Missing Fundamentals lesson");
-  expect(Object.keys(fundamentalLabs).length === deeperSkills.length, "Missing Fundamentals lab");
-  for (const [row] of deeperSkills) {
-    const lesson = fundamentalLessons[row];
-    const lab = fundamentalLabs[row];
+  const deeperSkills = catalog.skills.filter(([row, category]) => row > 5 && ["Fundamentals", "Networking"].includes(category));
+  expect(skillLessons.size === deeperSkills.length, "Missing illustrated lesson");
+  for (const [row, category] of deeperSkills) {
+    const { lesson, lab, artwork } = skillLessons.get(row) ?? {};
+    expect(lesson && lab && artwork === category.toLowerCase(), "Missing illustrated lesson or lab " + row);
     expect(lesson.art.length === 2 && lesson.example[1].length >= 3 && lesson.refs.every(hasRef), "Incomplete lesson " + row);
     expect(lesson.quiz.every(q => q[1][q[2]] && hasRef(q[4])) && hasRef(lesson.code[5]), "Invalid lesson practice " + row);
     const defaults = Object.fromEntries(lab.fields.map(field => [field.key, field.value]));
@@ -88,14 +88,31 @@ runInContext(String.raw`
   expect(failoverCapacity("zone").sharedPath === 0 && failoverCapacity("zone").independentPath === 250, "Wrong zone failure capacity");
   expect(failoverCapacity("api").sharedPath === 250 && failoverCapacity("database").independentPath === 500, "Wrong component failure capacity");
   expect(cacheExperiment(120, 15).originReads === 8 && cacheExperiment(120, 60).originReads === 2 && cacheExperiment(120, 0).originReads === 240, "Wrong cache expiry counts");
+  const cachedDns = dnsLookup(60, 20, 45);
+  expect(cachedDns.cached && cachedDns.remaining === 15 && cachedDns.address === "192.0.2.10", "Wrong cached DNS answer");
+  expect(dnsLookup(60, 20, 60).address === "192.0.2.20" && dnsLookup(10, 20, 15).address === "192.0.2.10", "Wrong DNS expiry boundary");
+  expect(requestTiming("cold", 80, 120).total === 360 && requestTiming("reuse", 80, 120).total === 200, "Wrong HTTP first-byte timing");
+  expect(requestTiming("invalid", 80, 120).http === null, "Certificate failure counted as an HTTP exchange");
+  expect(transportDelivery(100, true, 100).tcp.join() === "1" && transportDelivery(100, true, 100).udp.join() === "1,3", "Wrong delivery before TCP repair");
+  expect(transportDelivery(150, true, 100).tcp.join() === "1,2,3" && transportDelivery(50, false, 100).udp.join() === "1,2", "Wrong transport delivery boundary");
+  const updates = streamingExchanges(5, 15, 6);
+  expect(updates.events === 11 && updates.longPollHttp === 18 && updates.sseHttp === 7 && updates.socketHttp === 1, "Wrong streaming exchanges");
+  expect(streamingExchanges(60, 10, 0).longPolls === 6 && streamingExchanges(60, 10, 0).events === 0, "Wrong timeout or event counting");
+  const bytes = readingBytes(7, 128, 2);
+  expect(bytes.protobuf === 10 && bytes.framed === 20 && bytes.json === 52, "Wrong payload scale");
+  expect(varintBytes(127) === 1 && varintBytes(128) === 2 && varintBytes(4294967295) === 5 && readingBytes(0, 0, 1).protobuf === 0, "Wrong Protobuf byte count");
+  const edge = edgeDelivery(8, 5, 30, 80);
+  expect(edge.misses === 2 && edge.hits === 6 && edge.averageMs === 40 && edgeDelivery(8, 5, 0, 80).averageMs === 100, "Wrong CDN cache behavior");
+  expect(proxyRoute("gateway", "books", false, 80).status === 401 && proxyRoute("gateway", "books", false, 80).upstreamMs === null, "Wrong gateway rejection");
+  expect(proxyRoute("forward", "books", false, 80).status === 403 && proxyRoute("reverse", "covers", false, 80).destination === "Image service", "Wrong proxy routing");
   for (const { code } of workshops.filter(workshop => workshop.code[0] === "JavaScript")) {
     const check = value => expect(value, "JavaScript solution assertion failed");
     new Function("console", code[4])({ assert: check });
   }
-  for (const { code } of Object.values(fundamentalLessons).filter(lesson => lesson.code[0] === "JavaScript")) {
-    const check = value => expect(value, "Fundamentals JavaScript solution assertion failed");
+  for (const { lesson: { code } } of [...skillLessons.values()].filter(({ lesson }) => lesson.code[0] === "JavaScript")) {
+    const check = value => expect(value, "Illustrated lesson JavaScript solution assertion failed");
     new Function("console", code[4])({ assert: check });
   }
 `, context);
 
-console.log("Checked phase coverage, 177 study entries, 35 blog links, all eight new Fundamentals lessons, and simulation outcomes.");
+console.log("Checked phase coverage, 177 study entries, 35 blog links, and the Fundamentals and Networking lessons.");

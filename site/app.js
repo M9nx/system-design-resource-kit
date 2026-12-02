@@ -292,9 +292,9 @@ function phasePage(phase) {
 
 function skillCard([row, category, title, level]) {
   const [phase, , explanation] = skillsByRow.get(row);
-  const full = row === 5 || Object.hasOwn(fundamentalLessons, row);
+  const full = row === 5 || skillLessons.has(row);
   const action = full ? "Read lesson" : "Open skill";
-  const preview = row === 5 ? "Compare a bigger server with a fleet of smaller ones. Test rising traffic, an API failure, and a database bottleneck." : fundamentalLessons[row]?.summary || explanation;
+  const preview = row === 5 ? "Compare a bigger server with a fleet of smaller ones. Test rising traffic, an API failure, and a database bottleneck." : skillLessons.get(row)?.lesson.summary || explanation;
   return `<article class="note-card skill-card${row === 5 ? " featured-skill" : ""}">
     <div class="skill-labels"><span class="chip">${escapeHtml(level)}</span>${study.done.has(row) ? '<span class="chip studied">Studied</span>' : ""}</div>
     <h2>${escapeHtml(title)}</h2>
@@ -310,9 +310,8 @@ function skillPage(row) {
   const [, category, title, level] = catalog.skills[index];
   const [phase, ref, explanation, example] = skillsByRow.get(row);
   const scalability = row === 5;
-  const fundamental = fundamentalLessons[row];
-  const lab = fundamentalLabs[row];
-  const sections = scalability ? scalabilitySections : fundamental ? fundamentalSections : [["core-note", "Study note"], ["references", "References"]];
+  const illustrated = skillLessons.get(row);
+  const sections = scalability ? scalabilitySections : illustrated ? illustratedLessonSections : [["core-note", "Study note"], ["references", "References"]];
   const sources = [ref, ...(supplementalReferences[row] || [])];
   const neighbors = [catalog.skills[index - 1], catalog.skills[index + 1]];
   study.last = row;
@@ -321,7 +320,7 @@ function skillPage(row) {
     <div class="breadcrumbs"><a href="#${skillCatalogPath}">Back to skills</a><a href="#phase-${phase}">Phase ${phase}</a></div>
     <header class="reader-header"><div class="skill-labels"><span class="chip">${escapeHtml(level)}</span><span class="chip muted-chip">${escapeHtml(category)}</span></div>
       <h1 class="page-title">${escapeHtml(title)}</h1>
-      <p>${scalability ? "Learn when a larger machine helps, when to add more machines, and how to find the limit that actually matters." : escapeHtml(fundamental?.summary || "Read the concept and work through a small example.")}</p>
+      <p>${scalability ? "Learn when a larger machine helps, when to add more machines, and how to find the limit that actually matters." : escapeHtml(illustrated?.lesson.summary || "Read the concept and work through a small example.")}</p>
     </header>
     <div class="reader-grid">
       <aside class="sidebar reader-nav">
@@ -334,7 +333,7 @@ function skillPage(row) {
         </nav>
       </aside>
       <div class="reader-content">
-        ${scalability ? scalabilityContent() : fundamental ? fundamentalContent(row, fundamental, lab) : `<section class="panel lesson-section" id="core-note" tabindex="-1">
+        ${scalability ? scalabilityContent() : illustrated ? illustratedLessonContent(row, illustrated) : `<section class="panel lesson-section" id="core-note" tabindex="-1">
           <h2>Study note</h2><p>${escapeHtml(explanation)}</p><h3>Worked example</h3><p>${escapeHtml(example)}</p>
         </section><section class="panel lesson-section" id="references" tabindex="-1">
           <h2>References</h2>${sourceLinks(sources, sheetLink("Skills Matrix", row))}
@@ -356,8 +355,8 @@ function skillPage(row) {
     saveSkillProgress();
   });
   if (scalability) connectScalingLab(main);
-  if (fundamental) connectFundamentalLab(main, lab);
-  if (scalability || fundamental) connectQuizzes(main);
+  if (illustrated) connectLessonLab(main, illustrated.lab);
+  if (scalability || illustrated) connectQuizzes(main);
 }
 
 function blockCard([row, title, category]) {
@@ -377,7 +376,7 @@ function caseCard([row, title, level]) {
 const collections = {
   skills: {
     title: "Skills matrix",
-    blurb: "Start with Fundamentals for full lessons, illustrations, and live graphs. Search the rest of the matrix for study notes.",
+    blurb: "Study Fundamentals and Networking with full lessons, illustrations, and live graphs. Search the rest of the matrix for study notes.",
     rows: catalog.skills,
     category: item => item[1],
     note: item => skillsByRow.get(item[0]),

@@ -104,16 +104,22 @@ function failoverCapacity(failure) {
   };
 }
 
-function cacheExperiment(readsPerMinute, ttl) {
-  const requests = readsPerMinute * 2;
+function countCacheMisses(requests, gap, ttl) {
   let expiresAt = 0;
-  let originReads = 0;
+  let misses = 0;
   for (let index = 0; index < requests; index += 1) {
-    const timestamp = index * 60;
+    const timestamp = index * gap;
     if (timestamp >= expiresAt) {
-      originReads += 1;
-      expiresAt = timestamp + ttl * readsPerMinute;
+      misses += 1;
+      expiresAt = timestamp + ttl;
     }
   }
+  return misses;
+}
+
+function cacheExperiment(readsPerMinute, ttl) {
+  const requests = readsPerMinute * 2;
+  // Scale time by the read rate so expiry comparisons stay integer-exact.
+  const originReads = countCacheMisses(requests, 60, ttl * readsPerMinute);
   return { requests, originReads, hits: requests - originReads };
 }
