@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From URL to page | System Design Resource Kit</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #11243c;
+      --ink: #172c43;
+      --muted: #4b6075;
+      --paper: #f4f7fb;
+      --line: #d7e1ec;
+      --accent: #1747ba;
+      --highlight: #e8f0ff;
+      --teal: #78ecce;
+      --success: #0a5b46;
+      --danger: #9b2934;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-padding-top: 1rem; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.55 system-ui, sans-serif; }
+    h1, h2, h3, p { margin-block: 0; }
+    h1, h2, h3 { line-height: 1.14; text-wrap: balance; }
+    h1 { font-size: clamp(2.8rem, 7vw, 5.2rem); letter-spacing: -.075em; font-weight: 760; margin: .35rem 0 .85rem; }
+    h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -.045em; }
+    h3 { font-size: 1.18rem; }
+    a { color: var(--accent); text-underline-offset: .18em; }
+    button, select, input { font: inherit; }
+    button, select { min-height: 2.75rem; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .55; }
+    :focus-visible { outline: 3px solid #447bf2; outline-offset: 3px; }
+    code, pre, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+    code { overflow-wrap: anywhere; }
+    pre { padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; background: #eaf0f7; border-radius: .55rem; }
+    .wrap { max-width: 72rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2.5rem); }
+    .skip { position: absolute; left: .75rem; top: -5rem; padding: .6rem; background: white; }
+    .skip:focus { top: .75rem; }
+    .masthead { background: var(--navy); color: white; }
+    .top { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding-block: 1.1rem; border-bottom: 1px solid #ffffff2e; }
+    .brand { display: inline-flex; align-items: center; gap: .65rem; font-weight: 700; }
+    .mark { width: .82rem; height: .82rem; background: var(--teal); border-radius: .18rem; transform: rotate(45deg); }
+    .top a { color: #cce0f6; font-size: .9rem; }
+    .hero { padding-block: clamp(2.2rem, 6vw, 4.6rem); }
+    .context { color: var(--teal); font-weight: 700; font-size: .9rem; }
+    .hero p { color: #d6e5f4; max-width: 35rem; font-size: 1.13rem; }
+    .layout { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; padding-block: 2.3rem 4rem; align-items: start; }
+    .side { position: sticky; top: 1rem; }
+    .side p { margin-bottom: .4rem; color: var(--muted); font-size: .9rem; font-weight: 700; }
+    .side a { display: block; padding: .5rem .65rem; text-decoration: none; color: var(--ink); border-left: 2px solid var(--line); }
+    .side a:hover, .side a:focus-visible { color: var(--accent); background: var(--highlight); }
+    main { min-width: 0; display: grid; gap: 1.4rem; }
+    .panel { padding: clamp(1rem, 4vw, 2rem); border: 1px solid var(--line); border-radius: .85rem; background: white; }
+    .panel > :is(h2, h3, p) + :is(p, h3) { margin-top: .8rem; }
+    .intro { color: var(--muted); max-width: 42rem; }
+    .lab { background: #f8fbff; border: 1px solid var(--line); border-radius: .7rem; padding: 1rem; margin-top: 1.2rem; }
+    .lab-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .7rem; }
+    .lab-top label { display: grid; gap: .25rem; color: var(--muted); font-size: .88rem; font-weight: 700; }
+    select { padding: .45rem .65rem; border: 1px solid #8094ad; border-radius: .4rem; color: var(--ink); background: white; }
+    .address { flex: 1 1 16rem; border-radius: .45rem; background: var(--navy); color: #d3f7ed; padding: .63rem .8rem; }
+    .trace { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; padding: 0; margin: 1rem 0; }
+    .trace li { min-height: 4.1rem; padding: .6rem .7rem; border: 1px solid var(--line); border-top: 4px solid var(--line); border-radius: .5rem; background: white; }
+    .trace strong, .trace span { display: block; }
+    .trace span { font-size: .85rem; color: var(--muted); }
+    .trace li[data-state="active"] { border-color: var(--accent); background: var(--highlight); }
+    .trace li[data-state="done"] { border-top-color: #229678; }
+    .trace li[data-state="skipped"] { background: #edf2f7; }
+    .trace li[data-state="failed"] { border-color: var(--danger); background: #fff1f1; }
+    .event { background: white; padding: .8rem 1rem; min-height: 7.3rem; border: 1px solid var(--line); border-radius: .5rem; }
+    .event p + p { margin-top: .3rem; }
+    .event .mono { color: var(--accent); font-size: .9rem; overflow-wrap: anywhere; }
+    .actions { display: flex; gap: .55rem; flex-wrap: wrap; margin-top: .8rem; }
+    .button { display: inline-flex; align-items: center; padding: .45rem .85rem; border-radius: .4rem; border: 1px solid #9bafc7; background: white; color: var(--ink); font-weight: 650; }
+    .primary { background: var(--accent); border-color: var(--accent); color: white; }
+    .terms { display: grid; gap: .7rem 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 1rem 0; }
+    .terms div { border-top: 1px solid var(--line); padding-top: .6rem; }
+    dt { font-weight: 750; }
+    dd { margin: .17rem 0 0; color: var(--muted); }
+    .refs { font-size: .9rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: .7rem; margin-top: 1rem; }
+    .refs a { display: inline-block; margin-right: .7rem; }
+    .questions { margin-top: 1rem; display: grid; gap: 1rem; }
+    fieldset { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: .55rem; }
+    legend { padding-inline: .3rem; font-weight: 730; }
+    .choice { display: flex; gap: .6rem; align-items: center; padding: .34rem .2rem; cursor: pointer; }
+    input[type="radio"] { flex: 0 0 auto; margin: 0; accent-color: var(--accent); width: 1.05rem; height: 1.05rem; }
+    .feedback { min-height: 1.55rem; margin-top: .45rem; font-weight: 650; }
+    .feedback[data-result="pass"] { color: var(--success); }
+    .feedback[data-result="try"] { color: var(--danger); }
+    .test-list { padding-left: 1.4rem; }
+    details { border: 1px solid var(--line); border-radius: .55rem; padding: .75rem; margin-top: .65rem; background: #f8fbff; }
+    summary { cursor: pointer; font-weight: 700; }
+    details > p { margin-top: .5rem; }
+    .reading-tag { color: var(--accent); font-size: .9rem; font-weight: 750; margin-bottom: .45rem; }
+    .flow { display: grid; grid-template-columns: 1fr auto 1.2fr auto 1fr; align-items: stretch; gap: .45rem; margin-block: 1rem .45rem; }
+    .flow div { display: grid; align-content: center; padding: .6rem; min-height: 4.2rem; text-align: center; background: var(--highlight); border-radius: .45rem; font-weight: 720; }
+    .flow span { align-self: center; color: var(--accent); font-weight: 800; }
+    figure { margin: 1.1rem 0; }
+    figcaption { font-weight: 700; margin-bottom: .55rem; }
+    .small { color: var(--muted); font-size: .9rem; }
+    .chart { display: grid; gap: .6rem; }
+    .chart-row, .chart-axis { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; gap: .6rem; }
+    .chart-row strong { display: block; }
+    .plot { position: relative; height: 1.25rem; background: #ebf1f8; border-left: 1px solid #8194aa; }
+    .range { position: absolute; inset: .15rem 0 .15rem 32%; border-radius: .22rem; background: #1747ba; }
+    .point { position: absolute; left: 12%; top: 50%; width: .85rem; height: .85rem; background: #08725b; border-radius: 50%; transform: translate(-50%, -50%); }
+    .ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: .82rem; }
+    @media (max-width: 48rem) {
+      .layout { grid-template-columns: 1fr; gap: 1rem; padding-top: 1rem; }
+      .side { position: static; }
+      .side p { display: none; }
+      .side nav { display: flex; flex-wrap: wrap; }
+      .side a { border-left: 0; padding-inline: .6rem; border-bottom: 2px solid var(--line); }
+    }
+    @media (max-width: 30rem) {
+      .top { align-items: start; }
+      .top > a { flex-shrink: 0; }
+      .trace { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .terms { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; text-align: center; }
+      .flow span { transform: rotate(90deg); }
+      .chart-row, .chart-axis { grid-template-columns: 5.6rem minmax(0, 1fr); gap: .4rem; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#lesson">Skip to lesson</a>
+  <header class="masthead">
+    <div class="wrap">
+      <div class="top">
+        <span class="brand"><span class="mark" aria-hidden="true"></span>System Design Resource Kit</span>
+        <a href="./index.html#phase-0">Back to Foundations</a>
+      </div>
+      <div class="hero">
+        <div class="context">Phase 0 · Weeks 1–3 · Foundations</div>
+        <h1>From URL to page</h1>
+        <p>Follow a browser request. Change one thing and see where the request stops.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap layout">
+    <aside class="side">
+      <p>In this pilot</p>
+      <nav aria-label="Lesson sections">
+        <a href="#lesson">Request lab</a>
+        <a href="#quiz">Quick quiz</a>
+        <a href="#coding">Hand coding</a>
+        <a href="#reading">Engineering reading</a>
+      </nav>
+    </aside>
+
+    <main>
+      <section class="panel" id="lesson" aria-labelledby="lesson-title">
+        <h2 id="lesson-title">Trace a web request</h2>
+        <p class="intro">You open a book page. Your browser finds the server, connects safely, and asks for the page. This lab models a new connection and one request for the main HTML file.</p>
+        <div class="lab">
+          <div class="lab-top">
+            <label for="scenario">Scenario
+              <select id="scenario">
+                <option value="success">Page exists</option>
+                <option value="missing">Page is missing</option>
+                <option value="dns">Domain is missing</option>
+                <option value="tls">Invalid server certificate</option>
+              </select>
+            </label>
+            <code class="address" id="address">https://books.example/books/7</code>
+          </div>
+          <ol class="trace" aria-label="Request stages">
+            <li><strong>DNS</strong><span>Waiting</span></li>
+            <li><strong>TLS</strong><span>Waiting</span></li>
+            <li><strong>HTTP</strong><span>Waiting</span></li>
+            <li><strong>Browser</strong><span>Waiting</span></li>
+          </ol>
+          <div class="event" aria-live="polite" aria-atomic="true">
+            <p><strong id="stage-title">Ready to start</strong></p>
+            <p id="stage-copy">Choose a scenario and run the first step.</p>
+            <p class="mono" id="stage-output" hidden></p>
+          </div>
+          <div class="actions">
+            <button type="button" id="next" class="button primary">Next step</button>
+            <button type="button" id="reset" class="button">Reset</button>
+          </div>
+          <noscript>
+            <p>A successful request goes through DNS, TLS, HTTP and rendering. A missing page sends back HTTP 404. If DNS cannot find the domain, the page request never reaches a server.</p>
+          </noscript>
+        </div>
+        <dl class="terms">
+          <div><dt>Client · browser</dt><dd>The program that asks for the page and draws it on your screen.</dd></div>
+          <div><dt>Server</dt><dd>The program that receives the request and sends back a response.</dd></div>
+          <div><dt>DNS · Domain Name System</dt><dd>Helps the browser find an IP address for the website name.</dd></div>
+          <div><dt>TLS · Transport Layer Security</dt><dd>Helps the browser check the server's identity and protects the data sent over HTTPS.</dd></div>
+          <div><dt>HTTP · Hypertext Transfer Protocol</dt><dd>Defines how a client asks for a resource and how the server replies. A GET request asks for a resource.</dd></div>
+          <div><dt>Status code</dt><dd>A number in an HTTP response. Here, 200 means success and 404 means the server could not find the page.</dd></div>
+        </dl>
+        <p class="refs">
+          <a href="https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit#gid=1620504331&amp;range=A14:E15">Skills Matrix · rows 14–15</a>
+          <a href="https://github.com/donnemartin/system-design-primer#domain-name-system">System Design Primer · DNS</a>
+          <a href="https://hpbn.co/transport-layer-security-tls/">High Performance Browser Networking · TLS</a>
+          <a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works">MDN · How the web works</a>
+          <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status">MDN · HTTP status codes</a>
+          <a href="https://www.rfc-editor.org/rfc/rfc1035.html#section-4.1.1">RFC 1035 · DNS response codes</a>
+        </p>
+      </section>
+
+      <section class="panel" id="quiz" aria-labelledby="quiz-title">
+        <h2 id="quiz-title">Quick quiz</h2>
+        <div class="questions">
+          <fieldset data-answer="dns" data-correct="DNS helps the browser find an IP address for the name." data-retry="This happens before the browser can connect. Which service looks up the website name?">
+            <legend>The browser has a name and needs an IP address. What does it use?</legend>
+            <label class="choice"><input type="radio" name="q1" value="dns"> DNS</label>
+            <label class="choice"><input type="radio" name="q1" value="tls"> TLS</label>
+            <label class="choice"><input type="radio" name="q1" value="get"> HTTP GET</label>
+            <label class="choice"><input type="radio" name="q1" value="html"> HTML</label>
+            <p class="feedback" aria-live="polite"></p>
+          </fieldset>
+          <fieldset data-answer="missing" data-correct="404 is an HTTP response. The server replied that the page could not be found." data-retry="A 404 is an HTTP response. Think about what must have happened before it could arrive.">
+            <legend>The browser receives an HTTP 404. What does it mean in this lab?</legend>
+            <label class="choice"><input type="radio" name="q2" value="offline"> The browser never contacted the server.</label>
+            <label class="choice"><input type="radio" name="q2" value="missing"> The server could not find the requested page.</label>
+            <label class="choice"><input type="radio" name="q2" value="dns"> DNS could not find the domain.</label>
+            <label class="choice"><input type="radio" name="q2" value="tls"> TLS rejected the server certificate.</label>
+            <p class="feedback" aria-live="polite"></p>
+          </fieldset>
+        </div>
+        <p class="refs">
+          <a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works#dns_explained">MDN · DNS</a>
+          <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404">MDN · 404</a>
+        </p>
+      </section>
+
+      <section class="panel" id="coding" aria-labelledby="coding-title">
+        <h2 id="coding-title">Hand coding · Find the page</h2>
+        <p>Write a Python function called <code>get_status(path, pages)</code>. The <code>pages</code> set contains the exact paths the server has. Return <code>200</code> for a path in the set. Return <code>404</code> for every other path.</p>
+        <pre><code>pages = {"/", "/books/7"}
+
+def get_status(path, pages):
+    # Write your answer here
+    pass</code></pre>
+        <p>Write your answer on paper, then trace it with these inputs.</p>
+        <ul class="test-list">
+          <li>A path for a known page <code>"/books/7"</code></li>
+          <li>A path for a missing page <code>"/books/9"</code></li>
+          <li>A path with an extra slash <code>"/books/7/"</code></li>
+        </ul>
+        <details>
+          <summary>Show a hint</summary>
+          <p>Use <code>in</code> to check whether the exact path is in the set.</p>
+        </details>
+        <details>
+          <summary>Check the outputs and solution</summary>
+          <pre><code>def get_status(path, pages):
+    if path in pages:
+        return 200
+    return 404
+
+pages = {"/", "/books/7"}
+assert get_status("/books/7", pages) == 200
+assert get_status("/books/9", pages) == 404
+assert get_status("/books/7/", pages) == 404</code></pre>
+          <p>The extra slash creates a different string in this exercise. Real servers can set their own redirect or routing rules.</p>
+        </details>
+        <p class="refs">
+          <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status">MDN · HTTP status codes</a>
+          <a href="https://docs.python.org/3/tutorial/datastructures.html#sets">Python tutorial · Sets</a>
+        </p>
+      </section>
+
+      <section class="panel" id="reading" aria-labelledby="reading-title">
+        <p class="reading-tag">Data storage and performance · Discord</p>
+        <h2 id="reading-title">When everyone reads the same message</h2>
+        <p>A popular message can send many reads to the same part of a database. This is called a <strong>hot partition</strong>. Discord moved its message storage from Cassandra to ScyllaDB. It also added a service that groups matching reads that arrive while a read is in progress.</p>
+        <figure>
+          <figcaption>Static example · Three people ask for the same row</figcaption>
+          <div class="flow">
+            <div>3 requests for one row</div><span aria-hidden="true">→</span>
+            <div>Data service groups the requests</div><span aria-hidden="true">→</span>
+            <div>1 database read</div>
+          </div>
+          <p class="small">The first request starts the read. The other two wait for it. All three receive the same result. This example uses invented request counts.</p>
+        </figure>
+        <figure>
+          <figcaption>What Discord reported · Historical message fetch p99</figcaption>
+          <div class="chart">
+            <div class="chart-row">
+              <div><strong>Cassandra</strong><span class="small">40–125 ms</span></div>
+              <div class="plot" aria-hidden="true"><span class="range"></span></div>
+            </div>
+            <div class="chart-row">
+              <div><strong>ScyllaDB</strong><span class="small">15 ms</span></div>
+              <div class="plot" aria-hidden="true"><span class="point"></span></div>
+            </div>
+            <div class="chart-axis" aria-hidden="true"><span></span><div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span><span>125 ms</span></div></div>
+          </div>
+          <p class="small">A p99 of 15 ms means about 99 out of 100 measured requests finished within 15 ms. The blue line shows the reported range of p99 measurements. These are measurements from Discord's deployment.</p>
+        </figure>
+        <p>Two requests arrive before the first read finishes. One asks for the same row and one asks for a different row. How many database reads will the service make in total?</p>
+        <details>
+          <summary>Show the answer</summary>
+          <p>Two reads. The matching request shares the first read, and the different row needs its own read.</p>
+        </details>
+        <p class="refs">
+          <a href="https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit#gid=1321120223&amp;range=A9:E9">Engineering Blogs · row 9</a>
+          <a href="https://discord.com/blog/how-discord-stores-trillions-of-messages">Discord · How Discord Stores Trillions of Messages</a>
+        </p>
+      </section>
+    </main>
+  </div>
+  <script>
+    const addresses = {
+      success: "https://books.example/books/7",
+      missing: "https://books.example/books/9",
+      dns: "https://missing.books.example/books/7",
+      tls: "https://books.example/books/7"
+    };
+    const dnsStep = ["Find the server", "DNS gives the browser an IP address for books.example.", "books.example → 192.0.2.10"];
+    const tlsStep = ["Set up a protected connection", "The browser checks the server's certificate and sets up TLS for HTTPS.", "Certificate accepted"];
+    const scenarios = {
+      success: [
+        dnsStep,
+        tlsStep,
+        ["Ask for the book page", "The browser sends a GET request. The server finds the page and sends the HTML.", "GET /books/7 → 200 OK"],
+        ["Show the page", "The browser reads the HTML and displays the book page.", "Book 7"]
+      ],
+      missing: [
+        dnsStep,
+        tlsStep,
+        ["Ask for a missing page", "The server replies, but it could not find a page at this path.", "GET /books/9 → 404 Not Found"],
+        ["Show the error page", "The browser displays the error page the server sent.", "Page not found"]
+      ],
+      dns: [
+        ["Stop at DNS", "DNS reports that this domain name does not exist. The browser cannot connect to a web server for it.", "NXDOMAIN · no HTTP response", true]
+      ],
+      tls: [
+        dnsStep,
+        ["Stop at TLS", "In this scenario the certificate has expired. The browser blocks the page request and shows a warning.", "Certificate expired · no HTTP response", true]
+      ]
+    };
+
+    const scenarioSelect = document.querySelector("#scenario");
+    const address = document.querySelector("#address");
+    const stages = [...document.querySelectorAll(".trace li")];
+    const stageTitle = document.querySelector("#stage-title");
+    const stageCopy = document.querySelector("#stage-copy");
+    const stageOutput = document.querySelector("#stage-output");
+    const next = document.querySelector("#next");
+    let step = -1;
+
+    function showStep() {
+      const scenario = scenarioSelect.value;
+      const steps = scenarios[scenario];
+      const current = steps[step];
+      address.textContent = addresses[scenario];
+      stageTitle.textContent = current?.[0] ?? "Ready to start";
+      stageCopy.textContent = current?.[1] ?? "Choose a scenario and run the first step.";
+      stageOutput.textContent = current?.[2] ?? "";
+      stageOutput.hidden = !current;
+      next.disabled = step >= steps.length - 1;
+      next.textContent = next.disabled ? "Trace complete" : "Next step";
+
+      stages.forEach((stage, index) => {
+        let state = "waiting";
+        let label = "Waiting";
+        if (index < step) {
+          state = "done";
+          label = "Complete";
+        } else if (index === step) {
+          if (current[3]) {
+            state = "failed";
+            label = "Stopped here";
+          } else if (next.disabled) {
+            state = "done";
+            label = "Complete";
+          } else {
+            state = "active";
+            label = "Current step";
+          }
+        } else if (current?.[3]) {
+          state = "skipped";
+          label = "Skipped";
+        }
+        stage.dataset.state = state;
+        stage.querySelector("span").textContent = label;
+        if (index === step) stage.setAttribute("aria-current", "step");
+        else stage.removeAttribute("aria-current");
+      });
+    }
+
+    function resetTrace() {
+      step = -1;
+      showStep();
+    }
+
+    next.addEventListener("click", () => {
+      step += 1;
+      showStep();
+    });
+    scenarioSelect.addEventListener("change", resetTrace);
+    document.querySelector("#reset").addEventListener("click", resetTrace);
+    document.querySelectorAll(".questions fieldset").forEach((question) => {
+      question.addEventListener("change", (event) => {
+        const correct = event.target.value === question.dataset.answer;
+        const feedback = question.querySelector(".feedback");
+        feedback.dataset.result = correct ? "pass" : "try";
+        feedback.textContent = correct ? question.dataset.correct : question.dataset.retry;
+      });
+    });
+    showStep();
+  </script>
+</body>
+</html>

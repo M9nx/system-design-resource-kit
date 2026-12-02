@@ -1,0 +1,45 @@
+/* Row | phase | reference | what it does and when to use it | cost or limit | example */
+const blockNotes = `
+5|1|nginx|Distribute eligible requests across healthy backend instances.|A shared downstream database can still set the capacity limit.|Requests 1 and 2 go to A and B. If B is removed, request 3 goes to A.
+6|1|primer|Put a proxy in front of servers to route requests, handle TLS, or buffer slow clients.|The proxy adds a network hop and needs its own capacity.|A proxy sends /covers to the image server and /api to the API.
+7|1|bff|Give clients one API entry point for routing and shared policies such as authentication.|A large gateway rule set can couple unrelated teams.|The gateway checks a token then sends /orders to checkout.
+8|1|cdn|Cache content at edge locations when many users ask for the same files.|Personalized data needs safe cache rules, and stale entries need expiry or invalidation.|A CDN miss loads cover.png from the origin. The next nearby request hits the edge cache.
+9|1|dnsroute|Return DNS answers based on a routing policy, such as region or health.|Clients or resolvers can keep an old answer until the cached record expires.|When region A fails, new lookups go to B. Clients with a cached answer may reach A for longer.
+10|2|cache|Store popular results close to the application for faster reads.|Cached data can go stale and uses memory.|Request 1 misses book 7 and stores it in cache. Request 2 reads it from cache.
+11|2|cache|Keep small data in the same process so reads avoid a network call.|Each instance has its own copy and loses it on restart.|Server A updates its in-memory setting. Server B keeps the old value until it refreshes.
+12|1|ddia|Serve eligible reads from a copy of the main database.|An asynchronous replica can lag behind the leader.|A user saves a name on the leader while analytics reads can go to the replica.
+13|1|postgres|Use tables, constraints, and transactions to store related facts.|Cross-shard joins and strong consistency can increase work at scale.|Orders link to customers with a foreign key that rejects missing customers.
+14|1|cassandra|Store wide rows grouped by partition for known query patterns.|New queries may need a new table or a different partition key.|Store room messages by room and time bucket to scan recent entries.
+15|1|mongodb|Store structured records with nested fields that you often read together.|Duplicated fields or multi-document updates need consistency rules.|Store a book and its tags in one document when both are always shown together.
+16|1|redis|Read or write a value by a key for predictable lookups.|Queries by another field need an index or a different data model.|Look up session:A17 to load one user's session.
+17|1|neo4j|Store nodes and their relationships to answer connected-data questions.|Large traversals and cross-partition relationships still cost time.|Find friends of a friend up to two links from a person.
+18|1|timeseries|Store timestamped measurements and retrieve ranges by time.|High-cardinality tags can make indexing expensive.|Record CPU every minute and ask for the last hour's average.
+19|1|search|Build an index for fast text search, filtering, and ranking.|An index copy can lag behind the system of record.|After an edit, the API returns the new title before search finds it.
+20|1|warehouse|Group or scan many records to answer analytical questions.|Large scans are a different workload from single-row transactions.|Count orders by month for three years without querying the checkout database.
+21|1|storage|Store files as named objects and retrieve them through an API.|Many object stores require replacing or composing an object to change it.|Upload an image as covers/7.png and serve it later by its key.
+22|1|storage|Provide a disk-like volume for a file system or storage engine.|A volume may be tied to a zone and need separate replication or backup.|Attach a volume to a database server and let the engine write its own pages.
+23|2|queues|Buffer jobs until workers are ready.|A growing queue means users wait longer for results.|Three image jobs arrive while one worker is free. It finishes them in turn.
+24|2|kafka|Keep a replayable ordered log of events within each partition.|Ordering across different partitions needs its own rules.|A new consumer reads events from an earlier offset to rebuild daily totals.
+25|2|pubsub|Deliver an event to separate subscribers that act on it independently.|Each subscription needs its own retry and lag handling.|An order event goes to both shipping and analytics subscriptions.
+26|2|cron|Start work based on a schedule.|Downtime or overlapping runs need an explicit policy.|Run a report at 02:00 and check whether yesterday's report finished first.
+27|2|queues|Limit concurrent jobs with a set of workers that share a queue.|Too few workers cause lag. Too many can overload a dependency.|Four workers resize four photos while the fifth job waits.
+28|1|lambda|Run code on demand in response to requests or events.|Cold starts, duration limits, and state outside the function matter.|An upload event starts a short function that makes a thumbnail.
+29|1|kubernetes|Schedule and manage container workloads across machines.|It adds operational work for a small application.|When a node stops, a controller starts a replacement pod elsewhere if capacity allows.
+30|2|streaming|Process events continuously, often in time windows.|Late events and retries need clear rules.|Count clicks per minute and allow late clicks to update a recent window.
+31|2|streaming|Process a bounded collection in one run.|Users see results only after the run completes.|At midnight, build yesterday's sales report from completed orders.
+32|4|rate|Limit how much work a client or tenant can send.|A shared counter can add latency, and a local counter may only enforce a per-node limit.|At a 3-request burst limit, the fourth request receives 429.
+33|4|breaker|Pause calls after enough downstream failures, then try a small number of probes.|A breaker threshold can temporarily remove a slow but working dependency.|After three payment timeouts, new calls fail fast during a cooldown.
+34|1|mesh|Find network addresses for the instances running a service.|Registry or DNS updates can take time to reach every client.|Inventory becomes available at address B. New lookups can find B as A shuts down.
+35|1|mesh|Apply service-to-service traffic policies with a shared infrastructure layer.|Extra components need upgrades, resources and debugging.|Collect route latency and require a service identity for internal requests.
+36|2|locks|Coordinate who may act on a shared resource across processes.|A lock lease can expire while a paused worker still thinks it owns it. Use fencing when needed.|A storage service rejects an older writer token after a new worker receives the lock.
+37|2|raft|Agree on shared decisions such as a leader or ordered configuration updates.|A quorum must be reachable to make many kinds of progress.|In a 3-node cluster, two nodes can elect a leader after one fails.
+38|4|config|Store runtime settings so services can read a versioned configuration.|Bad settings can spread quickly without validation and staged rollout.|Canary one server with a new timeout and keep its previous version for rollback.
+39|4|flags|Turn a feature on or off for a group without a full deployment.|Old flags add extra paths and tests if they are never removed.|Enable a new checkout view for 5% of users and turn it off if errors rise.
+40|4|otel|Collect numerical measurements and alert on important changes.|Too many label values can make time series costly.|Graph checkout success and use route name rather than individual customer ID as a label.
+41|4|otel|Follow one request across services using linked spans.|Sampling can miss examples and trace data can contain sensitive fields.|Find a slow checkout trace and see that 240 ms went to inventory.
+42|4|otel|Send logs from many services to a searchable store.|Storage, access controls and retention need deliberate settings.|Filter logs by one trace ID to see checkout and payment events together.
+43|4|alerts|Group similar errors and show their effect on users or features.|Alerts for every event create noise. Remove secrets from captured errors.|Group a repeated checkout timeout and notify the team when it rises enough to need action.
+44|4|auth|Verify user identity and issue identity information to applications.|Applications still have to enforce permissions for their own resources.|A user signs in once. The order service separately checks that the user owns order 7.
+45|4|secrets|Store credentials behind policies and rotate them as needed.|Clients must handle rotation and secret-store unavailability.|A service fetches an allowed credential at startup and refreshes it before expiry.
+46|4|edge|Filter application-layer traffic and defend availability at the edge.|Filters can reject valid traffic and cannot replace service-level permissions.|Apply a rule to abusive requests while an application quota still protects expensive reports.
+`.trim().split('\n').map(line => line.split('|'));
