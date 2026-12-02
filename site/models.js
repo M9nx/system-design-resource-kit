@@ -31,3 +31,14 @@ function allowedFailures(total, target) {
 function gateOutcome(locked) {
   return locked ? ["Gate A gets S1", "Gate B sees it occupied"] : ["Gate A assigns S1", "Gate B also assigns S1 using its earlier read"];
 }
+
+function scalingOutcome(demand, servers, databaseLimit, loseServer) {
+  const verticalApi = loseServer ? 0 : 500;
+  const horizontalApi = (servers - Number(loseServer)) * 250;
+  const result = api => {
+    const capacity = Math.min(api, databaseLimit);
+    const served = Math.min(capacity, demand);
+    return { api, capacity, served, excess: demand - served };
+  };
+  return { vertical: result(verticalApi), horizontal: result(horizontalApi) };
+}

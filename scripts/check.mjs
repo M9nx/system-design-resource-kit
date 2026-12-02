@@ -51,6 +51,14 @@ runInContext(String.raw`
   expect(deliveryOutcome(3, true) === 1 && deliveryOutcome(3, false) === 3, "Wrong retry outcome");
   expect(allowedFailures(100000, 99.9) === 100 && allowedFailures(1, 99.99) === 0 && allowedFailures(100, 100) === 0, "Wrong error budget");
   expect(gateOutcome(true).join(" ").includes("sees it occupied") && gateOutcome(false).join(" ").includes("also assigns"), "Wrong race outcome");
+  const launch = scalingOutcome(600, 3, 650, false);
+  expect(launch.vertical.served === 500 && launch.vertical.excess === 100, "Wrong scale-up limit");
+  expect(launch.horizontal.api === 750 && launch.horizontal.capacity === 650 && launch.horizontal.served === 600, "Wrong scale-out limit");
+  const failure = scalingOutcome(600, 3, 650, true);
+  expect(failure.vertical.served === 0 && failure.horizontal.served === 500, "Wrong outcome after an API failure");
+  expect(scalingOutcome(600, 4, 650, true).horizontal.served === 600, "Spare node did not cover one failure");
+  expect(scalingOutcome(600, 4, 350, false).horizontal.excess === 250, "Wrong database bottleneck");
+  expect(scalingOutcome(0, 1, 0, true).horizontal.served === 0, "Wrong zero-demand outcome");
   for (const { code } of workshops.filter(workshop => workshop.code[0] === "JavaScript")) {
     const check = value => expect(value, "JavaScript solution assertion failed");
     new Function("console", code[4])({ assert: check });

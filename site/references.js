@@ -1,5 +1,10 @@
 const references = {
   primer: ["System Design Primer", "https://github.com/donnemartin/system-design-primer"],
+  primerScale: ["Donne Martin · Horizontal scaling", "https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#horizontal-scaling"],
+  primerBalancer: ["Donne Martin · Load balancer", "https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#load-balancer"],
+  primerStorage: ["Donne Martin · Scaling a relational database", "https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#relational-database-management-system-rdbms"],
+  stateless: ["The Twelve-Factor App · Stateless processes", "https://www.12factor.net/processes"],
+  capacity: ["Google SRE · Capacity planning", "https://sre.google/sre-book/service-best-practices/#capacity-planning"],
   web: ["MDN · How the web works", "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works"],
   http: ["RFC 9110 · HTTP Semantics", "https://www.rfc-editor.org/rfc/rfc9110"],
   rest: ["Fielding · REST architectural style", "https://www.ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm"],

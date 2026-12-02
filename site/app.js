@@ -11,6 +11,27 @@ const blocksByRow = noteMap(blockNotes);
 const casesByRow = noteMap(caseNotes);
 const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 const completed = loadProgress();
+const collectionState = new Map();
+let skillCatalogPath = "skills";
+const study = loadSkillProgress();
+
+function loadSkillProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("system-design-skills-v1") || "{}");
+    const rows = Array.isArray(saved?.done) ? saved.done.filter(row => skillsByRow.has(row)) : [];
+    return { last: skillsByRow.has(saved?.last) ? saved.last : null, done: new Set(rows) };
+  } catch {
+    return { last: null, done: new Set() };
+  }
+}
+
+function saveSkillProgress() {
+  try {
+    localStorage.setItem("system-design-skills-v1", JSON.stringify({ last: study.last, done: [...study.done] }));
+  } catch {
+    // Navigation and completion still work in the current tab.
+  }
+}
 
 function loadProgress() {
   try {
@@ -53,21 +74,23 @@ function knownPhase(row) {
 }
 
 function roadmap() {
-  const continuation = phaseTitles.findIndex((_, index) => !completed.has(index));
-  const continueIndex = continuation < 0 ? 0 : continuation;
+  const nextPhase = phaseTitles.findIndex((_, index) => !completed.has(index));
+  const studyAction = study.last
+    ? ['#skills/' + study.last, "Resume last skill"]
+    : completed.size && nextPhase >= 0 ? ['#phase-' + nextPhase, "Resume roadmap"] : ["#skills/5", "Start with scalability"];
   const cards = workshops.map((workshop, index) => {
     const weeks = knownPhase(index).map(item => item[2]).join(" · ");
     return `<article class="roadmap-card">
-      <div class="heading-row"><span class="eyebrow">Phase ${index}</span>${completed.has(index) ? '<span class="chip">Complete</span>' : ""}</div>
+      <div class="heading-row"><span class="eyebrow">Phase ${index}</span>${completed.has(index) ? '<span class="chip studied">Complete</span>' : ""}</div>
       <h3>${phaseTitles[index]}</h3><p class="meta">${escapeHtml(weeks)}</p><p>${escapeHtml(workshop.goal)}</p>
       <div class="card-action"><a class="button" href="#phase-${index}" aria-label="Open ${phaseTitles[index]}">Open phase</a></div>
     </article>`;
   }).join("");
   main.innerHTML = `<section class="hero"><div class="shell hero-grid">
-    <div><p class="eyebrow">Learn by following a request</p><h1>Study system design</h1>
-    <p class="lead">Work through the roadmap in plain English. Change inputs, trace failures, and explain the trade-offs yourself.</p>
-    <a class="button" href="#phase-${continueIndex}">${completed.size ? "Resume study" : "Start Foundations"}</a></div>
-    <div class="stack-graphic" aria-label="Example request path"><p>From a user action to stored data</p>
+    <div><p class="eyebrow">System Design Resource Kit</p><h1>Study system design</h1>
+    <p class="lead">Follow a request, change the traffic, and see what breaks. Work through the roadmap in plain English.</p>
+    <div class="hero-actions"><a class="button primary" href="${studyAction[0]}">${studyAction[1]}</a><a class="button" href="#phase-0">Open Foundations</a></div></div>
+    <div class="stack-graphic" aria-label="Example request path"><p>How a book page loads</p>
       <div><code>Client</code><span>Open a book page</span></div>
       <div><code>API</code><span>Handle GET /books/7</span></div>
       <div><code>Data</code><span>Read the matching row</span></div>
@@ -197,6 +220,15 @@ function quizPanel(questions) {
     </fieldset>`).join("")}</div></section>`;
 }
 
+function connectQuizzes(root) {
+  root.querySelectorAll("fieldset[data-correct]").forEach(fieldset => fieldset.addEventListener("change", event => {
+    const feedback = fieldset.querySelector(".feedback");
+    const correct = event.target.value === fieldset.dataset.correct;
+    feedback.dataset.result = correct ? "correct" : "retry";
+    feedback.textContent = (correct ? "Correct. " : "Try again. ") + fieldset.dataset.feedback;
+  }));
+}
+
 function codingPanel([lang, task, inputs, hint, solution, ref]) {
   return `<section class="panel"><div class="heading-row"><h2>Hand coding</h2><span class="chip">${lang}</span></div>
     <p>${escapeHtml(task)}</p><pre>${escapeHtml(inputs)}</pre>
@@ -216,7 +248,7 @@ function phasePage(phase) {
     <div class="phase-grid"><div class="phase-flow">
       <section class="panel"><h2 class="heading-row">Study notes</h2>
         ${workshop.sections.map(([title, detail, refs]) => `<article class="lesson"><h3>${title}</h3><p>${escapeHtml(detail)}</p>${sourceLinks(refs)}</article>`).join("")}
-        ${phase === 0 ? '<p class="controls"><a class="button" href="./request-lab.html">Open the browser request lab</a></p>' : ""}
+        ${phase === 0 ? '<div class="controls"><a class="button primary" href="#skills/5">Read the scalability lesson</a><a class="button" href="./request-lab.html">Open the browser request lab</a></div>' : ""}
       </section>
       ${labPanel(phase)}
       <section class="panel">${trace(...workshop.trace)}</section>
@@ -249,12 +281,7 @@ function phasePage(phase) {
     event.currentTarget.textContent = selectedNow ? "Completed · undo" : "Mark phase complete";
   });
   main.querySelectorAll("[data-trace]").forEach(connectTrace);
-  main.querySelectorAll("fieldset").forEach(fieldset => fieldset.addEventListener("change", event => {
-    const feedback = fieldset.querySelector(".feedback");
-    const correct = event.target.value === fieldset.dataset.correct;
-    feedback.dataset.result = correct ? "correct" : "retry";
-    feedback.textContent = (correct ? "Correct. " : "Try again. ") + fieldset.dataset.feedback;
-  }));
+  connectQuizzes(main);
   const form = main.querySelector("[data-lab]");
   if (form) {
     form.addEventListener("submit", event => event.preventDefault());
@@ -264,12 +291,69 @@ function phasePage(phase) {
 }
 
 function skillCard([row, category, title, level]) {
-  const [phase, ref, explanation, example] = skillsByRow.get(row);
-  return `<details class="note-card"><summary>${escapeHtml(title)} <span class="chip">${escapeHtml(level)}</span></summary>
+  const [phase, , explanation] = skillsByRow.get(row);
+  return `<article class="note-card skill-card${row === 5 ? " featured-skill" : ""}">
+    <div class="skill-labels"><span class="chip">${escapeHtml(level)}</span>${study.done.has(row) ? '<span class="chip studied">Studied</span>' : ""}</div>
+    <h2>${escapeHtml(title)}</h2>
     <p class="meta">${escapeHtml(category)} · Phase ${phase}</p>
-    <p>${escapeHtml(explanation)}</p><p><strong>Worked example.</strong> ${escapeHtml(example)}</p>
-    ${sourceLinks([ref, ...(supplementalReferences[row] || [])], sheetLink("Skills Matrix", row))}
-  </details>`;
+    <p>${row === 5 ? "Compare a bigger server with a fleet of smaller ones. Test rising traffic, an API failure, and a database bottleneck." : escapeHtml(explanation)}</p>
+    <div class="card-action"><a class="button ${row === 5 ? "primary" : ""}" href="#skills/${row}" aria-label="${row === 5 ? "Read lesson" : "Open skill"}: ${escapeHtml(title)}">${row === 5 ? "Read lesson" : "Open skill"}</a></div>
+  </article>`;
+}
+
+function skillPage(row) {
+  const index = catalog.skills.findIndex(item => item[0] === row);
+  if (index < 0) return collectionPage("skills");
+  const [, category, title, level] = catalog.skills[index];
+  const [phase, ref, explanation, example] = skillsByRow.get(row);
+  const deep = row === 5;
+  const sections = deep ? scalabilitySections : [["core-note", "Study note"], ["references", "References"]];
+  const sources = [ref, ...(supplementalReferences[row] || [])];
+  const neighbors = [catalog.skills[index - 1], catalog.skills[index + 1]];
+  study.last = row;
+  saveSkillProgress();
+  main.innerHTML = `<div class="shell content-section skill-reader">
+    <div class="breadcrumbs"><a href="#${skillCatalogPath}">Back to skills</a><a href="#phase-${phase}">Phase ${phase}</a></div>
+    <header class="reader-header"><div class="skill-labels"><span class="chip">${escapeHtml(level)}</span><span class="chip muted-chip">${escapeHtml(category)}</span></div>
+      <h1 class="page-title">${escapeHtml(title)}</h1>
+      <p>${deep ? "Learn when a larger machine helps, when to add more machines, and how to find the limit that actually matters." : "Read the concept and work through a small example."}</p>
+    </header>
+    <div class="reader-grid">
+      <aside class="sidebar reader-nav">
+        <nav class="panel" aria-label="On this page">
+          <details class="reader-toc" ${window.matchMedia("(min-width: 57.01rem)").matches ? "open" : ""}>
+            <summary>On this page</summary>
+            <ol>${sections.map(([id, label]) => `<li><button type="button" class="jump-button" data-jump="${id}">${label}</button></li>`).join("")}</ol>
+          </details>
+          <button class="button complete" type="button" aria-pressed="${study.done.has(row)}">${study.done.has(row) ? "Studied · undo" : "Mark skill studied"}</button>
+        </nav>
+      </aside>
+      <div class="reader-content">
+        ${deep ? scalabilityContent() : `<section class="panel lesson-section" id="core-note" tabindex="-1">
+          <h2>Study note</h2><p>${escapeHtml(explanation)}</p><h3>Worked example</h3><p>${escapeHtml(example)}</p>
+        </section><section class="panel lesson-section" id="references" tabindex="-1">
+          <h2>References</h2>${sourceLinks(sources, sheetLink("Skills Matrix", row))}
+        </section>`}
+        <nav class="skill-neighbors" aria-label="Other skills">${neighbors.map((other, i) => other ? `
+          <a class="panel" href="#skills/${other[0]}"><span class="eyebrow">${i === 0 ? "Previous skill" : "Next skill"}</span><strong>${escapeHtml(other[2])}</strong></a>` : "").join("")}</nav>
+      </div>
+    </div></div>`;
+  main.querySelectorAll("[data-jump]").forEach(button => button.addEventListener("click", () => {
+    const section = document.getElementById(button.dataset.jump);
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start" });
+  }));
+  main.querySelector(".complete").addEventListener("click", event => {
+    const wasStudied = study.done.delete(row);
+    if (!wasStudied) study.done.add(row);
+    event.currentTarget.setAttribute("aria-pressed", String(!wasStudied));
+    event.currentTarget.textContent = wasStudied ? "Mark skill studied" : "Studied · undo";
+    saveSkillProgress();
+  });
+  if (deep) {
+    connectScalingLab(main);
+    connectQuizzes(main);
+  }
 }
 
 function blockCard([row, title, category]) {
@@ -289,7 +373,7 @@ function caseCard([row, title, level]) {
 const collections = {
   skills: {
     title: "Skills matrix",
-    blurb: "Search by idea or open a category. Every skill has a plain-English explanation and a worked example.",
+    blurb: "Pick a skill to study. Search by topic, or open the full scalability lesson to start with a worked design.",
     rows: catalog.skills,
     category: item => item[1],
     note: item => skillsByRow.get(item[0]),
@@ -318,20 +402,29 @@ const collections = {
 
 function collectionPage(kind, phase = null) {
   const { title, blurb, rows, category, note, card, tab } = collections[kind];
+  const path = kind + (phase === null ? "" : "/phase-" + phase);
+  if (kind === "skills") skillCatalogPath = path;
   const eligible = phase === null ? rows : rows.filter(item => Number(note(item)[0]) === phase);
   const categories = [...new Set(eligible.map(category))];
   main.innerHTML = `<section class="shell content-section">${pageHeading(title, blurb, phase === null ? "" : `Phase ${phase}`)}
-    <div class="source-links">${sheetLink(tab)}${phase === null ? "" : `<a href="#${kind}">Show all phases</a>`}</div>
-    <div class="toolbar"><label>Search text<input type="search" id="query" placeholder="Search ${title.toLowerCase()}"></label>
+    <div class="toolbar catalog-toolbar"><label>Search text<input type="search" id="query" placeholder="Search ${title.toLowerCase()}"></label>
     <label>Filter by ${kind === "cases" ? "level" : "category"}<select id="category"><option value="">All</option>
-      ${categories.map(value => `<option>${escapeHtml(value)}</option>`).join("")}</select></label></div>
-    <p class="result-count meta" aria-live="polite"></p><div class="card-list"></div>
+      ${categories.map(value => `<option>${escapeHtml(value)}</option>`).join("")}</select></label>
+    <button type="button" class="button" id="clear-filters">Clear filters</button></div>
+    <div class="catalog-meta"><p class="result-count meta" aria-live="polite"></p><div class="source-links">${sheetLink(tab)}${phase === null ? "" : `<a href="#${kind}">Show all phases</a>`}</div></div>
+    <div class="card-list ${kind === "skills" ? "skill-grid" : ""}"></div>
   </section>`;
   const query = main.querySelector("#query");
   const filter = main.querySelector("#category");
+  const clear = main.querySelector("#clear-filters");
   const results = main.querySelector(".card-list");
+  const previous = collectionState.get(path);
+  query.value = previous?.search ?? "";
+  filter.value = previous?.category ?? "";
   function update() {
+    collectionState.set(path, { search: query.value, category: filter.value });
     const search = query.value.trim().toLowerCase();
+    clear.disabled = !query.value && !filter.value;
     const matches = eligible.filter(item =>
       (!filter.value || category(item) === filter.value) &&
       [...item, ...note(item)].join(" ").toLowerCase().includes(search)
@@ -341,6 +434,12 @@ function collectionPage(kind, phase = null) {
   }
   query.addEventListener("input", update);
   filter.addEventListener("change", update);
+  clear.addEventListener("click", () => {
+    query.value = "";
+    filter.value = "";
+    update();
+    query.focus();
+  });
   update();
 }
 
@@ -416,6 +515,9 @@ function render(focus = false) {
   let active = "roadmap";
   if (phaseMatch) {
     phasePage(Number(phaseMatch[1]));
+  } else if (page === "skills" && /^\d+$/.test(subpage || "")) {
+    active = page;
+    skillPage(Number(subpage));
   } else if (page === "cases" && /^\d+$/.test(subpage || "")) {
     active = page;
     casePage(Number(subpage));
