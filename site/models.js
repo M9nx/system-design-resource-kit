@@ -42,3 +42,78 @@ function scalingOutcome(demand, servers, databaseLimit, loseServer) {
   };
   return { vertical: result(verticalApi), horizontal: result(horizontalApi) };
 }
+
+function workerBurst(jobs, workers, serviceMs) {
+  const waves = Math.ceil(jobs / workers);
+  return {
+    waves,
+    duration: waves * serviceMs,
+    p95: Math.ceil(Math.ceil(.95 * jobs) / workers) * serviceMs,
+    completionsPerSecond: jobs * 1000 / (waves * serviceMs)
+  };
+}
+
+function serviceOutcomes(failedRequests, interruptedRuns, lostFiles) {
+  return [100 - failedRequests, 5 * (20 - interruptedRuns), 100 - lostFiles];
+}
+
+function partitionOutcomes(split, roundTripMs) {
+  const localMs = 20;
+  return {
+    coordinatedMs: split ? null : localMs + roundTripMs,
+    localMs,
+    localReply: split || roundTripMs > 20 ? "2 available seats" : "1 available seat"
+  };
+}
+
+function visiblePosts(readAt, parentArrival, replyArrival) {
+  const post = "Original post";
+  const reply = "Reply";
+  const parentVisible = readAt >= parentArrival;
+  const replyArrived = readAt >= replyArrival;
+  return {
+    strong: readAt >= 50 ? [post, reply] : [post],
+    eventual: [...(parentVisible ? [post] : []), ...(replyArrived ? [reply] : [])],
+    causal: [...(parentVisible ? [post] : []), ...(parentVisible && replyArrived ? [reply] : [])]
+  };
+}
+
+function capacityEstimate(users, readsPerUser, peakFactor, responseKB) {
+  const reads = users * readsPerUser;
+  const average = reads / 86400;
+  const peak = average * peakFactor;
+  return { reads, average, peak, outboundMB: peak * responseKB / 1000, storageGB: users / 100 * 200 * 30 / 1e6 };
+}
+
+function requirementsOutcome(total, succeeded, fast, successTarget, fastTarget) {
+  if (fast > succeeded || succeeded > total) return null;
+  return {
+    successfulPercent: succeeded * 100 / total,
+    fastPercent: fast * 100 / total,
+    successPass: succeeded * 10000 >= total * Math.round(successTarget * 100),
+    fastPass: fast * 10000 >= total * Math.round(fastTarget * 100)
+  };
+}
+
+function failoverCapacity(failure) {
+  const availableApps = failure === "zone" || failure === "api" ? 1 : 2;
+  const sharedFailure = ["zone", "database", "balancer"].includes(failure);
+  return {
+    sharedPath: sharedFailure ? 0 : availableApps * 250,
+    independentPath: availableApps * 250
+  };
+}
+
+function cacheExperiment(readsPerMinute, ttl) {
+  const requests = readsPerMinute * 2;
+  let expiresAt = 0;
+  let originReads = 0;
+  for (let index = 0; index < requests; index += 1) {
+    const timestamp = index * 60;
+    if (timestamp >= expiresAt) {
+      originReads += 1;
+      expiresAt = timestamp + ttl * readsPerMinute;
+    }
+  }
+  return { requests, originReads, hits: requests - originReads };
+}

@@ -13,6 +13,7 @@ for (const name of scripts) {
 }
 assert.ok(statSync(new URL("style.css", site)).size);
 assert.ok(statSync(new URL("request-lab.html", site)).size);
+assert.ok(statSync(new URL("fundamentals-art.webp", site)).size);
 
 runInContext(String.raw`
   const expect = (result, explanation) => { if (!result) throw new Error(explanation); };
@@ -59,10 +60,42 @@ runInContext(String.raw`
   expect(scalingOutcome(600, 4, 650, true).horizontal.served === 600, "Spare node did not cover one failure");
   expect(scalingOutcome(600, 4, 350, false).horizontal.excess === 250, "Wrong database bottleneck");
   expect(scalingOutcome(0, 1, 0, true).horizontal.served === 0, "Wrong zero-demand outcome");
+  const deeperSkills = catalog.skills.filter(([row, category]) => row > 5 && category === "Fundamentals");
+  expect(Object.keys(fundamentalLessons).length === deeperSkills.length, "Missing Fundamentals lesson");
+  expect(Object.keys(fundamentalLabs).length === deeperSkills.length, "Missing Fundamentals lab");
+  for (const [row] of deeperSkills) {
+    const lesson = fundamentalLessons[row];
+    const lab = fundamentalLabs[row];
+    expect(lesson.art.length === 2 && lesson.example[1].length >= 3 && lesson.refs.every(hasRef), "Incomplete lesson " + row);
+    expect(lesson.quiz.every(q => q[1][q[2]] && hasRef(q[4])) && hasRef(lesson.code[5]), "Invalid lesson practice " + row);
+    const defaults = Object.fromEntries(lab.fields.map(field => [field.key, field.value]));
+    const result = lab.measure(defaults);
+    expect(result.bars.length > 1 && result.stats.length > 0, "Incomplete lab output " + row);
+    expect(result.bars.every(([, value]) => value === null || value >= 0 && value <= result.scale), "Bar outside lab scale " + row);
+  }
+  expect(workerBurst(12, 3, 100).p95 === 400 && workerBurst(12, 6, 100).completionsPerSecond === 60, "Wrong burst metrics");
+  expect(serviceOutcomes(2, 3, 1).join() === "98,85,99" && serviceOutcomes(100, 20, 100).join() === "0,0,0", "Wrong incident rates");
+  expect(partitionOutcomes(false, 80).coordinatedMs === 100 && partitionOutcomes(true, 80).coordinatedMs === null, "Wrong partition handling");
+  expect(partitionOutcomes(false, 20).localReply === "1 available seat" && partitionOutcomes(false, 21).localReply === "2 available seats", "Wrong propagation threshold");
+  const earlyRead = visiblePosts(120, 180, 100);
+  expect(earlyRead.strong.length === 2 && earlyRead.eventual.join() === "Reply" && earlyRead.causal.length === 0, "Wrong replica visibility");
+  expect(visiblePosts(200, 180, 100).causal.length === 2, "Causal follower did not catch up");
+  const forecast = capacityEstimate(120000, 12, 4, 40);
+  expect(forecast.reads === 1440000 && forecast.storageGB === 7.2 && Math.round(forecast.outboundMB * 100) === 267, "Wrong capacity estimates");
+  const requirements = requirementsOutcome(500, 490, 480, 99, 95);
+  expect(!requirements.successPass && requirements.fastPass && requirements.fastPercent === 96, "Wrong requirements checks");
+  expect(requirementsOutcome(10, 11, 0, 90, 80) === null && requirementsOutcome(10000, 9999, 9999, 99.99, 99.99).fastPass, "Wrong acceptance boundary");
+  expect(failoverCapacity("zone").sharedPath === 0 && failoverCapacity("zone").independentPath === 250, "Wrong zone failure capacity");
+  expect(failoverCapacity("api").sharedPath === 250 && failoverCapacity("database").independentPath === 500, "Wrong component failure capacity");
+  expect(cacheExperiment(120, 15).originReads === 8 && cacheExperiment(120, 60).originReads === 2 && cacheExperiment(120, 0).originReads === 240, "Wrong cache expiry counts");
   for (const { code } of workshops.filter(workshop => workshop.code[0] === "JavaScript")) {
     const check = value => expect(value, "JavaScript solution assertion failed");
     new Function("console", code[4])({ assert: check });
   }
+  for (const { code } of Object.values(fundamentalLessons).filter(lesson => lesson.code[0] === "JavaScript")) {
+    const check = value => expect(value, "Fundamentals JavaScript solution assertion failed");
+    new Function("console", code[4])({ assert: check });
+  }
 `, context);
 
-console.log("Checked JavaScript syntax, phase coverage, 177 study entries, 35 blog links, quiz targets, and simulation outcomes.");
+console.log("Checked phase coverage, 177 study entries, 35 blog links, all eight new Fundamentals lessons, and simulation outcomes.");

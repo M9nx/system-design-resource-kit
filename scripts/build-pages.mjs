@@ -10,14 +10,24 @@ const files = readdirSync(site);
 const assetNames = new Map();
 mkdirSync(output, { recursive: true });
 
-for (const name of files) {
+function writeAsset(name, contents) {
   const extension = extname(name);
-  if (extension === ".html") continue;
-  const contents = readFileSync(new URL(name, site));
   const hash = createHash("sha256").update(contents).digest("hex").slice(0, 12);
-  const fingerprinted = name.slice(0, -extension.length) + "." + hash + extension;
+  const fingerprinted = name.slice(0, name.length - extension.length) + "." + hash + extension;
   assetNames.set(name, fingerprinted);
   writeFileSync(join(output, fingerprinted), contents);
+}
+
+for (const name of files.filter(file => !/\.(css|html)$/.test(file))) {
+  writeAsset(name, readFileSync(new URL(name, site)));
+}
+
+for (const name of files.filter(file => extname(file) === ".css")) {
+  const source = readFileSync(new URL(name, site), "utf8");
+  const css = source.replace(/url\((["']?)\.\/([^"')]+)\1\)/g, (_, quote, asset) =>
+    "url(" + quote + "./" + (assetNames.get(asset) || asset) + quote + ")"
+  );
+  writeAsset(name, css);
 }
 
 for (const name of files.filter(file => extname(file) === ".html")) {
