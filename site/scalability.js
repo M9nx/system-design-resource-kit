@@ -7,6 +7,130 @@ const scalabilitySections = [
   ["references", "References"]
 ];
 
+const pathCapacityCases = [
+  { name: "Database bottleneck", args: [3, 250, 650], expected: 650 },
+  { name: "One API server down", args: [2, 250, 650], expected: 500 },
+  { name: "No healthy API servers", args: [0, 250, 650], expected: 0 },
+  { name: "Database unavailable", args: [4, 250, 0], expected: 0 },
+  { name: "Matching capacity limits", args: [4, 175, 700], expected: 700 },
+  { name: "Small fleet, large database", args: [2, 90, 1200], expected: 180 }
+];
+const pathCapacitySignature = "def path_capacity(healthy_servers, per_server, db_limit):";
+const pathCapacityCall = args => `path_capacity(${args.join(", ")})`;
+
+function pathCapacityPractice() {
+  const examples = pathCapacityCases.slice(0, 3);
+  return codingPanel([
+    "Python",
+    "Implement path_capacity using the number of healthy API servers, capacity per server, and database capacity. Return the maximum whole number of requests per second the full path can support.",
+    examples.map(({ args, expected }) => `${pathCapacityCall(args)} → ${expected}`).join("\n"),
+    "First find the combined capacity of the healthy API copies. Compare it with the database limit.",
+    `${pathCapacitySignature}\n    api_limit = healthy_servers * per_server\n    return min(api_limit, db_limit)\n\n${examples.map(({ args, expected }) => `assert ${pathCapacityCall(args)} == ${expected}`).join("\n")}`,
+    "capacity"
+  ], `<form class="code-practice" data-path-capacity-practice>
+    <label for="path-capacity-code">Your Python solution</label>
+    <textarea id="path-capacity-code" name="code" rows="7" maxlength="8000" required
+      aria-describedby="path-capacity-help" spellcheck="false" autocorrect="off" autocapitalize="off">${pathCapacitySignature}
+    pass</textarea>
+    <p id="path-capacity-help" class="meta">Tests run in your browser. Use built-in Python features.</p>
+    <div class="controls">
+      <button class="button primary" type="submit">Run tests</button>
+      <p class="feedback" role="status"></p>
+    </div>
+    <ul class="code-practice-results" hidden></ul>
+    <details class="details" hidden data-code-output>
+      <summary>Printed output</summary>
+      <pre></pre>
+    </details>
+  </form>`);
+}
+
+function connectPathCapacityPractice(root) {
+  const form = root.querySelector("[data-path-capacity-practice]");
+  const editor = form.elements.code;
+  const button = form.querySelector("button");
+  const status = form.querySelector("[role=status]");
+  const results = form.querySelector("ul");
+  const output = form.querySelector("[data-code-output]");
+  let worker;
+  let timeout;
+
+  function stop() {
+    clearTimeout(timeout);
+    worker?.terminate();
+    worker = undefined;
+    button.disabled = false;
+    editor.readOnly = false;
+  }
+
+  function resetFeedback() {
+    status.textContent = "";
+    delete status.dataset.result;
+    results.hidden = true;
+    results.replaceChildren();
+    output.hidden = true;
+    output.open = false;
+    output.querySelector("pre").textContent = "";
+  }
+
+  function showFeedback({ results: cases, error, output: printed }) {
+    stop();
+    if (printed) {
+      output.querySelector("pre").textContent = printed;
+      output.hidden = false;
+    }
+    if (error) {
+      status.dataset.result = "retry";
+      status.textContent = error;
+      return;
+    }
+    const passed = cases.filter(result => result.passed).length;
+    status.dataset.result = passed === cases.length ? "correct" : "retry";
+    status.textContent = `${passed} of ${cases.length} tests passed.`;
+    results.replaceChildren(...cases.map((result, index) => {
+      const { name, args, expected } = pathCapacityCases[index];
+      const item = document.createElement("li");
+      const title = document.createElement("strong");
+      const call = document.createElement("code");
+      const detail = document.createElement("p");
+      title.textContent = `${result.passed ? "Pass" : "Fail"} · ${name}`;
+      call.textContent = pathCapacityCall(args);
+      detail.textContent = result.error
+        ? `Expected ${expected} RPS. ${result.error}`
+        : `Expected ${expected} RPS. Returned ${result.actual}.`;
+      item.dataset.result = result.passed ? "pass" : "fail";
+      item.append(title, call, detail);
+      return item;
+    }));
+    results.hidden = false;
+  }
+
+  editor.addEventListener("input", resetFeedback);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (worker) return;
+    resetFeedback();
+    status.textContent = "Running tests…";
+    button.disabled = true;
+    editor.readOnly = true;
+    try {
+      worker = new Worker("./coding/run-python.js");
+      worker.onmessage = event => showFeedback(event.data);
+      worker.onerror = event => {
+        event.preventDefault();
+        showFeedback({ error: "The Python runner could not start. Reload the page and try again." });
+      };
+      timeout = setTimeout(() => {
+        showFeedback({ error: "The run timed out. Check for an unfinished loop and try again." });
+      }, 6000);
+      worker.postMessage({ source: editor.value, functionName: "path_capacity", cases: pathCapacityCases });
+    } catch {
+      showFeedback({ error: "The Python runner could not start. Reload the page and try again." });
+    }
+  });
+  return stop;
+}
+
 function scalabilityContent() {
   return `<section class="panel lesson-section" id="concept" tabindex="-1">
     <h2>What are we trying to scale?</h2>
@@ -103,7 +227,7 @@ function scalabilityContent() {
       ["Four API servers can each do 250 RPS. If one fails and the database is fast enough, what can the remaining fleet handle?", ["500 RPS", "750 RPS", "1,000 RPS"], 1, "Three healthy servers times 250 RPS gives 750 RPS.", "capacity"],
       ["Why put sessions somewhere every API server can access?", ["It increases the speed of every query", "It forces the user to stay on one server", "A different healthy server can continue the user's session"], 2, "Any healthy API copy can read the session even if the previous copy is down.", "stateless"]
     ])}
-    ${codingPanel(["Python", "Write path_capacity(healthy_servers, per_server, db_limit). Return the supported request rate under the same assumptions as this lab.", "path_capacity(3, 250, 650) → 650\npath_capacity(2, 250, 650) → 500\npath_capacity(0, 250, 650) → 0", "First find the combined capacity of the healthy API copies. Compare it with the database limit.", "def path_capacity(healthy_servers, per_server, db_limit):\n    api_limit = healthy_servers * per_server\n    return min(api_limit, db_limit)\n\nassert path_capacity(3, 250, 650) == 650\nassert path_capacity(2, 250, 650) == 500\nassert path_capacity(0, 250, 650) == 0", "capacity"])}
+    ${pathCapacityPractice()}
   </section>
   <section class="panel lesson-section" id="references" tabindex="-1">
     <h2>References</h2>

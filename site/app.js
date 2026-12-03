@@ -17,6 +17,7 @@ const study = loadSkillProgress();
 const skillPackByRow = new Map((globalThis.skillPack?.skills ?? []).map(skill => [skill.row, skill]));
 const diagramViewer = globalThis.createDiagramViewer?.() ?? null;
 let stopSkillPack = () => {};
+let stopCodingPractice = () => {};
 
 function loadSkillProgress() {
   try {
@@ -305,9 +306,10 @@ function connectQuizzes(root) {
   }));
 }
 
-function codingPanel([lang, task, inputs, hint, solution, ref]) {
+function codingPanel([lang, task, inputs, hint, solution, ref], editor = "") {
   return `<section class="panel"><div class="heading-row"><h2>Hand coding</h2><span class="chip">${lang}</span></div>
     <p>${escapeHtml(task)}</p><pre>${escapeHtml(inputs)}</pre>
+    ${editor}
     <details class="details"><summary>Show a hint</summary><p>${escapeHtml(hint)}</p></details>
     <details class="details"><summary>Show the solution</summary><pre><code>${escapeHtml(solution)}</code></pre></details>
     ${sourceLinks([ref])}</section>`;
@@ -656,7 +658,10 @@ function skillPage(row) {
     event.currentTarget.textContent = wasStudied ? "Mark skill studied" : "Studied · undo";
     saveSkillProgress();
   });
-  if (scalability) connectScalingLab(main);
+  if (scalability) {
+    connectScalingLab(main);
+    stopCodingPractice = connectPathCapacityPractice(main);
+  }
   if (illustrated) connectLessonLab(main, illustrated.lab);
   if (scalability || illustrated) connectQuizzes(main);
   if (packRecord) stopSkillPack = attachSkillPack(packRecord);
@@ -829,6 +834,8 @@ function render(focus = false) {
   }
   stopSkillPack();
   stopSkillPack = () => {};
+  stopCodingPractice();
+  stopCodingPractice = () => {};
   if (typeof haltStoreLaunch === "function") haltStoreLaunch();
   if (typeof haltHomeArchitecture === "function") haltHomeArchitecture();
   if (typeof haltRoadmapJourney === "function") haltRoadmapJourney();
