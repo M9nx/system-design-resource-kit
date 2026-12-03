@@ -1,6 +1,6 @@
 /**
  * Request Flow Simulation — shared SVG + GSAP request-path visuals.
- * Motion UX: small dots on wires; +N and full-box glow only on arrival (never on the wire).
+ * Motion UX: small dots on wires; +N and full-box glow on arrival; DB shows +1 · N waiting when aggregate API cap exceeds db cap.
  * Requires bursts SVG <g> on every drawScene call. Respects prefers-reduced-motion and holdMotion.
  */
 (() => {
@@ -108,7 +108,7 @@
     return { d, travel };
   }
 
-  function arriveBurst(target, drop, amount, bursts, half, compact) {
+  function arriveBurst(target, drop, amount, bursts, half, compact, label) {
     if (!target?.rect || amount < 1) return;
     const width = half.w * 2;
     const height = half.h * 2;
@@ -125,7 +125,7 @@
       y: y - 6,
       "text-anchor": "middle",
       class: "flow-burst" + (drop ? " is-drop" : "")
-    }, `+${amount}`);
+    }, label ?? `+${amount}`);
     bursts.append(burst);
     target.rect.classList.add("is-arrive", drop ? "is-arrive-red" : "is-arrive-green");
     if (globalThis.gsap) {
@@ -143,7 +143,7 @@
   }
 
   function placeRiders(layer, path, hop) {
-    const { live, count, drop, timelines, target, compact, half, bursts } = hop;
+    const { live, count, drop, timelines, target, compact, half, bursts, dbWaiting } = hop;
     const length = path.getTotalLength();
     if (!length || !target) return;
     const riders = drop ? 1 : Math.max(1, count);
@@ -166,12 +166,16 @@
         if (t < 0.15) arrived = false;
         if (t >= 0.985 && !arrived && burstAtArrival) {
           arrived = true;
-          arriveBurst(target, drop, burstAtArrival, bursts, half, compact);
+          arriveBurst(target, drop, burstAtArrival, bursts, half, compact, dbBurstLabel(drop, dbWaiting, burstAtArrival));
         }
       };
       const park = drop ? 0.55 : 0.2 + (riders === 1 ? 0.24 : (i / riders) * 0.45);
       if (!live || !globalThis.gsap) {
-        paint(Math.min(0.97, park));
+        const parked = Math.min(0.97, park);
+        paint(parked);
+        if (burstAtArrival && parked >= 0.985) {
+          arriveBurst(target, drop, burstAtArrival, bursts, half, compact, dbBurstLabel(drop, dbWaiting, burstAtArrival));
+        }
         token.style.opacity = "1";
         continue;
       }
@@ -190,6 +194,17 @@
       });
       timelines.push(tween);
     }
+  }
+
+  function dbBurstLabel(drop, dbWaiting, burstAtArrival) {
+    if (drop || !burstAtArrival) return null;
+    return dbWaiting > 0 ? `+1 · ${dbWaiting} waiting` : null;
+  }
+
+  function dbArrivalWaiting({ riders, healthyPaths, dbLimited }) {
+    if (!dbLimited) return 0;
+    const inflight = healthyPaths ? Math.min(riders, healthyPaths) : 0;
+    return Math.max(0, inflight - 1);
   }
 
   function measureForScene(scene, reveal, measureScene) {
@@ -243,16 +258,20 @@
       return paint(server, source.name, detail, tone, quiet, stepped && reveal === "api" && !source.down);
     });
     const dbQuiet = reveal !== "path";
+    const dbPaths = reveal === "path" ? scene.servers.filter(source => !source.down).length : 0;
+    const dbLimited = reveal === "path" && measured.api > scene.db;
+    const dbWaiting = dbArrivalWaiting({ riders, healthyPaths: dbPaths, dbLimited });
+    const dbCapText = `${format(measured.dbUsed)} / ${format(scene.db)}`;
     const databaseNode = paint(
       database,
       "Database",
-      dbQuiet ? "Later" : `${format(measured.dbUsed)} / ${format(scene.db)}`,
-      measured.limit.startsWith("Database") ? "is-full" : "is-db",
+      dbQuiet ? "Later" : (dbWaiting > 0 ? `${dbCapText} · ${dbWaiting} waiting` : dbCapText),
+      dbLimited ? "is-full" : "is-db",
       dbQuiet,
       stepped && reveal === "path"
     );
     const hopCtx = { live, timelines, compact, half, bursts };
-    const addHop = (from, to, destination, { active, down, drop, count }) => {
+    const addHop = (from, to, destination, { active, down, drop, count, dbWaiting = 0 }) => {
       const geometry = segmentPath(from, to, half, inset);
       const path = flowEl("path", { d: geometry.d, class: "flow-wire" + (down ? " is-down" : "") + (active ? "" : " is-quiet") });
       wires.append(path);
@@ -261,8 +280,8 @@
         placeRiders(tokens, path, { ...hopCtx, count: 1, drop: true, target: destination });
         return;
       }
-      placeRiders(tokens, path, { ...hopCtx, count, drop: false, target: destination });
-      if (drop) placeRiders(tokens, path, { ...hopCtx, count: 1, drop: true, target: destination });
+      placeRiders(tokens, path, { ...hopCtx, count, drop: false, target: destination, dbWaiting });
+      if (drop) placeRiders(tokens, path, { ...hopCtx, count: 1, drop: true, target: destination, dbWaiting: 0 });
     };
     const apiLimited = reveal !== "api" && measured.api <= scene.db;
     if (balancer) addHop(clients, balancer, balancerNode, { active: true, count: riders });
@@ -278,7 +297,12 @@
       });
       const towardDb = reveal === "path" && !source.down;
       const dropDb = towardDb && Boolean(measured.excess) && source === lastHealthy && !apiLimited;
-      addHop(server, database, databaseNode, { active: towardDb, drop: dropDb, count: 1 });
+      addHop(server, database, databaseNode, {
+        active: towardDb,
+        drop: dropDb,
+        count: 1,
+        dbWaiting: towardDb ? dbWaiting : 0
+      });
     });
   }
 
@@ -367,6 +391,7 @@
 
   globalThis.RequestFlow = {
     configure,
+    dbArrivalWaiting,
     flowEl,
     prefersReducedMotion,
     haltAll,
