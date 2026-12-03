@@ -4,8 +4,9 @@ title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
-    value: |
-      Include the **page hash** (e.g. `#skills/5`) and what you expected. Run `node scripts/check.mjs` if you changed code.
+    attributes:
+      value: |
+        Include the **page hash** (e.g. `#skills/5`) and what you expected. Run `node scripts/check.mjs` if you changed code.
   - type: input
     id: page
     attributes:

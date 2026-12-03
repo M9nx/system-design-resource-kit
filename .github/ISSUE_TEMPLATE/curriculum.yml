@@ -4,8 +4,9 @@ title: "[Curriculum]: "
 labels: ["documentation"]
 body:
   - type: markdown
-    value: |
-      Tie reports to the [curriculum spreadsheet](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit) row when you can.
+    attributes:
+      value: |
+        Tie reports to the [curriculum spreadsheet](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit) row when you can.
   - type: input
     id: row
     attributes:
