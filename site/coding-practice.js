@@ -1,7 +1,7 @@
 "use strict";
 
-function codingEditor(language, check) {
-  const config = encodeURIComponent(JSON.stringify({ language, check }));
+function codingEditor(language, check, explanation) {
+  const config = encodeURIComponent(JSON.stringify({ language, check, explanation }));
   return `<form class="code-practice" data-coding-practice="${config}">
     <div class="code-editor">
       <div class="code-editor-toolbar">
@@ -38,11 +38,41 @@ function codingSolutionTools() {
   </div>`;
 }
 
+function addCodingWalkthrough(solution, explanation) {
+  if (!explanation?.length) return;
+  const codeBlock = solution.parentElement;
+  const lines = solution.textContent.split("\n");
+  const displayLines = document.createDocumentFragment();
+  const heading = document.createElement("h3");
+  const list = document.createElement("ol");
+  heading.textContent = "Line-by-line explanation";
+  list.className = "code-walkthrough";
+
+  lines.forEach((line, index) => {
+    const codeLine = document.createElement("span");
+    codeLine.textContent = line;
+    if (index > 0) displayLines.append("\n");
+    displayLines.append(codeLine);
+    if (explanation[index]) {
+      const item = document.createElement("li");
+      item.value = index + 1;
+      item.textContent = explanation[index];
+      list.append(item);
+    }
+  });
+
+  codeBlock.classList.add("code-solution");
+  solution.replaceChildren(displayLines);
+  codeBlock.after(heading, list);
+}
+
 function connectCodingPractice(root) {
   const form = root.querySelector("[data-coding-practice]");
   if (!form) return () => {};
-  const { language, check } = JSON.parse(decodeURIComponent(form.dataset.codingPractice));
+  const { language, check, explanation } = JSON.parse(decodeURIComponent(form.dataset.codingPractice));
   const section = form.closest("section");
+  const solution = section.querySelector("[data-code-solution]");
+  addCodingWalkthrough(solution, explanation);
   const editor = form.elements.code;
   const gutter = form.querySelector(".code-editor-gutter > div");
   const clipStatus = form.querySelector("[data-code-clipboard]");
@@ -80,7 +110,6 @@ function connectCodingPractice(root) {
     copyText(editor.value, "Code", clipStatus, () => { editor.focus(); editor.select(); });
   });
   section.querySelector("[data-copy-solution]").addEventListener("click", () => {
-    const solution = section.querySelector("[data-code-solution]");
     copyText(solution.textContent, "Solution", section.querySelector("[data-solution-status]"), () => {
       const selection = getSelection();
       const range = document.createRange();
