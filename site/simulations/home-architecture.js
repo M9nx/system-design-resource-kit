@@ -78,7 +78,8 @@ function connectHomeArchitecture(root) {
   mount.querySelector("p").className = "hero-arch-label";
   mount.querySelector("p").textContent = "Architecture in motion";
 
-  let index = 0;
+  let index = Math.max(0, homeArchitectureScenes.findIndex(scene => scene.label === "DB bottleneck"));
+  if (index < 0) index = 0;
   const timelines = [];
 
   function draw() {
@@ -104,7 +105,7 @@ function connectHomeArchitecture(root) {
   homeArchitectureScenes.forEach((scene, sceneIndex) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "button";
+    button.className = "button hero-arch-tab";
     button.setAttribute("role", "tab");
     button.id = `hero-arch-tab-${sceneIndex}`;
     button.textContent = scene.label;
