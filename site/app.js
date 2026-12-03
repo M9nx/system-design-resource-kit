@@ -306,11 +306,12 @@ function connectQuizzes(root) {
   }));
 }
 
-function codingPanel([lang, task, inputs, hint, solution, ref], check) {
+function codingPanel([lang, task, inputs, hint, solution, ref], check, explanation) {
   return `<section class="panel"><div class="heading-row"><h2>Hand coding</h2><span class="chip">${lang}</span></div>
-    <p>${escapeHtml(task)}</p><pre>${escapeHtml(inputs)}</pre>
-    ${codingEditor(lang, check)}
-    <details class="details"><summary>Show a hint</summary><p>${escapeHtml(hint)}</p></details>
+    <p>${escapeHtml(task)}</p>
+    <details class="details code-hint"><summary>Show a hint</summary><p>${escapeHtml(hint)}</p></details>
+    <pre>${escapeHtml(inputs)}</pre>
+    ${codingEditor(lang, check, explanation)}
     <details class="details"><summary>Show the solution</summary>${codingSolutionTools()}<pre><code data-code-solution>${escapeHtml(solution)}</code></pre></details>
     ${sourceLinks([ref])}</section>`;
 }
@@ -331,7 +332,7 @@ function phasePage(phase) {
       ${labPanel(phase)}
       <section class="panel">${trace(...workshop.trace)}</section>
       ${quizPanel(workshop.quiz)}
-      ${codingPanel(workshop.code, phaseCodingChecks[phase])}
+      ${codingPanel(workshop.code, phaseCodingChecks[phase], phaseCodingExplanations[phase])}
     </div><aside class="sidebar">
       <section class="panel"><h2>Study this phase</h2>
         <ul class="side-list">${track.map(row => `<li>${escapeHtml(row[3])} · ${sheetLink("Roadmap", row[0])}</li>`).join("")}

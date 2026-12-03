@@ -30,7 +30,7 @@ function pathCapacityPractice() {
   ], {
     signature: pathCapacitySignature,
     tests: pathCapacityCases.map(({ name, args, expected }) => [pathCapacityCall(args), String(expected), name])
-  });
+  }, skillCodingExplanations[5]);
 }
 
 function scalabilityContent() {
