@@ -108,6 +108,18 @@ runInContext(String.raw`
   expect(proxyRoute("gateway", "books", false, 80).status === 401 && proxyRoute("gateway", "books", false, 80).upstreamMs === null, "Wrong gateway rejection");
   expect(proxyRoute("forward", "books", false, 80).status === 403 && proxyRoute("reverse", "covers", false, 80).destination === "Image service", "Wrong proxy routing");
   expect(typeof RequestFlow?.drawScene === "function" && typeof RequestFlow?.mountFlowStep === "function", "Request Flow module not loaded");
+  const dbWait = RequestFlow.dbArrivalWaiting;
+  expect(typeof dbWait === "function", "Request Flow dbArrivalWaiting not exported");
+  expect(dbWait({ riders: 3, healthyPaths: 3, dbLimited: true }) === 2, "Wrong DB waiting for three paths");
+  expect(dbWait({ riders: 3, healthyPaths: 2, dbLimited: true }) === 1, "Wrong DB waiting for two paths");
+  expect(dbWait({ riders: 3, healthyPaths: 2, dbLimited: false }) === 0, "DB waiting must be zero when API-limited");
+  expect(dbWait({ riders: 2, healthyPaths: 1, dbLimited: true }) === 0, "Wrong DB waiting for single path");
+  const threeServers = launchState({
+    demand: 600, db: 650, balancer: true,
+    servers: [{ name: "API A", cap: 250 }, { name: "API B", cap: 250 }, { name: "API C", cap: 250 }]
+  });
+  expect(threeServers.api > 650 && dbWait({ riders: 3, healthyPaths: 3, dbLimited: threeServers.api > 650 }) === 2,
+    "Three-server headroom scene must still queue at the DB");
   for (const { code } of workshops.filter(workshop => workshop.code[0] === "JavaScript")) {
     const check = value => expect(value, "JavaScript solution assertion failed");
     new Function("console", code[4])({ assert: check });
