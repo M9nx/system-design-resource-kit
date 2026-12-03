@@ -9,7 +9,12 @@ alwaysApply: false
 - Shared logic lives in `site/simulations/request-flow.js` (`globalThis.RequestFlow`).
 - Use `flow-*` classes and `data-flow-*` hooks only.
 - `drawScene` requires `wires`, `nodes`, `tokens`, and `bursts` groups.
-- Motion: dots on wires; `+N` and full-node glow on arrival only.
+- Motion: dots on wires; burst text and full-node glow on arrival only (never `+N` on the wire).
+- API hop: first dot of a batch shows `+riders` (e.g. `+3` on the full lesson, `+2` compact).
+- DB hop: one dot per API→DB wire (`count: 1`). Use `measureScene` (`launchState` or equivalent) and **`dbLimited = measured.api > scene.db`**:
+  - **`api ≤ db`** → **`+1`** at Database only.
+  - **`dbLimited`** → **`+1 · N waiting`** and database detail **`· N waiting`** with `N = dbArrivalWaiting({ riders, healthyPaths, dbLimited })`.
+- Red drop hops: one red dot, burst **`+1`**.
 - Call `RequestFlow.configure({ measureScene })` from lesson code; do not fork `drawScene`.
 - Read `docs/simulations/request-flow.md` before non-trivial changes.
 - Run `node scripts/check.mjs` after edits.

@@ -51,7 +51,7 @@ Keep the server running while you edit and refresh the page after each change. S
 
 Choose the smallest teaching tool that fits the change. Use Request Flow to trace moving requests, a numeric lab to explore changing inputs, the skill pack workbench for a guided walkthrough, or a case study for design decisions. Give each example its own stated rates and capacity limits. [Simulation integration matrix](./docs/simulations/integration-matrix.md)
 
-- Reuse `globalThis.RequestFlow` and the `flow-*` conventions. Pass the wires, nodes, tokens, and bursts groups to `drawScene`. Show request dots on wires, then show the `+N` and full-node glow when a dot arrives. Keep `holdMotion` cleanup on navigation and respect reduced-motion preferences. [Request Flow guide](./docs/simulations/request-flow.md)
+- Reuse `globalThis.RequestFlow` and the `flow-*` conventions. Pass the wires, nodes, tokens, and bursts groups to `drawScene`. Always pass `measureScene` (e.g. `launchState`) on custom mounts so DB bursts follow capacity math: `+riders` at APIs, `+1 · N waiting` at the database when **`measured.api > scene.db`**, otherwise `+1`. Keep `holdMotion` cleanup on navigation and respect reduced-motion preferences. [Request Flow guide](./docs/simulations/request-flow.md)
 - Keep skill pack assets under `site/skill-pack/` and use relative `./skill-pack/` paths in rendered HTML. Preserve image attribution and license files when replacing or adding a figure. [Skill pack integration](./docs/skill-pack/integration.md) · [Image credits](./site/skill-pack/PUBLIC_IMAGE_CREDITS.md)
 - Match the site's colors, borders, and shadows. Make controls reachable by keyboard, retain visible focus and status announcements, and preview narrow layouts for the affected panels. [Site styles](./site/style.css)
 - Keep scripts as classic scripts. For dependency or load-order changes, update the script order where needed and verify that scripts still load in the check script's VM. [Script entry point](./site/index.html) · [Check script](./scripts/check.mjs)
@@ -76,7 +76,7 @@ node scripts/build-pages.mjs "$build_dir"
 python3 -m http.server 8772 --bind 127.0.0.1 --directory "$build_dir"
 ```
 
-The build fingerprints top-level assets and copies `skill-pack/` and `simulations/` recursively. Open the route you changed in the built copy. [Local Pages preview](http://127.0.0.1:8772/) · [Pages workflow](./.github/workflows/pages.yml)
+The build fingerprints top-level assets and copies `skill-pack/`, `simulations/`, and `coding/` recursively. Open the route you changed in the built copy. [Local Pages preview](http://127.0.0.1:8772/) · [Pages workflow](./.github/workflows/pages.yml)
 
 ## Open a pull request
 

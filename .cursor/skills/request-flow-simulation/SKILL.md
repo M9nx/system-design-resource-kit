@@ -15,7 +15,10 @@ Read [docs/simulations/request-flow.md](../../docs/simulations/request-flow.md) 
 ## Must preserve
 
 - Dots on wires (`flow-token`); no `+N` traveling on wires.
-- Arrival: `flow-glow` over full node + `flow-burst` text; first green batch dot shows `+riders`.
+- Arrival: `flow-glow` over full node + `flow-burst` text.
+  - Upstream hop: first green dot of a batch shows `+riders` (siblings silent).
+  - Database hop: default `+1`; when **`measured.api > scene.db`** (`dbLimited`), use **`+1 · N waiting`** on the burst and **`· N waiting`** on the database detail where `N = dbArrivalWaiting({ riders, healthyPaths, dbLimited })`.
+  - Drops: red dot + `+1`.
 - `bursts` SVG `<g>` on every `drawScene`.
 - `RequestFlow.holdMotion` and `haltAll` on teardown; honor `prefers-reduced-motion`.
 - `flow-*` class prefix (not `launch-*`).
