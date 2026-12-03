@@ -1,0 +1,14 @@
+---
+description: Repo-wide contributing constraints for humans and agents
+alwaysApply: true
+---
+
+# Contributing guardrails
+
+- Read [CONTRIBUTING.md](../../CONTRIBUTING.md) and [AGENTS.md](../../AGENTS.md) at the start of substantive work.
+- Run `node scripts/check.mjs` before claiming a task is complete.
+- Do not create git commits unless the user explicitly asks.
+- Do not change git config or force-push default branch.
+- Keep diffs minimal; match existing classic-script patterns (no new bundler).
+- Separate teaching-number tiers — see `docs/simulations/integration-matrix.md`.
+- Use `.cursor/skills/` when editing request flow or skill pack areas.

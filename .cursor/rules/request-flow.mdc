@@ -1,0 +1,15 @@
+---
+description: Request Flow simulation — flow-* contract, bursts layer, motion UX
+globs: site/simulations/**,site/scalability.js,site/style.css
+alwaysApply: false
+---
+
+# Request Flow
+
+- Shared logic lives in `site/simulations/request-flow.js` (`globalThis.RequestFlow`).
+- Use `flow-*` classes and `data-flow-*` hooks only.
+- `drawScene` requires `wires`, `nodes`, `tokens`, and `bursts` groups.
+- Motion: dots on wires; `+N` and full-node glow on arrival only.
+- Call `RequestFlow.configure({ measureScene })` from lesson code; do not fork `drawScene`.
+- Read `docs/simulations/request-flow.md` before non-trivial changes.
+- Run `node scripts/check.mjs` after edits.
