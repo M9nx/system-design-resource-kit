@@ -271,7 +271,11 @@ figcaption { font-size: .94rem; font-weight: 740; }
 .lesson-stats dt { font-size: .88rem; }
 .lesson-stats dd { font-weight: 770; margin: .15rem 0 0; overflow-wrap: anywhere; }
 .lesson-status { margin-top: .65rem; }
-.footer { display: flex; flex-wrap: wrap; gap: 1rem; padding-block: 1.05rem 2.25rem; border-top: var(--edge); font-size: .91rem; }
+.footer { display: grid; gap: .75rem 1.5rem; padding-block: 1.15rem 2.25rem; border-top: var(--edge); font-size: .91rem; }
+.footer p { margin: 0; font-weight: 650; }
+.footer nav { display: flex; flex-wrap: wrap; gap: .55rem 1.15rem; }
+.footer a { display: inline-flex; align-items: center; gap: .4rem; font-weight: 720; }
+.icon { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; fill: currentColor; }
 @media (max-width: 57rem) {
   .mast-inner { padding-block: .62rem; }
   .mast nav { width: 100%; }
