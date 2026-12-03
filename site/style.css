@@ -97,11 +97,20 @@ button:disabled { cursor: default; opacity: .58; }
 .journey-stop.is-next .journey-card { border-width: 3px; border-color: var(--ink); }
 .journey-stop.is-active .journey-card { border-color: var(--ink); box-shadow: 7px 7px 0 var(--ink); transform: translate(-2px, -2px); }
 .journey-stop.is-done .chip.studied { background: var(--ink); color: var(--white); }
-.contributions-panel .lead { max-width: 44rem; margin-top: .5rem; }
-.contributions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; margin-top: 1.35rem; }
-.contribution-card { display: grid; align-content: start; gap: .65rem; background: var(--white); border: var(--edge); padding: clamp(.95rem, 2.4vw, 1.35rem); box-shadow: 3px 3px 0 var(--ink); min-width: 0; }
-.contribution-card h3 { font-size: 1.05rem; }
-.contribution-card .button { justify-self: start; margin-top: auto; }
+.contributions-panel { background: var(--yellow); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); padding-block: clamp(2.4rem, 6vw, 4rem); position: relative; z-index: 1; }
+.contributions-shell { display: grid; gap: clamp(1.5rem, 4vw, 2.25rem); }
+.contributions-intro { max-width: 42rem; }
+.contributions-intro .lead { margin-top: .45rem; }
+.contributions-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.2rem; }
+.contributions-actions .button.primary { background: var(--ink); color: var(--white); box-shadow: 4px 4px 0 var(--purple); }
+.contributions-actions .button.primary:hover { background: var(--white); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.contributions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+.contribution-card { position: relative; display: grid; align-content: start; gap: .55rem; background: var(--white); border: var(--edge); padding: clamp(1rem, 2.6vw, 1.45rem) clamp(.95rem, 2.4vw, 1.35rem) clamp(.95rem, 2.4vw, 1.35rem); box-shadow: 5px 5px 0 var(--ink); min-width: 0; transition: transform .18s ease, box-shadow .18s ease; }
+.contribution-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--ink); }
+.contribution-step { margin: 0 0 .15rem; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; font: 800 1rem/1 var(--mono); background: var(--purple); border: var(--edge); box-shadow: 2px 2px 0 var(--ink); }
+.contribution-card h3 { font-size: 1.08rem; margin-top: .1rem; }
+.contribution-card .button { justify-self: start; margin-top: auto; min-height: 2.75rem; }
+.contributions-foot { margin: 0; max-width: 40rem; }
 .content-section { padding-block: 1.8rem 3rem; }
 .heading-row { display: flex; align-items: center; justify-content: space-between; gap: .45rem 1rem; flex-wrap: wrap; margin-bottom: .9rem; }
 .heading-row p, .muted, .meta { color: var(--muted); }

@@ -142,25 +142,38 @@ function roadmap() {
       <p class="source-links">${sheetLink("Roadmap", 17)} <span>Phase 6 is listed in the source roadmap.</span></p>
     </div>
   </section>
-  <section class="contributions-panel shell content-section" aria-labelledby="contributions-title" id="contributions">
-    <h2 id="contributions-title">Contributions</h2>
-    <p class="lead">Help learners see requests move, numbers add up, and bottlenecks surface. Fixes, lessons, diagrams, and docs are all welcome.</p>
-    <div class="contributions-grid">
-      <article class="contribution-card">
-        <h3>Start locally</h3>
-        <p>Run <code>node scripts/check.mjs</code>, serve <code>site/</code>, and open <code>#skills/5</code> before you open a pull request.</p>
-        <a class="button" href="https://github.com/M9nx/system-design-resource-kit/blob/main/CONTRIBUTING.md">Read CONTRIBUTING.md</a>
-      </article>
-      <article class="contribution-card">
-        <h3>Simulations &amp; agents</h3>
-        <p>Request Flow uses shared <code>flow-*</code> conventions. Extend scene data instead of copying draw logic.</p>
-        <a class="button" href="https://github.com/M9nx/system-design-resource-kit/blob/main/AGENTS.md">AGENTS.md</a>
-      </article>
-      <article class="contribution-card">
-        <h3>Report &amp; discuss</h3>
-        <p>Found a wrong rate, broken animation, or curriculum mismatch? Open an issue with the skill row and what you expected.</p>
-        <a class="button primary" href="https://github.com/M9nx/system-design-resource-kit/issues">GitHub issues</a>
-      </article>
+  <section class="contributions-panel" aria-labelledby="contributions-title" id="contributions">
+    <div class="shell contributions-shell">
+      <header class="contributions-intro">
+        <p class="eyebrow">Open source</p>
+        <h2 id="contributions-title">Contributions</h2>
+        <p class="lead">Help learners see requests move, numbers add up, and bottlenecks surface. Lessons, simulations, diagrams, and docs all land here.</p>
+        <div class="contributions-actions">
+          <a class="button primary" href="https://github.com/M9nx/system-design-resource-kit/issues">Open an issue</a>
+          <a class="button" href="https://github.com/M9nx/system-design-resource-kit/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>
+        </div>
+      </header>
+      <div class="contributions-grid">
+        <article class="contribution-card">
+          <p class="contribution-step" aria-hidden="true">1</p>
+          <h3>Start locally</h3>
+          <p>Run <code>node scripts/check.mjs</code>, serve <code>site/</code>, and open <code>#skills/5</code> before you open a pull request.</p>
+          <a class="button" href="https://github.com/M9nx/system-design-resource-kit/blob/main/CONTRIBUTING.md">Read the guide</a>
+        </article>
+        <article class="contribution-card">
+          <p class="contribution-step" aria-hidden="true">2</p>
+          <h3>Simulations &amp; agents</h3>
+          <p>Request Flow uses shared <code>flow-*</code> conventions. Extend scene data instead of copying draw logic.</p>
+          <a class="button" href="https://github.com/M9nx/system-design-resource-kit/blob/main/AGENTS.md">AGENTS.md</a>
+        </article>
+        <article class="contribution-card">
+          <p class="contribution-step" aria-hidden="true">3</p>
+          <h3>Report &amp; discuss</h3>
+          <p>Found a wrong rate, broken animation, or curriculum mismatch? Open an issue with the skill row and what you expected.</p>
+          <a class="button" href="https://github.com/M9nx/system-design-resource-kit/issues">GitHub issues</a>
+        </article>
+      </div>
+      <p class="contributions-foot meta">Pull requests welcome on <a href="https://github.com/M9nx/system-design-resource-kit">GitHub</a>. Mention the page hash when you report UI bugs.</p>
     </div>
   </section>`;
   if (typeof connectHomeArchitecture === "function") connectHomeArchitecture(main);
