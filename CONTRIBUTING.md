@@ -76,7 +76,7 @@ node scripts/build-pages.mjs "$build_dir"
 python3 -m http.server 8772 --bind 127.0.0.1 --directory "$build_dir"
 ```
 
-The build fingerprints top-level assets and copies `skill-pack/`, `simulations/`, and `coding/` recursively. Open the route you changed in the built copy. [Local Pages preview](http://127.0.0.1:8772/) · [Pages workflow](./.github/workflows/pages.yml)
+The build fingerprints top-level script and style assets and copies `skill-pack/`, `simulations/`, `coding/`, and `brand/` recursively. Favicons, social images, and crawler files keep stable URLs. Open the route you changed in the built copy. [Local Pages preview](http://127.0.0.1:8772/) · [Pages workflow](./.github/workflows/pages.yml)
 
 ## Open a pull request
 

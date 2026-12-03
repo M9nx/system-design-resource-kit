@@ -7,6 +7,7 @@ const [destination] = process.argv.slice(2);
 if (!destination) throw new Error("Pass the directory for the Pages build.");
 const output = resolve(destination);
 const files = readdirSync(site, { withFileTypes: true }).filter(entry => entry.isFile()).map(entry => entry.name);
+const stableFiles = new Set(["favicon.ico", "llms.txt", "robots.txt", "site.webmanifest", "sitemap.xml"]);
 const assetNames = new Map();
 mkdirSync(output, { recursive: true });
 
@@ -19,7 +20,9 @@ function writeAsset(name, contents) {
 }
 
 for (const name of files.filter(file => file !== "CNAME" && !/\.(css|html)$/.test(file))) {
-  writeAsset(name, readFileSync(new URL(name, site)));
+  const contents = readFileSync(new URL(name, site));
+  if (stableFiles.has(name)) writeFileSync(join(output, name), contents);
+  else writeAsset(name, contents);
 }
 
 const cname = files.includes("CNAME") ? readFileSync(new URL("CNAME", site), "utf8").trim() : "";
@@ -44,3 +47,4 @@ for (const name of files.filter(file => extname(file) === ".html")) {
 cpSync(new URL("skill-pack/", site), join(output, "skill-pack"), { recursive: true });
 cpSync(new URL("simulations/", site), join(output, "simulations"), { recursive: true });
 cpSync(new URL("coding/", site), join(output, "coding"), { recursive: true });
+cpSync(new URL("brand/", site), join(output, "brand"), { recursive: true });
