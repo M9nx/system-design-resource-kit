@@ -12,4 +12,11 @@ Open site/index.html in your browser. The study kit stores phase and skill progr
 
 ## Verify and edit
 
-Run node scripts/check.mjs. Edit the source row labels and IDs in site/catalog.js if the curriculum changes. Skills, building blocks, and cases link back to those row IDs. Workshop lessons, quizzes, code exercises, and reading notes live in site/workshops.js.
+Run `node scripts/check.mjs`. Edit the source row labels and IDs in `site/catalog.js` if the curriculum changes. Skills, building blocks, and cases link back to those row IDs. Workshop lessons, quizzes, code exercises, and reading notes live in `site/workshops.js`.
+
+## Contributing and simulations
+
+- [CONTRIBUTING.md](./CONTRIBUTING.md) — checklist, tiers, git/agent constraints  
+- [AGENTS.md](./AGENTS.md) — file map and verification for coding agents  
+- [docs/simulations/request-flow.md](./docs/simulations/request-flow.md) — shared Request Flow (`flow-*`) convention  
+- [docs/skill-pack/integration.md](./docs/skill-pack/integration.md) — pack assets, build, and viewer
