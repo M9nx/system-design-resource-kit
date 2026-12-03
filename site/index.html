@@ -3,20 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Study system design from your first web request to real production architectures. Practice with diagrams, simulations, and design cases.">
+  <meta name="description" content="Learn system design through a six-phase roadmap, interactive architecture simulations, coding exercises, and design case studies.">
   <meta name="author" content="Mounir Al-Suroji">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#161514">
   <link rel="canonical" href="https://system-design.site/">
   <link rel="author" href="https://github.com/M9nx">
+  <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="./brand/favicon-48.png" type="image/png" sizes="48x48">
+  <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="./site.webmanifest">
   <meta property="og:title" content="System Design Resource Kit">
-  <meta property="og:description" content="Study system design from your first web request to real production architectures. Practice with diagrams, simulations, and design cases.">
+  <meta property="og:description" content="Learn system design through a six-phase roadmap, interactive architecture simulations, coding exercises, and design case studies.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://system-design.site/">
-  <meta property="og:locale" content="en">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:site_name" content="System Design Resource Kit">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://system-design.site/brand/study-kit.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="System Design Resource Kit with a request path from clients through a load balancer and API servers to a database.">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="System Design Resource Kit">
-  <meta name="twitter:description" content="Study system design from your first web request to real production architectures. Practice with diagrams, simulations, and design cases.">
-  <title>System Design Resource Kit</title>
+  <meta name="twitter:description" content="Learn system design through a six-phase roadmap, interactive architecture simulations, coding exercises, and design case studies.">
+  <meta name="twitter:image" content="https://system-design.site/brand/study-kit.png">
+  <meta name="twitter:image:alt" content="System Design Resource Kit with a request path from clients through a load balancer and API servers to a database.">
+  <title>System Design Resource Kit | Roadmap and Interactive Labs</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": "https://system-design.site/#website",
+    "url": "https://system-design.site/",
+    "name": "System Design Resource Kit",
+    "description": "A system design study kit with a six-phase roadmap, interactive architecture simulations, coding exercises, and case studies.",
+    "inLanguage": "en",
+    "image": "https://system-design.site/brand/study-kit.png",
+    "publisher": {
+      "@type": "Person",
+      "name": "Mounir Al-Suroji",
+      "url": "https://github.com/M9nx"
+    }
+  }
+  </script>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./skill-pack/diagram-viewer.css">
   <link rel="stylesheet" href="./skill-pack/simulations/workbench.css">
@@ -63,8 +93,20 @@
       </nav>
     </div>
   </header>
-  <main id="content" tabindex="-1"></main>
-  <noscript><div class="shell"><p>Enable JavaScript to open the lessons and simulations.</p></div></noscript>
+  <main id="content" tabindex="-1">
+    <section class="shell content-section">
+      <h1>System Design Resource Kit</h1>
+      <p class="lead">Learn how web requests move through real architectures, how to find bottlenecks, and how to reason about trade-offs.</p>
+      <h2>Study system design</h2>
+      <ul class="side-list">
+        <li>Follow the <a href="#roadmap">six-phase roadmap</a> from foundations through distributed systems, reliability, and low-level design.</li>
+        <li>Use the <a href="./request-lab.html">browser request lab</a> to trace DNS resolution, a TLS connection, an HTTP request, and page rendering.</li>
+        <li>Compare API and database capacity in the <a href="#skills/5">scalability lesson</a>, then test your Python solution against failure scenarios.</li>
+        <li>Work through <a href="#cases">system design cases</a> and find original readings in the <a href="#sources">source library</a>.</li>
+      </ul>
+      <noscript><p>Enable JavaScript to use the interactive roadmap, lessons, and simulations.</p></noscript>
+    </section>
+  </main>
   <footer class="footer">
     <div class="shell footer-inner">
       <div class="footer-brand">
