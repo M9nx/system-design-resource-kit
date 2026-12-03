@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 
 const site = new URL("../site/", import.meta.url);
 const [destination] = process.argv.slice(2);
 if (!destination) throw new Error("Pass the directory for the Pages build.");
 const output = resolve(destination);
-const files = readdirSync(site);
+const files = readdirSync(site, { withFileTypes: true }).filter(entry => entry.isFile()).map(entry => entry.name);
 const assetNames = new Map();
 mkdirSync(output, { recursive: true });
 
@@ -37,3 +37,5 @@ for (const name of files.filter(file => extname(file) === ".html")) {
   );
   writeFileSync(join(output, name), page);
 }
+
+cpSync(new URL("skill-pack/", site), join(output, "skill-pack"), { recursive: true });
