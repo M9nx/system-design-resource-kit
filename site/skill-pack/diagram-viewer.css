@@ -1,0 +1,73 @@
+.diagram-viewer {
+  box-sizing: border-box;
+  width: min(70rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  margin: auto;
+  border: 3px solid #151321;
+  box-shadow: 5px 5px 0 #151321;
+  background: #fff;
+  color: #151321;
+  overflow: auto;
+}
+
+.diagram-viewer::backdrop { background: rgb(21 19 33 / .66); }
+
+.diagram-viewer-header,
+.diagram-viewer-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+  padding: .65rem .75rem;
+  border-bottom: 2px solid #151321;
+}
+
+.diagram-viewer-header { justify-content: space-between; background: #ffe16b; }
+.diagram-viewer-header h2 { font-size: clamp(1rem, 3vw, 1.5rem); flex: 1 1 13rem; margin: 0; overflow-wrap: anywhere; }
+.diagram-viewer-controls { background: #fff9eb; }
+.diagram-viewer button,
+.diagram-viewer-controls a {
+  padding: .35rem .65rem;
+  border: 2px solid #151321;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  background: #fff;
+}
+.diagram-viewer-controls a { display: inline-grid; place-items: center; }
+.diagram-viewer button:enabled { cursor: pointer; }
+.diagram-viewer button:disabled { opacity: .5; }
+.diagram-viewer :focus-visible { outline: 3px solid #6339b0; outline-offset: 2px; }
+.diagram-viewer output { padding-inline: .3rem; min-width: 5.8rem; font-variant-numeric: tabular-nums; }
+
+.diagram-viewer-frame {
+  box-sizing: border-box;
+  overflow: auto;
+  height: min(58dvh, 700px);
+  overscroll-behavior: contain;
+  padding: 8px;
+  scrollbar-gutter: stable;
+}
+
+.diagram-viewer-frame img {
+  display: block;
+  margin: 0 auto;
+  height: auto;
+  max-width: none;
+}
+
+.diagram-viewer-note,
+.diagram-viewer-credits { margin: 0; padding: .4rem .75rem; overflow-wrap: anywhere; }
+.diagram-viewer-note { border-top: 2px solid #151321; }
+.diagram-viewer-credits { font-size: .85rem; }
+.diagram-viewer [hidden] { display: none; }
+
+@media (max-width: 540px) {
+  .diagram-viewer-header,
+  .diagram-viewer-controls { padding: .45rem .55rem; }
+  .diagram-viewer-header h2 { flex-basis: 8rem; }
+  .diagram-viewer-controls button span { font-size: .85rem; }
+  .diagram-viewer-frame { height: min(51dvh, 530px); }
+}

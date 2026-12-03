@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 730" width="1200" height="730" role="img" aria-labelledby="title desc" font-family="DejaVu Sans, Arial, sans-serif">
+  <title id="title">Scalability — one larger API versus three smaller APIs</title>
+  <desc id="desc">Both designs receive 200 requests in one second. One large API can handle 180 requests per second. Three small APIs can handle 80 each, for 240 in total. They use the same database, limited to 140 requests per second. Both serve 140 requests and leave 60 unserved in this window.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#151321"/>
+    </marker>
+  </defs>
+  <rect x="3" y="3" width="1194" height="724" fill="#fff8e9" stroke="#151321" stroke-width="6"/>
+  <rect x="3" y="3" width="1194" height="72" fill="#ffdb3f" stroke="#151321" stroke-width="6"/>
+  <g fill="#151321">
+    <text x="45" y="48" font-size="27" font-weight="700">SKILL 001 / SCALABILITY</text>
+    <text x="45" y="135" font-size="44" font-weight="700">Where does the book API hit a limit?</text>
+    <text x="45" y="181" font-size="27">200 requests arrive in one second. Try two different API designs.</text>
+  </g>
+
+  <g stroke="#151321" stroke-width="4" fill="none">
+    <rect x="50" y="218" width="532" height="291" fill="#fffdfa"/>
+    <rect x="618" y="218" width="532" height="291" fill="#fffdfa"/>
+    <rect x="50" y="218" width="532" height="60" fill="#ffdb3f"/>
+    <rect x="618" y="218" width="532" height="60" fill="#a9f3c7"/>
+    <rect x="156" y="305" width="320" height="109" fill="#ffdb3f"/>
+    <rect x="650" y="305" width="140" height="109" fill="#a9f3c7"/>
+    <rect x="814" y="305" width="140" height="109" fill="#a9f3c7"/>
+    <rect x="978" y="305" width="140" height="109" fill="#a9f3c7"/>
+    <path d="M316 508V531H477V561M884 508V531H725V561" marker-end="url(#arrow)"/>
+    <rect x="360" y="567" width="480" height="75" fill="#dbc4ff"/>
+  </g>
+  <g fill="#151321" font-weight="700">
+    <text x="76" y="258" font-size="29">Scale up</text>
+    <text x="644" y="258" font-size="29">Scale out</text>
+    <g text-anchor="middle">
+      <text x="316" y="353" font-size="29">One larger API</text>
+      <text x="316" y="389" font-size="23">180 req/s</text>
+      <text x="720" y="351" font-size="23">API A</text><text x="720" y="389" font-size="21">80 req/s</text>
+      <text x="884" y="351" font-size="23">API B</text><text x="884" y="389" font-size="21">80 req/s</text>
+      <text x="1048" y="351" font-size="23">API C</text><text x="1048" y="389" font-size="21">80 req/s</text>
+      <text x="316" y="474" font-size="26">API capacity: 180 req/s</text>
+      <text x="884" y="474" font-size="26">API capacity: 240 req/s</text>
+      <text x="600" y="614" font-size="26">Shared database: 140 req/s</text>
+      <text x="600" y="690" font-size="28">Both designs serve 140 of the 200 requests.</text>
+    </g>
+  </g>
+</svg>
