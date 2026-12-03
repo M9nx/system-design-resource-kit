@@ -520,7 +520,15 @@ function attachSkillPack(record) {
   const mount = document.createElement("div");
   mount.className = "pack-example-sim";
   layout.append(mount, comparison);
-  example.append(heading, lead, layout);
+  const parts = [heading, lead];
+  if (record.row === 5 && typeof mountScaleExample === "function") {
+    const slot = document.createElement("div");
+    parts.push(slot);
+    example.append(...parts, layout);
+    mountScaleExample(slot);
+  } else {
+    example.append(...parts, layout);
+  }
 
   const gallery = referenceGallery(record);
   const walkthrough = content.querySelector("#walkthrough");
@@ -536,7 +544,10 @@ function attachSkillPack(record) {
 
   mergePackReferences(record);
   appendPackToc(Boolean(gallery));
-  return globalThis.SkillStudyPack.mount(mount, record, { showNumeric: record.row > 20 });
+  return globalThis.SkillStudyPack.mount(mount, record, {
+    showNumeric: record.row > 20,
+    stage: record.row === 5 ? layout : null
+  });
 }
 
 function skillPage(row) {
@@ -753,6 +764,7 @@ function sourcesPage() {
 function render(focus = false) {
   stopSkillPack();
   stopSkillPack = () => {};
+  if (typeof haltStoreLaunch === "function") haltStoreLaunch();
   diagramViewer?.close();
   const [page, subpage] = location.hash.slice(1).split("/");
   if (page === "content") return;

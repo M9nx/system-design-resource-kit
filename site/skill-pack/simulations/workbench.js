@@ -16,7 +16,7 @@
     return result;
   }
 
-  function mountWalkthrough(root, skill) {
+  function mountWalkthrough(root, skill, flowHost) {
     let currentCase = 0;
     let currentStep = 0;
     let timer;
@@ -72,7 +72,8 @@
     controls.append(previous, next, play, reset);
     const announcement = node("p", undefined, "pack-sr");
     announcement.setAttribute("role", "status");
-    root.append(node("h3", "Step through the example"), control, list, controls, announcement);
+    if (!flowHost) root.append(node("h3", "Step through the example"));
+    root.append(control, list, controls, announcement);
 
     function pause() {
       clearInterval(timer);
@@ -97,6 +98,7 @@
       previous.disabled = currentStep === 0;
       next.disabled = currentStep === skill.stages.length - 1;
       announcement.textContent = `Step ${currentStep + 1}. ${skill.stages[currentStep]}. ${steps[currentStep]}`;
+      if (flowHost && typeof mountScaleStep === "function") mountScaleStep(flowHost, currentCase, currentStep);
     }
 
     select.addEventListener("change", () => {
@@ -106,7 +108,10 @@
       update();
     });
     update();
-    return pause;
+    return () => {
+      pause();
+      flowHost?._stop?.();
+    };
   }
 
   function numericInput(field, change) {
@@ -210,12 +215,18 @@
     update();
   }
 
-  function mount(root, skill, { showNumeric = true } = {}) {
+  function mount(root, skill, { showNumeric = true, stage = null } = {}) {
     root.classList.add("pack-workbench");
     root.replaceChildren();
     const intro = node("section", undefined, "pack-walkthrough");
+    let flowHost = null;
+    if (stage && skill.row === 5 && typeof mountScaleStep === "function") {
+      const title = node("h3", "Step through the example", "pack-step-title");
+      flowHost = node("div", undefined, "step-flow");
+      stage.prepend(title, flowHost);
+    }
     root.append(intro);
-    const stop = mountWalkthrough(intro, skill);
+    const stop = mountWalkthrough(intro, skill, flowHost);
     if (showNumeric && labs[skill.row]) mountNumericLab(root, labs[skill.row]);
     return stop;
   }
