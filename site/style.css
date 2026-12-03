@@ -193,10 +193,19 @@ input[type=checkbox], input[type=radio] { accent-color: var(--ink); width: 1.12r
 .trace-buttons { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: .55rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: .55rem; padding: .75rem; background: #f3edff; border: var(--edge); font: .9rem/1.55 var(--mono); }
 .code-practice { margin-bottom: 1rem; min-width: 0; }
-.code-practice label { display: block; margin-bottom: .3rem; font-weight: 760; }
-.code-practice textarea { display: block; width: 100%; padding: .75rem; border: var(--edge); background: var(--white); color: var(--ink); font: 1rem/1.55 var(--mono); tab-size: 4; resize: vertical; }
-.code-practice textarea + p { margin-top: .35rem; }
+.code-editor { border: var(--edge); background: var(--ink); color: var(--white); box-shadow: 4px 4px 0 var(--purple); }
+.code-editor-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .45rem .75rem; padding: .45rem .65rem; background: var(--purple); color: var(--ink); }
+.code-editor-toolbar label { font-weight: 760; }
+.code-editor-tools { display: flex; flex-wrap: wrap; gap: .45rem; }
+.code-editor-tools .button { font-size: .84rem; box-shadow: none; }
+.code-editor-body { display: grid; grid-template-columns: 3.1rem minmax(0, 1fr); font: 1rem/1.55 var(--mono); }
+.code-editor-gutter { position: relative; overflow: hidden; border-inline-end: 1px solid var(--muted); color: var(--blue); text-align: end; }
+.code-editor-gutter > div { position: absolute; inset: 0 0 auto; padding: .75rem .55rem; white-space: pre; }
+.code-editor textarea { display: block; width: 100%; min-height: 8rem; padding: .75rem; border: 0; border-radius: 0; background: var(--ink); color: var(--white); font: inherit; tab-size: 4; resize: vertical; }
+.code-editor textarea:focus-visible { outline-color: var(--yellow); outline-offset: -3px; }
+.code-editor + p, .code-clipboard-status:not(:empty) { margin-top: .55rem; }
 .code-practice .controls { align-items: center; }
+.code-practice .feedback { overflow-wrap: anywhere; }
 .code-practice-results { margin: .85rem 0; padding: 0; list-style: none; }
 .code-practice-results li { display: grid; gap: .2rem; padding: .55rem .7rem; border: var(--edge); border-inline-start: 5px solid var(--mint); overflow-wrap: anywhere; }
 .code-practice-results li + li { margin-top: .42rem; }
