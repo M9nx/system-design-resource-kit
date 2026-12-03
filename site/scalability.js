@@ -44,7 +44,7 @@ function scalabilityContent() {
   </section>
   <section class="panel lesson-section" id="simulator" tabindex="-1">
     <h2>Compare the two designs</h2>
-    <p>These are teaching numbers. Both designs get the same traffic and database limit. Turning on an API failure removes one server from each design.</p>
+    <p>These lab rates differ from the 180 / 240 / 140 requests-per-second step-through example. Both designs here get the same traffic and database limit. Turning on an API failure removes one server from each design.</p>
     <div class="scaling-presets" aria-label="Lab presets">
       <button type="button" class="button" data-scaling-preset="launch">Launch</button>
       <button type="button" class="button" data-scaling-preset="spike">Traffic spike</button>
