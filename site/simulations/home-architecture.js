@@ -106,7 +106,8 @@ function connectHomeArchitecture(root) {
     const placed = RequestFlow.placeScene(scene, box);
     RequestFlow.drawScene({
       wires, nodes, tokens, bursts, timelines, live,
-      half: box.half, inset: box.inset, riders: box.riders, compact: true
+      half: box.half, inset: box.inset, riders: box.riders, compact: true,
+      measureScene: launchState
     }, { ...placed, scene });
     motion.hidden = !canAnimate;
     motion.textContent = paused ? "Play motion" : "Pause motion";
