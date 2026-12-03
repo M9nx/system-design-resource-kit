@@ -14,6 +14,9 @@ const completed = loadProgress();
 const collectionState = new Map();
 let skillCatalogPath = "skills";
 const study = loadSkillProgress();
+const skillPackByRow = new Map((globalThis.skillPack?.skills ?? []).map(skill => [skill.row, skill]));
+const diagramViewer = globalThis.createDiagramViewer?.() ?? null;
+let stopSkillPack = () => {};
 
 function loadSkillProgress() {
   try {
@@ -78,26 +81,42 @@ function roadmap() {
   const studyAction = study.last
     ? ['#skills/' + study.last, "Resume last skill"]
     : completed.size && nextPhase >= 0 ? ['#phase-' + nextPhase, "Resume roadmap"] : ["#skills/5", "Start with scalability"];
+  const rail = phaseTitles.map((title, index) => {
+    const state = completed.has(index) ? "is-done" : index === nextPhase ? "is-next" : "";
+    return `<li><a class="${state}" href="#phase-${index}" ${index === nextPhase ? 'aria-current="step"' : ""}><span>Phase ${index}</span><strong>${escapeHtml(title)}</strong></a></li>`;
+  }).join("");
   const cards = workshops.map((workshop, index) => {
     const weeks = knownPhase(index).map(item => item[2]).join(" · ");
-    return `<article class="roadmap-card">
-      <div class="heading-row"><span class="eyebrow">Phase ${index}</span>${completed.has(index) ? '<span class="chip studied">Complete</span>' : ""}</div>
-      <h3>${phaseTitles[index]}</h3><p class="meta">${escapeHtml(weeks)}</p><p>${escapeHtml(workshop.goal)}</p>
-      <div class="card-action"><a class="button" href="#phase-${index}" aria-label="Open ${phaseTitles[index]}">Open phase</a></div>
+    const skills = skillNotes.filter(item => Number(item[1]) === index).length;
+    const blocks = blockNotes.filter(item => Number(item[1]) === index).length;
+    const current = index === nextPhase;
+    const counts = [`${skills} skill${skills === 1 ? "" : "s"}`, blocks ? `${blocks} building block${blocks === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+    return `<article class="roadmap-card${completed.has(index) ? " is-done" : ""}${current ? " is-next" : ""}">
+      <div class="heading-row"><span class="eyebrow">${current ? "Next" : "Phase " + index}</span>${completed.has(index) ? '<span class="chip studied">Complete</span>' : ""}</div>
+      <h3><a href="#phase-${index}">${escapeHtml(phaseTitles[index])}</a></h3>
+      <p class="meta">${escapeHtml(weeks)}</p>
+      <p>${escapeHtml(workshop.goal)}</p>
+      <ul class="roadmap-steps">${workshop.sections.map(([title]) => `<li>${escapeHtml(title)}</li>`).join("")}</ul>
+      <p class="meta">${counts}</p>
+      <div class="card-action"><a class="button${current ? " primary" : ""}" href="#phase-${index}" aria-label="${current ? "Continue" : "Open"} ${phaseTitles[index]}">${current ? "Continue" : "Open phase"}</a></div>
     </article>`;
   }).join("");
+  const progress = nextPhase < 0
+    ? `${completed.size} of ${workshops.length} phases complete`
+    : `${completed.size} of ${workshops.length} phases complete. Next: ${phaseTitles[nextPhase]}.`;
   main.innerHTML = `<section class="hero"><div class="shell hero-grid">
     <div><p class="eyebrow">System Design Resource Kit</p><h1>Study system design</h1>
     <p class="lead">Follow a request, change the traffic, and see what breaks. Work through the roadmap in plain English.</p>
-    <div class="hero-actions"><a class="button primary" href="${studyAction[0]}">${studyAction[1]}</a><a class="button" href="#phase-0">Open Foundations</a></div></div>
+    <div class="hero-actions"><a class="button primary" href="${studyAction[0]}">${studyAction[1]}</a><a class="button" href="#phase-${nextPhase < 0 ? 0 : nextPhase}">${nextPhase <= 0 ? "Open Foundations" : "Continue " + phaseTitles[nextPhase]}</a></div></div>
     <div class="stack-graphic" aria-label="Example request path"><p>How a book page loads</p>
-      <div><code>Client</code><span>Open a book page</span></div>
-      <div><code>API</code><span>Handle GET /books/7</span></div>
-      <div><code>Data</code><span>Read the matching row</span></div>
+      <a href="./request-lab.html"><code>Client</code><span>Open a book page</span></a>
+      <a href="#skills/5"><code>API</code><span>Handle GET /books/7</span></a>
+      <a href="#phase-1"><code>Data</code><span>Read the matching row</span></a>
     </div>
   </div></section>
   <section class="shell content-section" aria-labelledby="roadmap-title">
-    <div class="heading-row"><div><h2 id="roadmap-title">Study roadmap</h2><p>${completed.size} of ${workshops.length} phases complete on this browser</p></div>${sheetLink("Roadmap")}</div>
+    <div class="heading-row"><div><h2 id="roadmap-title">Study roadmap</h2><p>${escapeHtml(progress)}</p></div>${sheetLink("Roadmap")}</div>
+    <ol class="phase-rail" aria-label="Phases">${rail}</ol>
     <div class="roadmap-grid">${cards}</div>
     <p class="source-links">${sheetLink("Roadmap", 17)} <span>Phase 6 is listed in the source roadmap.</span></p>
   </section>`;
@@ -304,6 +323,222 @@ function skillCard([row, category, title, level]) {
   </article>`;
 }
 
+function packAssetUrl(src) {
+  return "./skill-pack/" + String(src).replace(/^\.\//, "");
+}
+
+function packAnchor(label, url) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = label;
+  return link;
+}
+
+function packImageLink(image, title) {
+  const link = document.createElement("a");
+  link.className = "pack-figure-link";
+  link.href = packAssetUrl(image.src);
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.setAttribute("aria-label", "Open full-size " + title.toLowerCase());
+  const img = document.createElement("img");
+  img.src = link.href;
+  img.alt = image.alt || "";
+  if (image.width) img.width = image.width;
+  if (image.height) img.height = image.height;
+  link.append(img);
+  diagramViewer?.attach(link, { ...image, src: link.href }, title);
+  return link;
+}
+
+function packFigure(image, title, hint = "") {
+  const figure = document.createElement("figure");
+  figure.className = "pack-figure";
+  const caption = document.createElement("figcaption");
+  const label = document.createElement("strong");
+  label.textContent = title;
+  caption.append(label);
+  if (hint) {
+    const tip = document.createElement("p");
+    tip.className = "pack-figure-hint meta";
+    tip.textContent = hint;
+    caption.append(tip);
+  }
+  figure.append(packImageLink(image, title), caption);
+  return figure;
+}
+
+function insertConceptDiagram(section, record) {
+  const figure = packFigure(record.images.concept, "Concept diagram", "Open the diagram to zoom on a small screen.");
+  figure.id = "pack-concept";
+  figure.tabIndex = -1;
+  const row = document.createElement("div");
+  row.className = "pack-concept-layout";
+  const intro = section.querySelector(".lesson-intro");
+  if (intro) {
+    intro.replaceWith(row);
+    row.append(intro, figure);
+    return;
+  }
+  const movable = [];
+  for (const child of [...section.children]) {
+    if (child.matches(".concept-pair, h3, .lesson-terms, dl")) break;
+    movable.push(child);
+  }
+  if (!movable.length) {
+    section.prepend(figure);
+    return;
+  }
+  const text = document.createElement("div");
+  text.className = "pack-concept-copy";
+  movable[0].before(row);
+  text.append(...movable);
+  row.append(text, figure);
+}
+
+function referenceGallery(record) {
+  const catalogFigures = globalThis.skillPack?.referenceFigures;
+  const figures = (record.referenceFigures || []).map(id => catalogFigures?.[id]).filter(Boolean);
+  if (!figures.length) return null;
+  const section = document.createElement("section");
+  section.className = "panel lesson-section pack-reference-figures";
+  section.id = "pack-references";
+  section.tabIndex = -1;
+  const heading = document.createElement("h2");
+  heading.id = "pack-references-title";
+  heading.textContent = "Diagrams from public references";
+  section.setAttribute("aria-labelledby", heading.id);
+  section.append(heading);
+  const note = document.createElement("p");
+  note.className = "meta";
+  note.textContent = "These sourced figures sit beside the lesson visuals. Read the caption, then open a diagram when the labels are hard to see.";
+  section.append(note);
+  const grid = document.createElement("div");
+  grid.className = "pack-reference-grid";
+  for (const reference of figures) {
+    const figure = document.createElement("figure");
+    figure.className = "pack-figure";
+    const link = packImageLink(reference, reference.title);
+    link.querySelector("img").loading = "lazy";
+    const caption = document.createElement("figcaption");
+    const strong = document.createElement("strong");
+    strong.textContent = reference.title;
+    const reading = document.createElement("p");
+    reading.textContent = reference.caption;
+    const credit = document.createElement("p");
+    credit.className = "pack-reference-credit";
+    credit.append(
+      document.createTextNode(`${reference.creator} · `),
+      packAnchor("Source", reference.source),
+      document.createTextNode(" · "),
+      packAnchor(reference.license, reference.licenseUrl)
+    );
+    caption.append(strong, reading, credit);
+    figure.append(link, caption);
+    grid.append(figure);
+  }
+  section.append(grid);
+  return section;
+}
+
+function appendPackToc(hasGallery) {
+  const list = main.querySelector(".reader-nav ol");
+  if (!list) return;
+  const items = [["pack-concept", "Concept diagram"], ["pack-example", "Interactive example"]];
+  if (hasGallery) items.push(["pack-references", "Reference diagrams"]);
+  for (const [id, label] of items) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "jump-button";
+    button.dataset.jump = id;
+    button.textContent = label;
+    item.append(button);
+    list.append(item);
+  }
+}
+
+function mergePackReferences(record) {
+  const section = main.querySelector("#references");
+  if (!section || !record.references?.length) return;
+  const links = section.querySelector(".source-links") || section.appendChild(Object.assign(document.createElement("div"), { className: "source-links" }));
+  const seen = new Set([...links.querySelectorAll("a")].map(anchor => anchor.href));
+  for (const reference of record.references) {
+    if (!reference?.url || seen.has(reference.url)) continue;
+    if (/^Skills Matrix\b/i.test(reference.title || "")) continue;
+    seen.add(reference.url);
+    links.append(packAnchor(reference.title, reference.url));
+  }
+}
+
+function attachSkillPack(record) {
+  const content = main.querySelector(".reader-content");
+  const cover = document.createElement("img");
+  cover.className = "skill-cover";
+  cover.alt = "";
+  cover.width = 1200;
+  cover.height = 720;
+  cover.decoding = "async";
+  cover.src = packAssetUrl(record.images.cover.src);
+  content.prepend(cover);
+
+  const conceptHost = content.querySelector("#concept, #core-note");
+  if (conceptHost) insertConceptDiagram(conceptHost, record);
+
+  const note = content.querySelector("#core-note");
+  if (note) {
+    const summary = note.querySelector("h3");
+    if (summary?.textContent === "Worked example") {
+      summary.textContent = "Example in one sentence";
+      const body = summary.nextElementSibling;
+      if (body && record.workedExample && body.textContent.trim() !== record.workedExample) {
+        body.textContent = record.workedExample;
+      }
+    }
+    const definition = note.querySelector("h2 + p");
+    if (definition && record.definition) definition.textContent = record.definition;
+  }
+
+  const example = document.createElement("section");
+  example.className = "panel lesson-section pack-example";
+  example.id = "pack-example";
+  example.tabIndex = -1;
+  const heading = document.createElement("h2");
+  heading.textContent = "Interactive example";
+  const lead = document.createElement("p");
+  lead.className = "meta";
+  lead.textContent = record.row <= 20
+    ? "These teaching rates belong to the diagrams and walkthrough. Any live graph earlier or later on this page uses its own inputs."
+    : "Follow each scenario beside the comparison diagram. Open the diagram when the labels are hard to read.";
+  const layout = document.createElement("div");
+  layout.className = "pack-example-layout";
+  const comparison = packFigure(record.images.example, "Worked-example comparison", "Open the comparison to zoom and scroll.");
+  comparison.classList.add("pack-example-art");
+  comparison.querySelector("img").loading = "lazy";
+  const mount = document.createElement("div");
+  mount.className = "pack-example-sim";
+  layout.append(mount, comparison);
+  example.append(heading, lead, layout);
+
+  const gallery = referenceGallery(record);
+  const walkthrough = content.querySelector("#walkthrough");
+  const references = content.querySelector("#references");
+  const insertBefore = references || content.querySelector(".skill-neighbors");
+  if (walkthrough) walkthrough.after(example);
+  else if (note) note.after(example);
+  else if (insertBefore) insertBefore.before(example);
+  if (gallery) {
+    if (references) references.before(gallery);
+    else example.after(gallery);
+  }
+
+  mergePackReferences(record);
+  appendPackToc(Boolean(gallery));
+  return globalThis.SkillStudyPack.mount(mount, record, { showNumeric: record.row > 20 });
+}
+
 function skillPage(row) {
   const index = catalog.skills.findIndex(item => item[0] === row);
   if (index < 0) return collectionPage("skills");
@@ -311,16 +546,20 @@ function skillPage(row) {
   const [phase, ref, explanation, example] = skillsByRow.get(row);
   const scalability = row === 5;
   const illustrated = skillLessons.get(row);
+  const packRecord = skillPackByRow.get(row);
   const sections = scalability ? scalabilitySections : illustrated ? illustratedLessonSections : [["core-note", "Study note"], ["references", "References"]];
   const sources = [ref, ...(supplementalReferences[row] || [])];
   const neighbors = [catalog.skills[index - 1], catalog.skills[index + 1]];
+  const summary = scalability
+    ? "Learn when a larger machine helps, when to add more machines, and how to find the limit that actually matters."
+    : illustrated?.lesson.summary || packRecord?.definition || explanation;
   study.last = row;
   saveSkillProgress();
   main.innerHTML = `<div class="shell content-section skill-reader">
     <div class="breadcrumbs"><a href="#${skillCatalogPath}">Back to skills</a><a href="#phase-${phase}">Phase ${phase}</a></div>
     <header class="reader-header"><div class="skill-labels"><span class="chip">${escapeHtml(level)}</span><span class="chip muted-chip">${escapeHtml(category)}</span></div>
       <h1 class="page-title">${escapeHtml(title)}</h1>
-      <p>${scalability ? "Learn when a larger machine helps, when to add more machines, and how to find the limit that actually matters." : escapeHtml(illustrated?.lesson.summary || "Read the concept and work through a small example.")}</p>
+      <p>${escapeHtml(summary)}</p>
     </header>
     <div class="reader-grid">
       <aside class="sidebar reader-nav">
@@ -339,14 +578,9 @@ function skillPage(row) {
           <h2>References</h2>${sourceLinks(sources, sheetLink("Skills Matrix", row))}
         </section>`}
         <nav class="skill-neighbors" aria-label="Other skills">${neighbors.map((other, i) => other ? `
-          <a class="panel" href="#skills/${other[0]}"><span class="eyebrow">${i === 0 ? "Previous skill" : "Next skill"}</span><strong>${escapeHtml(other[2])}</strong></a>` : "").join("")}</nav>
+          <a class="panel" href="#skills/${other[0]}"><span class="eyebrow">${i === 0 ? "Previous skill" : "Next skill"}</span><strong>${escapeHtml(other[2])}</strong></a>` : "").join("")}        </nav>
       </div>
     </div></div>`;
-  main.querySelectorAll("[data-jump]").forEach(button => button.addEventListener("click", () => {
-    const section = document.getElementById(button.dataset.jump);
-    section.focus({ preventScroll: true });
-    section.scrollIntoView({ block: "start" });
-  }));
   main.querySelector(".complete").addEventListener("click", event => {
     const wasStudied = study.done.delete(row);
     if (!wasStudied) study.done.add(row);
@@ -357,6 +591,12 @@ function skillPage(row) {
   if (scalability) connectScalingLab(main);
   if (illustrated) connectLessonLab(main, illustrated.lab);
   if (scalability || illustrated) connectQuizzes(main);
+  if (packRecord) stopSkillPack = attachSkillPack(packRecord);
+  main.querySelectorAll("[data-jump]").forEach(button => button.addEventListener("click", () => {
+    const section = document.getElementById(button.dataset.jump);
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start" });
+  }));
 }
 
 function blockCard([row, title, category]) {
@@ -511,6 +751,9 @@ function sourcesPage() {
 }
 
 function render(focus = false) {
+  stopSkillPack();
+  stopSkillPack = () => {};
+  diagramViewer?.close();
   const [page, subpage] = location.hash.slice(1).split("/");
   if (page === "content") return;
   const phaseMatch = /^phase-([0-5])$/.exec(page);
