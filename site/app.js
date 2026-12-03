@@ -803,14 +803,20 @@ function sourcesPage() {
 }
 
 function render(focus = false) {
+  const [page, subpage] = location.hash.slice(1).split("/");
+  const roadmapAnchor = !subpage && /^(journey-start|journey-phase-[0-5]|contributions)$/.test(page);
+  const roadmapTarget = roadmapAnchor && document.getElementById(page);
+  if (page === "content") return;
+  if (roadmapTarget) {
+    roadmapTarget.scrollIntoView();
+    return;
+  }
   stopSkillPack();
   stopSkillPack = () => {};
   if (typeof haltStoreLaunch === "function") haltStoreLaunch();
   if (typeof haltHomeArchitecture === "function") haltHomeArchitecture();
   if (typeof haltRoadmapJourney === "function") haltRoadmapJourney();
   diagramViewer?.close();
-  const [page, subpage] = location.hash.slice(1).split("/");
-  if (page === "content") return;
   const phaseMatch = /^phase-([0-5])$/.exec(page);
   const filterMatch = /^phase-([0-5])$/.exec(subpage || "");
   let active = "roadmap";
@@ -836,7 +842,9 @@ function render(focus = false) {
     if (link.dataset.section === active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  if (focus) {
+  if (roadmapAnchor) {
+    document.getElementById(page)?.scrollIntoView();
+  } else if (focus) {
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
   }
