@@ -132,8 +132,12 @@ function roadmap() {
       </header>
       <div class="journey-layout" data-roadmap-journey>
         <nav class="journey-nav" aria-label="Scroll progress">${navLinks}</nav>
-        <div class="journey-line" aria-hidden="true"><span class="journey-line-fill"></span></div>
-        <ol class="journey-track">${journeyStops}</ol>
+        <div class="journey-track-column">
+          <div class="journey-spine" data-journey-spine aria-hidden="true">
+            <svg class="journey-spine-svg" focusable="false" role="presentation"></svg>
+          </div>
+          <ol class="journey-track">${journeyStops}</ol>
+        </div>
       </div>
       <p class="source-links">${sheetLink("Roadmap", 17)} <span>Phase 6 is listed in the source roadmap.</span></p>
     </div>
