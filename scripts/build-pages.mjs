@@ -39,3 +39,4 @@ for (const name of files.filter(file => extname(file) === ".html")) {
 }
 
 cpSync(new URL("skill-pack/", site), join(output, "skill-pack"), { recursive: true });
+cpSync(new URL("simulations/", site), join(output, "simulations"), { recursive: true });

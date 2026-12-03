@@ -4,7 +4,9 @@ import { Script, createContext, runInContext } from "node:vm";
 
 const site = new URL("../site/", import.meta.url);
 const file = name => readFileSync(new URL(name, site), "utf8");
-const context = createContext();
+const context = createContext({ setTimeout, clearTimeout, setInterval, clearInterval });
+context.window = context;
+context.self = context;
 const html = file("index.html");
 const scripts = [...html.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(match => match[1]);
 for (const name of scripts) {
@@ -105,6 +107,7 @@ runInContext(String.raw`
   expect(edge.misses === 2 && edge.hits === 6 && edge.averageMs === 40 && edgeDelivery(8, 5, 0, 80).averageMs === 100, "Wrong CDN cache behavior");
   expect(proxyRoute("gateway", "books", false, 80).status === 401 && proxyRoute("gateway", "books", false, 80).upstreamMs === null, "Wrong gateway rejection");
   expect(proxyRoute("forward", "books", false, 80).status === 403 && proxyRoute("reverse", "covers", false, 80).destination === "Image service", "Wrong proxy routing");
+  expect(typeof RequestFlow?.drawScene === "function" && typeof RequestFlow?.mountFlowStep === "function", "Request Flow module not loaded");
   for (const { code } of workshops.filter(workshop => workshop.code[0] === "JavaScript")) {
     const check = value => expect(value, "JavaScript solution assertion failed");
     new Function("console", code[4])({ assert: check });
