@@ -391,10 +391,21 @@ figcaption { font-size: .94rem; font-weight: 740; }
 .lesson-stats dt { font-size: .88rem; }
 .lesson-stats dd { font-weight: 770; margin: .15rem 0 0; overflow-wrap: anywhere; }
 .lesson-status { margin-top: .65rem; }
-.footer { display: grid; gap: .75rem 1.5rem; padding-block: 1.15rem 2.25rem; border-top: var(--edge); font-size: .91rem; }
-.footer p { margin: 0; font-weight: 650; }
-.footer nav { display: flex; flex-wrap: wrap; gap: .55rem 1.15rem; }
-.footer a { display: inline-flex; align-items: center; gap: .4rem; font-weight: 720; }
+.footer { color: var(--white); background: var(--ink); border-top: 4px solid var(--yellow); padding-block: clamp(1.6rem, 4vw, 2.6rem); font-size: .92rem; }
+.footer-inner { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.35fr); gap: clamp(1.25rem, 4vw, 2.5rem); align-items: start; }
+.footer-brand { display: grid; gap: .45rem; }
+.footer-eyebrow { margin: 0; font: 700 .82rem/1.4 var(--mono); color: var(--yellow); }
+.footer-credit { margin: 0; font-weight: 760; font-size: 1.02rem; }
+.footer-tagline { margin: 0; max-width: 26rem; color: #c9c2b8; }
+.footer-links { display: flex; flex-wrap: wrap; gap: .45rem .65rem; align-content: start; }
+.footer a { color: var(--white); display: inline-flex; align-items: center; gap: .4rem; font-weight: 720; padding: .42rem .55rem; border: 1px solid transparent; text-decoration: none; min-height: 2.75rem; }
+.footer a:hover { border-color: var(--white); background: rgba(255, 255, 255, .06); }
+.footer .muted { color: #c9c2b8; }
+.footer a:focus-visible { outline-color: var(--yellow); }
+.footer-credit a { color: var(--yellow); padding: 0; min-height: 0; border: 0; box-shadow: none; }
+.footer-credit a:hover { background: transparent; text-decoration: underline; text-underline-offset: .2em; }
+.footer .footer-links a[href*="github.com/M9nx/system-design-resource-kit/issues"] { background: var(--yellow); color: var(--ink); border-color: var(--yellow); box-shadow: 3px 3px 0 #6250ba; }
+.footer .footer-links a[href*="github.com/M9nx/system-design-resource-kit/issues"]:hover { background: var(--white); border-color: var(--white); }
 .icon { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; fill: currentColor; }
 @media (max-width: 57rem) {
   .mast-inner { padding-block: .62rem; }
@@ -432,6 +443,7 @@ figcaption { font-size: .94rem; font-weight: 740; }
   .lesson-intro, .lesson-terms, .flow-board, .flow-pair { grid-template-columns: 1fr; }
   .lesson-illustration { display: grid; grid-template-columns: minmax(0, 6rem) minmax(0, 1fr); align-items: center; }
   .lesson-illustration figcaption { border: 0; padding: .5rem .65rem; }
+  .footer-inner { grid-template-columns: 1fr; }
   .pack-reference-grid { grid-template-columns: 1fr; }
   .reader-content .pack-transport { gap: .45rem; }
   .reader-content .pack-transport button { flex: 1 1 7.5rem; }
