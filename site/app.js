@@ -81,42 +81,86 @@ function roadmap() {
   const studyAction = study.last
     ? ['#skills/' + study.last, "Resume last skill"]
     : completed.size && nextPhase >= 0 ? ['#phase-' + nextPhase, "Resume roadmap"] : ["#skills/5", "Start with scalability"];
-  const rail = phaseTitles.map((title, index) => {
+  const progress = nextPhase < 0
+    ? `${completed.size} of ${workshops.length} phases complete`
+    : `${completed.size} of ${workshops.length} phases complete · next: ${phaseTitles[nextPhase]}`;
+  const navLinks = phaseTitles.map((title, index) => {
     const state = completed.has(index) ? "is-done" : index === nextPhase ? "is-next" : "";
-    return `<li><a class="${state}" href="#phase-${index}" ${index === nextPhase ? 'aria-current="step"' : ""}><span>Phase ${index}</span><strong>${escapeHtml(title)}</strong></a></li>`;
+    return `<a class="${state}" href="#journey-phase-${index}"><span>Phase ${index}</span><strong>${escapeHtml(title)}</strong></a>`;
   }).join("");
-  const cards = workshops.map((workshop, index) => {
+  const journeyStops = workshops.map((workshop, index) => {
     const weeks = knownPhase(index).map(item => item[2]).join(" · ");
     const skills = skillNotes.filter(item => Number(item[1]) === index).length;
     const blocks = blockNotes.filter(item => Number(item[1]) === index).length;
     const current = index === nextPhase;
     const counts = [`${skills} skill${skills === 1 ? "" : "s"}`, blocks ? `${blocks} building block${blocks === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
-    return `<article class="roadmap-card${completed.has(index) ? " is-done" : ""}${current ? " is-next" : ""}">
-      <div class="heading-row"><span class="eyebrow">${current ? "Next" : "Phase " + index}</span>${completed.has(index) ? '<span class="chip studied">Complete</span>' : ""}</div>
-      <h3><a href="#phase-${index}">${escapeHtml(phaseTitles[index])}</a></h3>
-      <p class="meta">${escapeHtml(weeks)}</p>
-      <p>${escapeHtml(workshop.goal)}</p>
-      <ul class="roadmap-steps">${workshop.sections.map(([title]) => `<li>${escapeHtml(title)}</li>`).join("")}</ul>
-      <p class="meta">${counts}</p>
-      <div class="card-action"><a class="button${current ? " primary" : ""}" href="#phase-${index}" aria-label="${current ? "Continue" : "Open"} ${phaseTitles[index]}">${current ? "Continue" : "Open phase"}</a></div>
-    </article>`;
+    return `<li class="journey-stop${completed.has(index) ? " is-done" : ""}${current ? " is-next" : ""}" id="journey-phase-${index}" data-title="${escapeHtml(phaseTitles[index])}">
+      <article class="journey-card">
+        <div class="heading-row"><span class="eyebrow">${current ? "You are here" : "Phase " + index}</span>${completed.has(index) ? '<span class="chip studied">Complete</span>' : ""}</div>
+        <h3><a href="#phase-${index}">${escapeHtml(phaseTitles[index])}</a></h3>
+        <p class="meta">${escapeHtml(weeks)}</p>
+        <p>${escapeHtml(workshop.goal)}</p>
+        <ul class="roadmap-steps">${workshop.sections.map(([title]) => `<li>${escapeHtml(title)}</li>`).join("")}</ul>
+        <p class="meta">${counts}</p>
+        <div class="card-action"><a class="button${current ? " primary" : ""}" href="#phase-${index}">${current ? "Continue phase" : "Open phase"}</a></div>
+      </article>
+    </li>`;
   }).join("");
-  const progress = nextPhase < 0
-    ? `${completed.size} of ${workshops.length} phases complete`
-    : `${completed.size} of ${workshops.length} phases complete. Next: ${phaseTitles[nextPhase]}.`;
-  main.innerHTML = `<section class="hero"><div class="shell hero-grid">
-    <div><p class="eyebrow">System Design Resource Kit</p><h1>Study system design</h1>
-    <p class="lead">Follow a request, change the traffic, and see what breaks. Work through the roadmap in plain English.</p>
-    <div class="hero-actions"><a class="button primary" href="${studyAction[0]}">${studyAction[1]}</a><a class="button" href="#phase-${nextPhase < 0 ? 0 : nextPhase}">${nextPhase <= 0 ? "Open Foundations" : "Continue " + phaseTitles[nextPhase]}</a></div></div>
-    <div class="hero-architecture" data-hero-arch aria-label="Interactive architecture preview"></div>
-  </div></section>
-  <section class="shell content-section" aria-labelledby="roadmap-title">
-    <div class="heading-row"><div><h2 id="roadmap-title">Study roadmap</h2><p>${escapeHtml(progress)}</p></div>${sheetLink("Roadmap")}</div>
-    <ol class="phase-rail" aria-label="Phases">${rail}</ol>
-    <div class="roadmap-grid">${cards}</div>
-    <p class="source-links">${sheetLink("Roadmap", 17)} <span>Phase 6 is listed in the source roadmap.</span></p>
+  main.innerHTML = `<section class="hero hero-main" aria-labelledby="hero-title">
+    <div class="shell hero-main-grid">
+      <div class="hero-architecture hero-architecture--main" data-hero-arch aria-label="Interactive architecture preview"></div>
+      <div class="hero-copy">
+        <p class="eyebrow">System Design Resource Kit</p>
+        <h1 id="hero-title">Find the bottleneck before traffic does</h1>
+        <p class="lead">Watch requests cross clients, APIs, and the database. Switch scenarios, then scroll the ongoing roadmap through all six phases.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="${studyAction[0]}">${studyAction[1]}</a>
+          <a class="button" href="#journey-start">Scroll the roadmap</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="roadmap-journey" id="journey-start" aria-labelledby="journey-title">
+    <div class="shell">
+      <header class="journey-header heading-row">
+        <div>
+          <h2 id="journey-title">Ongoing study roadmap</h2>
+          <p class="journey-progress">${escapeHtml(progress)}</p>
+          <p class="journey-scroll-status meta" role="status" aria-live="polite"></p>
+        </div>
+        ${sheetLink("Roadmap")}
+      </header>
+      <div class="journey-layout" data-roadmap-journey>
+        <nav class="journey-nav" aria-label="Scroll progress">${navLinks}</nav>
+        <div class="journey-line" aria-hidden="true"><span class="journey-line-fill"></span></div>
+        <ol class="journey-track">${journeyStops}</ol>
+      </div>
+      <p class="source-links">${sheetLink("Roadmap", 17)} <span>Phase 6 is listed in the source roadmap.</span></p>
+    </div>
+  </section>
+  <section class="contributions-panel shell content-section" aria-labelledby="contributions-title" id="contributions">
+    <h2 id="contributions-title">Contributions</h2>
+    <p class="lead">Help learners see requests move, numbers add up, and bottlenecks surface. Fixes, lessons, diagrams, and docs are all welcome.</p>
+    <div class="contributions-grid">
+      <article class="contribution-card">
+        <h3>Start locally</h3>
+        <p>Run <code>node scripts/check.mjs</code>, serve <code>site/</code>, and open <code>#skills/5</code> before you open a pull request.</p>
+        <a class="button" href="https://github.com/M9nx/system-design-resource-kit/blob/main/CONTRIBUTING.md">Read CONTRIBUTING.md</a>
+      </article>
+      <article class="contribution-card">
+        <h3>Simulations &amp; agents</h3>
+        <p>Request Flow uses shared <code>flow-*</code> conventions. Extend scene data instead of copying draw logic.</p>
+        <a class="button" href="https://github.com/M9nx/system-design-resource-kit/blob/main/AGENTS.md">AGENTS.md</a>
+      </article>
+      <article class="contribution-card">
+        <h3>Report &amp; discuss</h3>
+        <p>Found a wrong rate, broken animation, or curriculum mismatch? Open an issue with the skill row and what you expected.</p>
+        <a class="button primary" href="https://github.com/M9nx/system-design-resource-kit/issues">GitHub issues</a>
+      </article>
+    </div>
   </section>`;
   if (typeof connectHomeArchitecture === "function") connectHomeArchitecture(main);
+  if (typeof connectRoadmapJourney === "function") connectRoadmapJourney(main);
 }
 
 function trace(title, sequence, reference) {
@@ -763,6 +807,7 @@ function render(focus = false) {
   stopSkillPack = () => {};
   if (typeof haltStoreLaunch === "function") haltStoreLaunch();
   if (typeof haltHomeArchitecture === "function") haltHomeArchitecture();
+  if (typeof haltRoadmapJourney === "function") haltRoadmapJourney();
   diagramViewer?.close();
   const [page, subpage] = location.hash.slice(1).split("/");
   if (page === "content") return;

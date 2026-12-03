@@ -57,6 +57,37 @@ button:disabled { cursor: default; opacity: .58; }
 .hero-flow-board { padding: .45rem; border: var(--edge); background: var(--paper); }
 .hero-arch-status { margin: 0; padding: .5rem .55rem; border: var(--edge); background: var(--white); font-weight: 650; font-size: .92rem; line-height: 1.35; }
 .hero-arch-links { margin: 0; }
+.hero-main { background: var(--purple); }
+.hero-main-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: center; gap: clamp(1.2rem, 5vw, 3.5rem); }
+.hero-main .hero-copy { max-width: 36rem; }
+.hero-architecture--main { justify-self: stretch; max-width: min(100%, 36rem); width: 100%; transform: none; margin-inline: auto; }
+.hero-arch-tab { flex: 1 1 auto; min-width: 0; text-align: center; }
+.hero-arch-tab[aria-pressed="true"] { background: var(--ink); color: var(--white); box-shadow: 2px 2px 0 var(--ink); }
+.roadmap-journey { padding-block: clamp(2rem, 5vw, 3.5rem); border-bottom: 3px solid var(--ink); background: var(--paper); }
+.journey-header { margin-bottom: 1.35rem; }
+.journey-progress { margin-top: .35rem; font-weight: 650; }
+.journey-scroll-status { margin: .35rem 0 0; min-height: 1.4em; }
+.journey-layout { display: grid; grid-template-columns: minmax(9.5rem, 13.5rem) 3px minmax(0, 1fr); gap: clamp(.85rem, 3vw, 1.75rem); align-items: start; }
+.journey-nav { position: sticky; top: 1rem; display: grid; gap: .45rem; align-self: start; }
+.journey-nav a { display: grid; gap: .12rem; padding: .48rem .55rem; border: var(--edge); background: var(--white); box-shadow: 3px 3px 0 var(--ink); color: inherit; text-decoration: none; font-size: .9rem; transition: background .15s ease; }
+.journey-nav a span { font: 700 .76rem/1.3 var(--mono); }
+.journey-nav a strong { font-size: .88rem; line-height: 1.25; }
+.journey-nav a:hover, .journey-nav a.is-active { background: var(--yellow); }
+.journey-nav a.is-done { background: var(--mint); }
+.journey-nav a.is-next:not(.is-active) { outline: 2px dashed var(--ink); outline-offset: 2px; }
+.journey-line { position: sticky; top: 1rem; align-self: start; height: min(72vh, 28rem); border: var(--edge); background: var(--white); overflow: hidden; }
+.journey-line-fill { display: block; width: 100%; height: 100%; background: linear-gradient(180deg, var(--yellow) 0%, #6250ba 100%); transform-origin: top center; transform: scaleY(0); will-change: transform; }
+.journey-track { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(2.5rem, 12vh, 5.5rem); }
+.journey-stop { scroll-margin-top: 1.25rem; }
+.journey-card { background: var(--white); border: var(--edge); padding: clamp(1rem, 2.8vw, 1.5rem); box-shadow: 4px 4px 0 var(--ink); transition: box-shadow .2s ease, transform .2s ease; }
+.journey-stop.is-active .journey-card { box-shadow: 7px 7px 0 var(--ink); transform: translate(-2px, -2px); }
+.journey-stop.is-done .journey-card { background: color-mix(in srgb, var(--mint) 35%, var(--white)); }
+.journey-stop.is-next:not(.is-active) .journey-card { border-width: 3px; }
+.contributions-panel .lead { max-width: 44rem; margin-top: .5rem; }
+.contributions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; margin-top: 1.35rem; }
+.contribution-card { display: grid; align-content: start; gap: .65rem; background: var(--white); border: var(--edge); padding: clamp(.95rem, 2.4vw, 1.35rem); box-shadow: 3px 3px 0 var(--ink); min-width: 0; }
+.contribution-card h3 { font-size: 1.05rem; }
+.contribution-card .button { justify-self: start; margin-top: auto; }
 .content-section { padding-block: 1.8rem 3rem; }
 .heading-row { display: flex; align-items: center; justify-content: space-between; gap: .45rem 1rem; flex-wrap: wrap; margin-bottom: .9rem; }
 .heading-row p, .muted, .meta { color: var(--muted); }
@@ -345,8 +376,12 @@ figcaption { font-size: .94rem; font-weight: 740; }
 @media (max-width: 57rem) {
   .mast-inner { padding-block: .62rem; }
   .mast nav { width: 100%; }
-  .hero-grid { grid-template-columns: 1fr; }
+  .hero-grid, .hero-main-grid { grid-template-columns: 1fr; }
   .hero-architecture { justify-self: stretch; max-width: 33rem; transform: none; }
+  .journey-layout { grid-template-columns: 1fr; }
+  .journey-nav { position: static; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .journey-line { display: none; }
+  .contributions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .roadmap-grid, .skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .phase-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .phase-grid { grid-template-columns: 1fr; }
@@ -362,7 +397,8 @@ figcaption { font-size: .94rem; font-weight: 740; }
 @media (max-width: 37rem) {
   .nav-full { display: none; }
   .nav-short { display: inline; }
-  .roadmap-grid, .skill-grid, .toolbar, .concept-pair, .scaling-fields { grid-template-columns: 1fr; }
+  .roadmap-grid, .skill-grid, .toolbar, .concept-pair, .scaling-fields, .contributions-grid { grid-template-columns: 1fr; }
+  .journey-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .phase-rail { grid-template-columns: 1fr 1fr; }
   .roadmap-card h3 { min-height: 0; }
   .catalog-toolbar .button { justify-self: start; }
