@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>From URL to page | System Design Resource Kit</title>
   <link rel="stylesheet" href="./style.css">
+  <script defer src="./coding-checks.js"></script>
+  <script defer src="./coding-practice.js"></script>
   <style>
     .lab-page .lab-intro { max-width: 43rem; }
     .lab-page .lab-layout { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: 1.2rem; align-items: start; padding-block: 1.4rem 3rem; }
@@ -170,12 +172,8 @@
       <section class="panel" id="coding" aria-labelledby="coding-title">
         <h2 id="coding-title">Hand coding · Find the page</h2>
         <p>Write a Python function called <code>get_status(path, pages)</code>. The <code>pages</code> set contains the exact paths the server has. Return <code>200</code> for a path in the set. Return <code>404</code> for every other path.</p>
-        <pre><code>pages = {"/", "/books/7"}
-
-def get_status(path, pages):
-    # Write your answer here
-    pass</code></pre>
-        <p>Write your answer on paper, then trace it with these inputs.</p>
+        <div data-request-coding></div>
+        <p>Trace your answer with these inputs.</p>
         <ul class="test-list">
           <li>A path for a known page <code>"/books/7"</code></li>
           <li>A path for a missing page <code>"/books/9"</code></li>
@@ -187,7 +185,8 @@ def get_status(path, pages):
         </details>
         <details>
           <summary>Check the outputs and solution</summary>
-          <pre><code>def get_status(path, pages):
+          <div data-request-solution-tools></div>
+          <pre><code data-code-solution>def get_status(path, pages):
     if path in pages:
         return 200
     return 404
@@ -245,6 +244,11 @@ assert get_status("/books/7/", pages) == 404</code></pre>
     </main>
   </div>
   <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelector("[data-request-coding]").innerHTML = codingEditor("Python", requestLabCodingCheck);
+      document.querySelector("[data-request-solution-tools]").innerHTML = codingSolutionTools();
+      connectCodingPractice(document.getElementById("coding"));
+    });
     const addresses = {
       success: "https://books.example/books/7",
       missing: "https://books.example/books/9",
