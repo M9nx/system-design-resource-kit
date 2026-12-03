@@ -1,71 +1,91 @@
 # Contributing
 
-Thank you for helping improve the System Design Resource Kit. This file is the contract for **human contributors and coding agents**.
+Corrections, clearer examples, accessible diagrams, and fixes to labs are all welcome. A first contribution can be as small as fixing a broken source link, clarifying a quiz answer, or documenting where a lab's numbers come from.
 
-## Start here
+## Choose a starting point
 
-1. Read [AGENTS.md](./AGENTS.md) for file map and verification commands.
-2. Run `node scripts/check.mjs` before you claim work is done.
-3. For simulations, read [docs/simulations/integration-matrix.md](./docs/simulations/integration-matrix.md) and the tier-specific doc linked there.
+| What you found | What to include |
+| --- | --- |
+| A bug in the site, a lab, or a simulation | The page URL or hash, steps to reproduce, expected and actual behavior, and browser or viewport details when relevant. [Bug report](https://github.com/M9nx/system-design-resource-kit/issues/new?template=bug_report.yml) |
+| A curriculum or factual error | The spreadsheet tab and row, the current wording or number, a proposed correction, and the source that supports it. [Curriculum correction](https://github.com/M9nx/system-design-resource-kit/issues/new?template=curriculum.yml) |
+| An idea for a new lesson, simulation, or larger change | The learner's problem, the proposed experience, and the existing lesson or simulation it builds on. [Idea or enhancement](https://github.com/M9nx/system-design-resource-kit/issues/new?template=feature.yml) |
 
-## Local preview
+Small fixes can go straight to a pull request. For changes that span lessons, shared models, or several simulation scenes, start with an issue so contributors can agree on the teaching goal. [Existing issues](https://github.com/M9nx/system-design-resource-kit/issues)
+
+For conduct concerns, see the [Code of Conduct](./CODE_OF_CONDUCT.md). For suspected vulnerabilities, use the [security reporting policy](./SECURITY.md).
+
+## Set up a local preview
+
+Use Git, Python 3 for the local server, and Node.js to run checks. The GitHub Pages workflow uses Node.js 24. The site runs directly from `site/` with classic scripts and vendored dependencies.
+
+Fork the repository, replace `YOUR-USERNAME` in the clone URL, and start a branch for your change.
 
 ```bash
+git clone https://github.com/YOUR-USERNAME/system-design-resource-kit.git
+cd system-design-resource-kit
+git switch -c docs/fix-scaling-example
+node scripts/check.mjs
 python3 -m http.server 8771 --bind 127.0.0.1 --directory site
 ```
 
-Open `http://127.0.0.1:8771/` and the skill or page you changed (e.g. `#skills/5`).
+Keep the server running while you edit and refresh the page after each change. Start with the page your change affects. [Local roadmap](http://127.0.0.1:8771/#roadmap) · [Local scalability lesson](http://127.0.0.1:8771/#skills/5)
 
-## Simulation tiers (do not mix teaching numbers)
+## Find the right file
 
-| Tier | Doc |
-|------|-----|
-| Request Flow (SVG) | [docs/simulations/request-flow.md](./docs/simulations/request-flow.md) |
-| Site numeric labs | `site/models.js`, `*-labs.js` |
-| Skill pack | [docs/skill-pack/integration.md](./docs/skill-pack/integration.md) |
+| Change | Start here |
+| --- | --- |
+| Roadmap phases, workshop lessons, quizzes, or engineering blog notes | [`site/workshops.js`](./site/workshops.js) |
+| Curriculum row IDs, labels, and categories | [`site/catalog.js`](./site/catalog.js) |
+| Skill notes, building blocks, and case studies | [`site/skills.js`](./site/skills.js), [`site/blocks.js`](./site/blocks.js), or [`site/cases.js`](./site/cases.js) |
+| Source and reference links | [`site/references.js`](./site/references.js) |
+| Full lessons and their labs | [`site/scalability.js`](./site/scalability.js), [`site/fundamentals.js`](./site/fundamentals.js), [`site/networking.js`](./site/networking.js), and the matching lab or model files |
+| Routes, lesson rendering, and styling | [`site/app.js`](./site/app.js), [`site/lesson-view.js`](./site/lesson-view.js), and [`site/style.css`](./site/style.css) |
 
-Each section of a lesson must state its own RPS/capacity when it differs from others on the same page.
+### Lessons and curriculum
 
-## Request Flow rules
+- Preserve the spreadsheet row IDs and existing page links, such as `#skills/5`. When a row changes, check the catalog, lesson or note, and any skill pack record keyed to that row. [Curriculum spreadsheet](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit)
+- Keep quiz answers, example calculations, code samples, and diagrams in sync. For rate or capacity changes, state the units and inputs in the lesson and distinguish published measurements from illustrative values.
+- Keep learners close to the original sources. Add or update the reference key when a claim needs a source, and confirm the link supports the revised explanation. [Reference registry](./site/references.js)
 
-- Use `flow-*` CSS/DOM names and `globalThis.RequestFlow`.
-- Always include a `bursts` SVG group when calling `drawScene`.
-- Motion: dots on wires; `+N` and full-box glow **on arrival only**.
-- Respect `prefers-reduced-motion` and `holdMotion` cleanup on navigation.
-- Extend via scene data + small connectors — **do not** copy `drawScene` into new files.
+### Simulations, diagrams, and UI
 
-## Visual and UX
+Choose the smallest teaching tool that fits the change. Use Request Flow to trace moving requests, a numeric lab to explore changing inputs, the skill pack workbench for a guided walkthrough, or a case study for design decisions. Give each example its own stated rates and capacity limits. [Simulation integration matrix](./docs/simulations/integration-matrix.md)
 
-- Match existing neubrutalist tokens in `site/style.css` (`--ink`, `--edge`, shadows, borders).
-- Keep keyboard access and `role="status"` on live regions.
-- Mobile: check stacked layouts (`flow-board`, `flow-pair`).
+- Reuse `globalThis.RequestFlow` and the `flow-*` conventions. Pass the wires, nodes, tokens, and bursts groups to `drawScene`. Show request dots on wires, then show the `+N` and full-node glow when a dot arrives. Keep `holdMotion` cleanup on navigation and respect reduced-motion preferences. [Request Flow guide](./docs/simulations/request-flow.md)
+- Keep skill pack assets under `site/skill-pack/` and use relative `./skill-pack/` paths in rendered HTML. Preserve image attribution and license files when replacing or adding a figure. [Skill pack integration](./docs/skill-pack/integration.md) · [Image credits](./site/skill-pack/PUBLIC_IMAGE_CREDITS.md)
+- Match the site's colors, borders, and shadows. Make controls reachable by keyboard, retain visible focus and status announcements, and preview narrow layouts for the affected panels. [Site styles](./site/style.css)
+- Keep scripts as classic scripts. For dependency or load-order changes, update the script order where needed and verify that scripts still load in the check script's VM. [Script entry point](./site/index.html) · [Check script](./scripts/check.mjs)
 
-## Skill pack and curriculum
+## Verify the change
 
-- Row IDs in `site/catalog.js` must stay aligned with the Skills Matrix spreadsheet.
-- Pack assets under `site/skill-pack/`; preserve `PUBLIC_IMAGE_CREDITS.md` and license files.
-- Build: `scripts/build-pages.mjs` copies `skill-pack/` and `simulations/` recursively.
+Run `node scripts/check.mjs` from the repository root for every pull request. It checks curriculum coverage, references, quiz answers, example calculations, and script loading.
 
-## Dependencies
+| If you changed | Also check |
+| --- | --- |
+| A lesson, quiz, or case | Open the exact route. Try its changed examples or controls and check the expected answer against the cited source. |
+| Request Flow | In `#skills/5`, try **Static** and **Dynamic**, step through the affected scenes, and navigate away and back. Check arrival bursts and reduced motion. If you changed the homepage demo, switch its scenarios and use the pause control. |
+| A numeric lab | Test the defaults and a boundary relevant to the change, such as zero demand or a failed server. Compare inputs and outputs with the lesson's stated units. |
+| Skill pack, build, or asset paths | Build and serve the Pages output. Open the changed lesson and verify its images, viewer controls, and links in the built copy. |
+| Visual layout or navigation | Try a narrow viewport and keyboard-only navigation. Check focus, the affected links and controls, and any changing status text. |
 
-- Vendored scripts (e.g. GSAP) stay under `site/` with load order documented in `index.html`.
-- New animation libraries need VM-safe load in `scripts/check.mjs` (window/self/timers as today).
+To preview the built site, use a fresh output directory and a port separate from the source preview.
 
-## Git and agents
+```bash
+build_dir=$(mktemp -d)
+node scripts/build-pages.mjs "$build_dir"
+python3 -m http.server 8772 --bind 127.0.0.1 --directory "$build_dir"
+```
 
-- Do **not** change git config.
-- Do **not** force-push to `main` / `master`.
-- Create commits **only when the contributor asks**.
-- Use project skills in `.cursor/skills/` when editing matching areas.
+The build fingerprints top-level assets and copies `skill-pack/` and `simulations/` recursively. Open the route you changed in the built copy. [Local Pages preview](http://127.0.0.1:8772/) · [Pages workflow](./.github/workflows/pages.yml)
 
-## Pull request checklist
+## Open a pull request
 
-- [ ] `node scripts/check.mjs` passes
-- [ ] Touched Request Flow → smoke `#skills/5` (Static + Dynamic)
-- [ ] Touched pack or build → `node scripts/build-pages.mjs` to a temp dir and spot-check assets
-- [ ] Touched curriculum → row IDs and references still resolve in `references.js`
-- [ ] Teaching numbers unchanged or called out in copy and docs
+1. Keep each commit focused on one change, then push your branch to your fork.
+2. Open a pull request against `main`. Use the template to record what changed, why it helps learners, and how you verified it. Link any related issue and include the affected page hash.
+3. For a visual change, include a screenshot or short recording. For a simulation or curriculum change, note any changed teaching numbers and the source or assumptions behind them.
 
-## Questions
+Review the [project license](./LICENSE) and use the [pull request template](./.github/pull_request_template.md).
 
-Open an issue or PR with context: skill row, tier (A–D), and what you expected learners to see.
+## Coding agents
+
+Read the [agent guide](./AGENTS.md), follow the [contributing guardrails](./.cursor/rules/contributing-guardrails.mdc), and use the matching project skill under [`.cursor/skills/`](./.cursor/skills/) for Request Flow or skill pack changes. Create commits only when the contributor asks, leave Git configuration alone, and avoid force-pushing `main` or `master`.
