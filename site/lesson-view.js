@@ -52,7 +52,7 @@ function illustratedLessonContent(row, { lesson, lab, artwork, tile }) {
   </section>
   <section class="lesson-section" id="practice" tabindex="-1">
     ${quizPanel(lesson.quiz)}
-    ${codingPanel(lesson.code)}
+    ${codingPanel(lesson.code, skillCodingChecks[row])}
   </section>
   <section class="panel lesson-section" id="references" tabindex="-1">
     <h2>References</h2>

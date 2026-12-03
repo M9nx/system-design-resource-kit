@@ -306,12 +306,12 @@ function connectQuizzes(root) {
   }));
 }
 
-function codingPanel([lang, task, inputs, hint, solution, ref], editor = "") {
+function codingPanel([lang, task, inputs, hint, solution, ref], check) {
   return `<section class="panel"><div class="heading-row"><h2>Hand coding</h2><span class="chip">${lang}</span></div>
     <p>${escapeHtml(task)}</p><pre>${escapeHtml(inputs)}</pre>
-    ${editor}
+    ${codingEditor(lang, check)}
     <details class="details"><summary>Show a hint</summary><p>${escapeHtml(hint)}</p></details>
-    <details class="details"><summary>Show the solution</summary><pre><code>${escapeHtml(solution)}</code></pre></details>
+    <details class="details"><summary>Show the solution</summary>${codingSolutionTools()}<pre><code data-code-solution>${escapeHtml(solution)}</code></pre></details>
     ${sourceLinks([ref])}</section>`;
 }
 
@@ -331,7 +331,7 @@ function phasePage(phase) {
       ${labPanel(phase)}
       <section class="panel">${trace(...workshop.trace)}</section>
       ${quizPanel(workshop.quiz)}
-      ${codingPanel(workshop.code)}
+      ${codingPanel(workshop.code, phaseCodingChecks[phase])}
     </div><aside class="sidebar">
       <section class="panel"><h2>Study this phase</h2>
         <ul class="side-list">${track.map(row => `<li>${escapeHtml(row[3])} · ${sheetLink("Roadmap", row[0])}</li>`).join("")}
@@ -658,10 +658,7 @@ function skillPage(row) {
     event.currentTarget.textContent = wasStudied ? "Mark skill studied" : "Studied · undo";
     saveSkillProgress();
   });
-  if (scalability) {
-    connectScalingLab(main);
-    stopCodingPractice = connectPathCapacityPractice(main);
-  }
+  if (scalability) connectScalingLab(main);
   if (illustrated) connectLessonLab(main, illustrated.lab);
   if (scalability || illustrated) connectQuizzes(main);
   if (packRecord) stopSkillPack = attachSkillPack(packRecord);
@@ -861,6 +858,7 @@ function render(focus = false) {
   } else {
     roadmap();
   }
+  stopCodingPractice = connectCodingPractice(main);
   document.querySelectorAll("[data-section]").forEach(link => {
     if (link.dataset.section === active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
