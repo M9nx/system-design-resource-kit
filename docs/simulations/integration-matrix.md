@@ -1,0 +1,57 @@
+# Simulation integration matrix
+
+How the site chooses among visual and numeric teaching layers. **Do not merge teaching numbers across tiers** — each tier states its own RPS/caps in UI copy.
+
+## Tiers
+
+| Tier | Mechanism | Typical location | Row 5 example rates |
+|------|-----------|------------------|---------------------|
+| **A — Request Flow** | `RequestFlow` SVG + GSAP | `site/simulations/request-flow.js`, lesson connectors | Store launch: 250 / 500 / 650; step-through: 180 / 240 / 140; lab flow cards: user-driven (default 600 / 3×250 / 650) |
+| **B — Site numeric labs** | `models.js` + lesson-specific JS | `scalability.js` capacity lab, Fundamentals/Networking `*-labs.js` | `scalingOutcome(600, 3, 650, false)` |
+| **C — Pack workbench** | `SkillStudyPack` walkthrough + optional numeric | `site/skill-pack/simulations/workbench.js` | Text steps from manifest; charts when `showNumeric` |
+| **D — Case studies** | Step narratives + quizzes | `site/cases.js`, case routes | Per-case; adopt Tier A only when a case needs request-path motion |
+
+## When to use Tier A (Request Flow)
+
+- Learner must **see** requests move along a path (balancer → APIs → DB).
+- Bottleneck or failure should be visible on the **diagram** (down server, dashed wire, red drop).
+- You need compare-two-designs (`mountFlowPair`) or staged reveal (`reveal` + `mountFlowStep`).
+
+## When to use Tier B
+
+- Adjustable sliders and bar/meter results matter more than motion.
+- Math must match `scripts/check.mjs` assertions (e.g. `scalingOutcome`).
+
+## When to use Tier C
+
+- Skill pack manifest drives multi-step scenarios and optional pack numeric labs.
+- Rows 5–20: site may already have Tier B labs; pack charts often gated with `{ showNumeric: record.row > 20 }` in `app.js`.
+
+## When to use Tier D
+
+- Case study pages today are quiz/step driven; use static or simple HTML topology first.
+- Port to Tier A when motion clearly improves the case (same `flow-*` contract).
+
+## Curriculum scale (98 skills)
+
+1. **Default:** cover + concept + example SVG from skill pack; workbench for steps.
+2. **Add Tier A** only where request-path motion is on the learning goal (reuse `RequestFlow`, new scene data + connector).
+3. **Add Tier B** when the skill needs a site-native lab already patterned in Fundamentals/Networking.
+4. One connector file per skill max; shared logic stays in `request-flow.js`.
+
+## Teaching-number isolation (row 5)
+
+| Section | Rates (illustrative) |
+|---------|----------------------|
+| Store launch scenes | 200–600 demand; API 250 or 500; DB 650 |
+| Step-through (`scaleStepScenes`) | 200 demand; API 180 or 3×80; DB **140** |
+| Interactive example cards | Same as step-through summary (140 served of 200) |
+| Capacity lab | 600 default demand; 3×250 API; DB 650 (independent story) |
+
+Lesson prose must say when numbers differ (already on capacity lab section).
+
+## Agent checklist
+
+- Pick tier before coding; read [request-flow.md](./request-flow.md) for Tier A.
+- Run `node scripts/check.mjs` before finishing.
+- Update this matrix when a new skill adds Tier A or changes rate sets.
