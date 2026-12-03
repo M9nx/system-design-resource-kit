@@ -1,0 +1,235 @@
+"use strict";
+
+// Entries follow the displayed source lines. Use null for a blank line.
+const skillCodingExplanations = {
+  5: [
+    "Accepts the number of healthy API servers, the rate one server can handle, and the database limit.",
+    "Multiplies the healthy server count by the per-server rate to get the API fleet’s total capacity.",
+    "Returns the smaller of the API and database limits. Every request has to pass through both layers.",
+    null,
+    "Checks that the database caps a 750 RPS API fleet at 650 RPS.",
+    "Checks that two surviving API servers cap throughput at 500 RPS.",
+    "Checks that the request path serves nothing when all API servers are down."
+  ],
+  6: [
+    "Takes the batch size, the number of workers, and the service time for one job.",
+    "Groups job indices into worker-sized rounds with integer division. Adds one because the first round finishes after one service interval.",
+    null,
+    "Checks that two workers finish the five jobs in three rounds at 100, 200, and 300 ms.",
+    "Checks that an empty batch has no completion times."
+  ],
+  7: [
+    "Takes the successful and total counts for a measurement.",
+    "Detects an empty sample before dividing by its size.",
+    "Returns None because an empty sample has no defined success percentage.",
+    "Divides successful events by total events and scales the result to a percentage.",
+    null,
+    "Checks that 98 successes out of 100 produce 98 percent.",
+    "Uses an identity check to confirm the empty sample returns None."
+  ],
+  8: [
+    "Takes the partition state and the time for one round trip.",
+    "Returns null when the link is split because the coordinated write cannot receive its remote acknowledgment.",
+    "Adds 20 ms of local work to one round trip when the link is available.",
+    "Closes the coordinated-write function.",
+    null,
+    "Checks that the available link gives 20 + 80 = 100 ms.",
+    "Checks that a split link has no acknowledgment time."
+  ],
+  9: [
+    "Takes two flags showing whether the parent is visible and whether the reply has arrived.",
+    "Requires both flags so the replica never shows the reply before its parent.",
+    "Closes the visibility check.",
+    null,
+    "Checks that an arrived reply stays hidden when its parent is missing.",
+    "Checks that a visible parent alone is insufficient when the reply has yet to arrive.",
+    "Checks that a replica can show the reply once both conditions hold."
+  ],
+  10: [
+    "Takes the number of users per day and the number of calls each makes.",
+    "Multiplies to get calls per day, then divides by the 86,400 seconds in a day.",
+    null,
+    "Checks that 172,800 calls per day average two requests per second.",
+    "Checks that zero users produce zero requests per second."
+  ],
+  11: [
+    "Takes successful and eligible event counts plus the percentage target.",
+    "Compares the success rate with the target by cross-multiplying. The greater-than-or-equal check includes an exact match.",
+    null,
+    "Checks that 96 percent passes a 95 percent target.",
+    "Checks that 98 percent fails a 99 percent target.",
+    "Checks that exactly 99 percent passes a 99 percent target."
+  ],
+  12: [
+    "Takes alternative request paths and a set of failed components.",
+    "Uses some to find at least one usable path. Uses every to require that none of the parts on that path are in the failed set.",
+    "Closes the path availability check.",
+    null,
+    "Creates two alternatives with different API servers and a shared database.",
+    "Checks that requests can still use the second path when the first API fails.",
+    "Checks that a database failure takes down both paths."
+  ],
+  13: [
+    "Takes the current time and the cached item’s expiry. None represents a missing item.",
+    "Checks that an expiry exists before comparing times. The strict less-than makes the exact expiry a miss.",
+    null,
+    "Checks that the cache hits one second before expiry.",
+    "Checks that the item expires at the exact deadline.",
+    "Checks that a missing item is a miss without a time comparison."
+  ],
+  14: [
+    "Takes the time the DNS entry was cached, the current time, and its time to live.",
+    "Adds the time to live to the cached timestamp. The entry is fresh only while the current time is before that deadline.",
+    null,
+    "Checks that a 45-second-old entry is still fresh with a 60-second TTL.",
+    "Checks that the entry expires once it reaches 60 seconds.",
+    "Checks that a zero TTL expires immediately."
+  ],
+  15: [
+    "Takes the round-trip time, server work time, and whether the connection is reused.",
+    "Uses one round trip for a reused connection and three for a cold connection. Then adds the same server work time.",
+    "Closes the timing calculation.",
+    null,
+    "Checks the cold path with three 80 ms round trips plus 120 ms of server work.",
+    "Checks the reused path with one 80 ms round trip plus 120 ms of server work."
+  ],
+  16: [
+    "Takes the set of numbered pieces that have arrived.",
+    "Starts at piece 1, the first piece needed for the prefix.",
+    "Keeps scanning while the next required piece is present.",
+    "Advances to the next piece after finding the current one.",
+    "Returns the piece immediately before the first gap. If piece 1 is missing, the result is zero.",
+    null,
+    "Checks that piece 3 cannot extend the prefix when piece 2 is missing.",
+    "Checks that three consecutive pieces give a prefix length of three.",
+    "Checks that an empty set has no continuous prefix."
+  ],
+  17: [
+    "Takes the poll’s start time, maximum wait, and the timestamp of the next event.",
+    "Calculates the deadline from start plus timeout and returns whichever comes first, the deadline or the event.",
+    null,
+    "Checks that an event at time 5 ends the poll before the deadline at 15.",
+    "Checks that the deadline ends the poll when the next event arrives too late.",
+    "Checks that a poll starting at time 4 with a wait of 3 ends at its deadline of 7."
+  ],
+  18: [
+    "Takes the nonnegative integer to encode as a base-128 varint.",
+    "Reserves one byte for the last group of bits, even when the value is zero.",
+    "Keeps going while the remaining value needs more than the seven data bits available in a byte.",
+    "Shifts away the seven bits stored in the current byte.",
+    "Counts the extra byte needed for the remaining bits.",
+    "Returns the total bytes, including the last one.",
+    null,
+    "Checks that zero still uses one byte.",
+    "Checks the largest value that fits in one byte.",
+    "Checks the first value that needs a second byte.",
+    "Checks the first value that needs a third byte."
+  ],
+  19: [
+    "Takes the request count, the time between requests, and the cache lifetime.",
+    "Starts with no misses counted.",
+    "Starts with an expiry of zero so the first request sees a cold cache.",
+    "Iterates through requests in arrival order.",
+    "Places request i at i times the gap, starting at time zero.",
+    "Skips the miss logic if the cache is still fresh at this request’s timestamp.",
+    "Counts a miss when the cache is cold or expired.",
+    "Refreshes the cache and sets its new expiry relative to the current request.",
+    "Ends the loop after the last request.",
+    "Returns the number of misses across the request series.",
+    "Closes the cache simulation.",
+    null,
+    "Checks that only requests at times 0 and 30 miss with a 30-second TTL.",
+    "Checks that a zero TTL makes all eight requests miss."
+  ],
+  20: [
+    "Takes the requested URL path to route to an upstream service.",
+    "Rejects a path that does not start with a slash.",
+    "Splits on slashes and takes the first path segment after the leading slash.",
+    "Routes the exact books segment and its descendants to the catalog service.",
+    "Routes the exact covers segment and its descendants to the image service.",
+    "Returns null when no route matches the first segment.",
+    "Closes the route selector.",
+    null,
+    "Checks that a book detail path reaches the catalog.",
+    "Checks that a cover path reaches the image service.",
+    "Checks that bookstore is a different segment from books."
+  ]
+};
+
+const phaseCodingExplanations = [
+  [
+    "Takes the requested book ID and a dictionary of book titles keyed by ID.",
+    "Checks whether the key exists so a valid book can have an empty title.",
+    "Returns status 200 and the stored title when the ID exists.",
+    "Returns status 404 and None when the ID is missing.",
+    null,
+    "Sets up two known titles, including an empty title for book 9.",
+    "Checks that a known ID returns both success and its title.",
+    "Checks that an empty title is still a successful lookup.",
+    "Checks that an unknown ID returns the missing-book response."
+  ],
+  [
+    "Starts the definition of the links table.",
+    "Stores the short code as required text and makes it the primary key, which enforces uniqueness.",
+    "Stores a required destination URL as text.",
+    "Closes the column list and ends the table definition.",
+    "Inserts the first URL with short code Z7.",
+    "Attempts to reuse Z7 for a different URL. The primary key rejects this insert.",
+    "Records the expected outcome as a SQL comment."
+  ],
+  [
+    "Takes the event IDs in the order they arrived.",
+    "Builds a Set so repeated IDs collapse into one entry, then returns the number of distinct IDs.",
+    "Closes the distinct-count function.",
+    "Checks that the repeated A counts once, giving two distinct IDs.",
+    "Checks that an empty list has no distinct IDs."
+  ],
+  [
+    "Defines the exact order of all 62 digits, from 0 through z.",
+    null,
+    "Starts the encoder for a nonnegative integer.",
+    "Handles zero separately because the digit loop only runs for positive values.",
+    "Returns the symbol at index zero, which is 0.",
+    "Creates a list for digits as the loop finds them.",
+    "Repeats until there is no quotient left to encode.",
+    "Divides by 62. The quotient becomes the next input, and the remainder identifies the current digit.",
+    "Looks up the symbol for the remainder and appends it. This finds the least significant digits first.",
+    "Reverses the digits into display order and joins them without separators.",
+    null,
+    "Checks the special case for zero.",
+    "Checks the last single-digit value in the alphabet.",
+    "Checks the first carry into a second digit at 62.",
+    "Checks that 62 squared needs three digits and encodes as 100."
+  ],
+  [
+    "Takes the zero-based retry step.",
+    "Doubles the starting delay of 100 ms for each step and caps it at 800 ms.",
+    "Closes the retry-delay function.",
+    "Checks that step zero starts at 100 ms.",
+    "Checks that two doublings produce 400 ms.",
+    "Checks that a large step stays capped at 800 ms."
+  ],
+  [
+    "Declares a class representing one shared parking spot.",
+    "Stores whether this spot is occupied. Java initializes the boolean field to false.",
+    null,
+    "Locks the current Spot instance for the method call so two threads cannot check and update it at the same time.",
+    "Returns false immediately if another caller already occupied the spot.",
+    "Marks the spot occupied while the method still holds the lock.",
+    "Returns true to the caller that acquired the spot.",
+    "Ends the synchronized method and releases the instance lock.",
+    "Closes the Spot class."
+  ]
+];
+
+const requestLabCodingExplanations = [
+  "Takes the requested path and the set of exact paths the server knows.",
+  "Checks whether the path appears as an exact member of the set.",
+  "Returns HTTP 200 for a known page.",
+  "Returns HTTP 404 when the path is missing.",
+  null,
+  "Sets up two known pages, the home page and one book detail page.",
+  "Checks that the known book path returns 200.",
+  "Checks that a different book path returns 404.",
+  "Checks that an extra trailing slash makes a different path in this example."
+];
