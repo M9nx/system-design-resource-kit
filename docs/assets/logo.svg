@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-labelledby="sdrkLogoTitle">
+  <title id="sdrkLogoTitle">System Design Resource Kit</title>
+  <rect width="120" height="120" fill="#fffaf0"/>
+  <rect x="8" y="8" width="104" height="104" fill="none" stroke="#161514" stroke-width="4"/>
+  <g transform="translate(60 60) rotate(-10)">
+    <rect x="-34" y="-34" width="28" height="28" fill="#ffda57" stroke="#161514" stroke-width="3"/>
+    <rect x="6" y="-34" width="28" height="28" fill="#ffda57" stroke="#161514" stroke-width="3"/>
+    <rect x="-34" y="6" width="28" height="28" fill="#b5d1ff" stroke="#161514" stroke-width="3"/>
+    <rect x="6" y="6" width="28" height="28" fill="#161514" stroke="#161514" stroke-width="3"/>
+  </g>
+</svg>

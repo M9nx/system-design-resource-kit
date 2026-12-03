@@ -1,22 +1,69 @@
-# System Design Resource Kit
+<p align="center">
+  <a href="https://m9nx.me/system-design-resource-kit/">
+    <img src="docs/assets/logo.svg" width="96" height="96" alt="System Design Resource Kit">
+  </a>
+</p>
 
-Study system design in plain English. Phases 0–5 follow the [curriculum spreadsheet](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit). Phase 6 stays in the source roadmap for later work.
+<h1 align="center">System Design Resource Kit</h1>
 
-Open site/index.html in your browser. The study kit stores phase and skill progress in that browser. The GitHub Actions workflow checks the curriculum and builds a static copy with content hashes in asset filenames so browsers load the files for each update.
+<p align="center">
+  Study system design in plain English, from your first web request to production architectures. Practice with interactive diagrams, labs, and case studies.
+</p>
 
-- **Roadmap:** Read each phase, try its lab and quiz, and compare your handwritten code with the example.
-- **Skills and building blocks:** Search the catalog and open individual study pages. Fundamentals and Networking include full lessons, worked examples, interactive graphs, quizzes, and coding exercises. Each skill links to its spreadsheet row and technical sources.
-- **Case studies:** Step through one scenario per design and predict the answer to a failure or trade-off question.
-- **Engineering blogs:** Read seven topics with architecture diagrams and graphs. The notes label published numbers and teaching inputs.
-- **Source library:** Browse the original books, documentation, and repositories.
+<p align="center">
+  <a href="https://m9nx.me/system-design-resource-kit/#roadmap"><strong>Start the roadmap</strong></a>
+  · <a href="https://m9nx.me/system-design-resource-kit/#skills/5">Try the scalability lab</a>
+  · <a href="https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit">Curriculum spreadsheet</a>
+</p>
 
-## Verify and edit
+<p align="center">
+  <a href="https://github.com/M9nx/system-design-resource-kit/stargazers"><img src="https://img.shields.io/github/stars/M9nx/system-design-resource-kit?style=flat-square&amp;label=stars" alt="GitHub stars"></a>
+  <a href="https://github.com/M9nx/system-design-resource-kit/forks"><img src="https://img.shields.io/github/forks/M9nx/system-design-resource-kit?style=flat-square&amp;label=forks" alt="GitHub forks"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Non--Commercial-161514?style=flat-square" alt="Non-Commercial license"></a>
+</p>
 
-Run `node scripts/check.mjs`. Edit the source row labels and IDs in `site/catalog.js` if the curriculum changes. Skills, building blocks, and cases link back to those row IDs. Workshop lessons, quizzes, code exercises, and reading notes live in `site/workshops.js`.
+The site covers phases **0–5** of the curriculum and saves your roadmap and skill progress in your browser. Phase 6 is listed in the source spreadsheet.
 
-## Contributing and simulations
+## Inside the kit
 
-- [CONTRIBUTING.md](./CONTRIBUTING.md) — checklist, tiers, git/agent constraints  
-- [AGENTS.md](./AGENTS.md) — file map and verification for coding agents  
-- [docs/simulations/request-flow.md](./docs/simulations/request-flow.md) — shared Request Flow (`flow-*`) convention  
-- [docs/skill-pack/integration.md](./docs/skill-pack/integration.md) — pack assets, build, and viewer
+| Section | What to do |
+| --- | --- |
+| [Roadmap](https://m9nx.me/system-design-resource-kit/#roadmap) | Follow six study phases with lessons, quizzes, and coding exercises. |
+| [Skills](https://m9nx.me/system-design-resource-kit/#skills) and [building blocks](https://m9nx.me/system-design-resource-kit/#blocks) | Browse the curriculum by topic. Fundamentals and Networking include full lessons with worked examples and interactive labs. |
+| [Scalability](https://m9nx.me/system-design-resource-kit/#skills/5) | Trace requests through an architecture and test how changes in capacity affect throughput. |
+| [Case studies](https://m9nx.me/system-design-resource-kit/#cases) | Work through design scenarios and predict how each system handles a failure or trade-off. |
+| [Engineering blogs](https://m9nx.me/system-design-resource-kit/#reading) and [sources](https://m9nx.me/system-design-resource-kit/#sources) | Read architecture notes with diagrams and find the original articles, books, and documentation. |
+
+The skill pack adds diagrams, reference figures, and workbench labs to individual skill pages. The interactive architecture preview and the scalability lesson use the shared Request Flow simulation. [Skill pack integration](./docs/skill-pack/integration.md) · [Request Flow documentation](./docs/simulations/request-flow.md)
+
+## Run locally
+
+```bash
+git clone https://github.com/M9nx/system-design-resource-kit.git
+cd system-design-resource-kit
+python3 -m http.server 8771 --bind 127.0.0.1 --directory site
+```
+
+Once the server starts, [open the local roadmap](http://127.0.0.1:8771/#roadmap).
+
+Run the curriculum and script checks from the repository root before opening a pull request.
+
+```bash
+node scripts/check.mjs
+```
+
+To preview the GitHub Pages build with fingerprinted assets, run the build script.
+
+```bash
+node scripts/build-pages.mjs /tmp/sdrk-build
+```
+
+## Contribute
+
+For a bug or curriculum correction, include the page URL and the skill row when applicable. Use the contribution guide for verification steps and the agent guide for a file map. [GitHub issues](https://github.com/M9nx/system-design-resource-kit/issues) · [Contribution guide](./CONTRIBUTING.md) · [Agent guide](./AGENTS.md)
+
+## License
+
+**Non-commercial use only** — see [LICENSE](./LICENSE). Free for personal study, teaching, and open contributions back to this repo. **Not** for paid courses, commercial products, client work, or any use aimed at making money without **written permission** from the maintainer ([request via issues](https://github.com/M9nx/system-design-resource-kit/issues)).
+
+Third-party images and vendored libraries keep their own terms: [image credits](./site/skill-pack/PUBLIC_IMAGE_CREDITS.md), [GSAP](./site/gsap.min.js), [MotionPathPlugin](./site/MotionPathPlugin.min.js).
