@@ -6,7 +6,7 @@ How the site chooses among visual and numeric teaching layers. **Do not merge te
 
 | Tier | Mechanism | Typical location | Row 5 example rates |
 |------|-----------|------------------|---------------------|
-| **A — Request Flow** | `RequestFlow` SVG + GSAP | `site/simulations/request-flow.js`, lesson connectors | Store launch: 250 / 500 / 650; step-through: 180 / 240 / 140; lab flow cards: user-driven (default 600 / 3×250 / 650) |
+| **A — Request Flow** | `RequestFlow` SVG + GSAP | `site/simulations/request-flow.js`, `home-architecture.js`, `scalability.js` | Store launch: 250 / 500 / 650; step-through: 180 / 240 / 140; lab flow cards: user-driven (default 600 / 3×250 / 650). Shared arrival rules in [request-flow.md](./request-flow.md) (DB `+1 · N waiting` only when DB-limited). |
 | **B — Site numeric labs** | `models.js` + lesson-specific JS | `scalability.js` capacity lab, Fundamentals/Networking `*-labs.js` | `scalingOutcome(600, 3, 650, false)` |
 | **C — Pack workbench** | `SkillStudyPack` walkthrough + optional numeric | `site/skill-pack/simulations/workbench.js` | Text steps from manifest; charts when `showNumeric` |
 | **D — Case studies** | Step narratives + quizzes | `site/cases.js`, case routes | Per-case; adopt Tier A only when a case needs request-path motion |

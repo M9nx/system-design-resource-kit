@@ -15,8 +15,9 @@ Load order in [`site/index.html`](../../site/index.html): GSAP, then `request-fl
 1. **Dots on wires** — small `flow-token` circles travel along `flow-wire` paths (sampled with `getPointAtLength`, not MotionPath pills on the line).
 2. **Arrival only** — `+N` appears in the `bursts` layer when a dot reaches a node; the **entire** node gets a `flow-glow` overlay and brief `flow-node.is-arrive` stroke pulse (not a corner LED).
 3. **Green batches** — first dot of a batch shows `+riders` (e.g. `+3`); siblings show no duplicate count.
-4. **Red drops** — unserved / failure hops use one red dot and `+1`.
-5. **Static / reduced motion** — dots park on wires; bursts still apply when not live. `holdMotion` pauses GSAP when off-screen, tab hidden, or `prefers-reduced-motion: reduce`.
+4. **Shared database** — each API→DB wire still carries one dot (`count: 1`). Use **`dbLimited = aggregate API cap > db cap`** (same choke-point test as the lesson topology, not the excess caption alone). When `dbLimited`, bursts and the database detail show **`+1 · N waiting`** with **`N = min(riders, healthy API paths) − 1`**; the database label also appends **`· N waiting`**. When APIs are the bottleneck (`api ≤ db`), DB arrivals stay **`+1`** only.
+5. **Red drops** — unserved / failure hops use one red dot and `+1`.
+6. **Static / reduced motion** — dots park on wires; bursts still apply when not live. `holdMotion` pauses GSAP when off-screen, tab hidden, or `prefers-reduced-motion: reduce`.
 
 ## SVG layer stack (order in `<svg>`)
 
@@ -60,7 +61,8 @@ Other skills must supply their own `measureScene` if flows use different math; d
 
 | Method | Purpose |
 |--------|---------|
-| `configure({ measureScene })` | Bind capacity helper used by `drawScene` / mounts |
+| `configure({ measureScene })` | Bind capacity helper used by `drawScene` / mounts when callers omit `measureScene` |
+| `dbArrivalWaiting({ riders, healthyPaths, dbLimited })` | DB burst queue depth (`0` unless `dbLimited`) |
 | `drawScene(layer, { clients, balancer, servers, database, scene })` | Rebuild diagram; starts GSAP loops when `layer.live` |
 | `mountFlowPair(host, scenes[])` | Two compact side-by-side boards (lab / teaching compare) |
 | `mountFlowStep(host, scene)` | Single step board + status line |

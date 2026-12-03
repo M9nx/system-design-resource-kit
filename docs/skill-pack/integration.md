@@ -60,7 +60,7 @@ Site-owned labs: keep using existing `site/models.js`, `fundamentals-labs.js`, `
 
 ## Row 5 acceptance
 
-`#skills/5`: teaching example 180 vs 3×80, DB 140, 140 served of 200; capacity lab uses **different** rates (e.g. 600 / 650) with explicit copy; request-flow motion uses dots-on-wire and arrival bursts per [request-flow.md](../simulations/request-flow.md).
+`#skills/5`: teaching example 180 vs 3×80, DB 140, 140 served of 200; capacity lab uses **different** rates (e.g. 600 / 650) with explicit copy; request-flow motion uses dots-on-wire and arrival bursts (`+riders` upstream; DB `+1 · N waiting` when **`measured.api > scene.db`**) per [request-flow.md](../simulations/request-flow.md).
 
 ## Verification
 
