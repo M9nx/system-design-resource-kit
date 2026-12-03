@@ -108,11 +108,7 @@ function roadmap() {
     <div><p class="eyebrow">System Design Resource Kit</p><h1>Study system design</h1>
     <p class="lead">Follow a request, change the traffic, and see what breaks. Work through the roadmap in plain English.</p>
     <div class="hero-actions"><a class="button primary" href="${studyAction[0]}">${studyAction[1]}</a><a class="button" href="#phase-${nextPhase < 0 ? 0 : nextPhase}">${nextPhase <= 0 ? "Open Foundations" : "Continue " + phaseTitles[nextPhase]}</a></div></div>
-    <div class="stack-graphic" aria-label="Example request path"><p>How a book page loads</p>
-      <a href="./request-lab.html"><code>Client</code><span>Open a book page</span></a>
-      <a href="#skills/5"><code>API</code><span>Handle GET /books/7</span></a>
-      <a href="#phase-1"><code>Data</code><span>Read the matching row</span></a>
-    </div>
+    <div class="hero-architecture" data-hero-arch aria-label="Interactive architecture preview"></div>
   </div></section>
   <section class="shell content-section" aria-labelledby="roadmap-title">
     <div class="heading-row"><div><h2 id="roadmap-title">Study roadmap</h2><p>${escapeHtml(progress)}</p></div>${sheetLink("Roadmap")}</div>
@@ -120,6 +116,7 @@ function roadmap() {
     <div class="roadmap-grid">${cards}</div>
     <p class="source-links">${sheetLink("Roadmap", 17)} <span>Phase 6 is listed in the source roadmap.</span></p>
   </section>`;
+  if (typeof connectHomeArchitecture === "function") connectHomeArchitecture(main);
 }
 
 function trace(title, sequence, reference) {
@@ -765,6 +762,7 @@ function render(focus = false) {
   stopSkillPack();
   stopSkillPack = () => {};
   if (typeof haltStoreLaunch === "function") haltStoreLaunch();
+  if (typeof haltHomeArchitecture === "function") haltHomeArchitecture();
   diagramViewer?.close();
   const [page, subpage] = location.hash.slice(1).split("/");
   if (page === "content") return;

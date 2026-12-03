@@ -49,14 +49,14 @@ button:disabled { cursor: default; opacity: .58; }
 .eyebrow { color: var(--ink); font: 700 .88rem/1.5 var(--mono); }
 .lead { max-width: 38rem; font-size: 1.18rem; font-weight: 560; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-top: 1.35rem; }
-.stack-graphic { justify-self: end; max-width: 25rem; width: 100%; display: grid; gap: .58rem; padding: .95rem; border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); background: var(--purple); transform: rotate(1.5deg); }
-.stack-graphic p { font-weight: 760; margin: .05rem .24rem .25rem; }
-.stack-graphic :is(div, a) { display: grid; grid-template-columns: 4rem 1fr; gap: .45rem; align-items: center; padding: .56rem .7rem; border: var(--edge); background: var(--white); font-weight: 650; color: inherit; text-decoration: none; }
-.stack-graphic a:hover { background: var(--yellow); }
-.stack-graphic :is(div, a):nth-of-type(2) { margin-inline-start: .55rem; background: var(--mint); }
-.stack-graphic :is(div, a):nth-of-type(3) { margin-inline-start: 1.1rem; background: var(--blue); }
-.stack-graphic a:nth-of-type(2):hover, .stack-graphic a:nth-of-type(3):hover { background: var(--yellow); }
-.stack-graphic code { font: 740 .91rem/1.4 var(--mono); }
+.hero-architecture { justify-self: end; max-width: min(100%, 26rem); width: 100%; display: grid; gap: .55rem; padding: .9rem; border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); background: var(--purple); transform: rotate(1.2deg); }
+.hero-architecture .hero-arch-label { font-weight: 780; margin: 0 .1rem .15rem; }
+.hero-arch-scenes { display: flex; flex-wrap: wrap; gap: .4rem; }
+.hero-arch-scenes .button { padding: .35rem .55rem; font-size: .86rem; background: var(--white); }
+.hero-arch-scenes .button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.hero-flow-board { padding: .45rem; border: var(--edge); background: var(--paper); }
+.hero-arch-status { margin: 0; padding: .5rem .55rem; border: var(--edge); background: var(--white); font-weight: 650; font-size: .92rem; line-height: 1.35; }
+.hero-arch-links { margin: 0; }
 .content-section { padding-block: 1.8rem 3rem; }
 .heading-row { display: flex; align-items: center; justify-content: space-between; gap: .45rem 1rem; flex-wrap: wrap; margin-bottom: .9rem; }
 .heading-row p, .muted, .meta { color: var(--muted); }
@@ -346,7 +346,7 @@ figcaption { font-size: .94rem; font-weight: 740; }
   .mast-inner { padding-block: .62rem; }
   .mast nav { width: 100%; }
   .hero-grid { grid-template-columns: 1fr; }
-  .stack-graphic { justify-self: stretch; max-width: 33rem; transform: none; }
+  .hero-architecture { justify-self: stretch; max-width: 33rem; transform: none; }
   .roadmap-grid, .skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .phase-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .phase-grid { grid-template-columns: 1fr; }

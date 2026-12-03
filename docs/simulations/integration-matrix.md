@@ -39,6 +39,14 @@ How the site chooses among visual and numeric teaching layers. **Do not merge te
 3. **Add Tier B** when the skill needs a site-native lab already patterned in Fundamentals/Networking.
 4. One connector file per skill max; shared logic stays in `request-flow.js`.
 
+## Home roadmap hero
+
+| Section | Rates (illustrative) |
+|---------|----------------------|
+| Roadmap hero tabs | 120 / 220 / 280 demand; API 140–250; DB 180–500 |
+
+Copy links to `#skills/5` and `request-lab.html`. Uses `site/simulations/home-architecture.js`.
+
 ## Teaching-number isolation (row 5)
 
 | Section | Rates (illustrative) |
