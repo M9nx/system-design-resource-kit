@@ -193,6 +193,14 @@ input[type=checkbox], input[type=radio] { accent-color: var(--ink); width: 1.12r
 .trace-buttons { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: .55rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: .55rem; padding: .75rem; background: #f3edff; border: var(--edge); font: .9rem/1.55 var(--mono); }
 .code-practice { margin-bottom: 1rem; min-width: 0; }
+.code-hint { margin-block: .7rem; padding: .6rem .8rem; border: var(--edge); background: var(--mint); color: #145a40; }
+.code-hint summary { font-weight: 760; }
+.code-hint p { margin-top: .35rem; }
+.code-solution { counter-reset: solution-line; contain: inline-size; overflow-x: auto; white-space: pre; overflow-wrap: normal; padding-inline-start: 0; }
+.code-solution code > span::before { counter-increment: solution-line; content: counter(solution-line); display: inline-block; width: 3ch; margin-inline-end: .7rem; color: var(--muted); text-align: end; user-select: none; }
+.code-walkthrough { margin: .45rem 0 .75rem; padding-inline-start: 2rem; }
+.code-walkthrough li + li { margin-top: .35rem; }
+.code-walkthrough li::marker { color: var(--muted); font: 700 .9rem var(--mono); }
 .code-editor { border: var(--edge); background: var(--ink); color: var(--white); box-shadow: 4px 4px 0 var(--purple); }
 .code-editor-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .45rem .75rem; padding: .45rem .65rem; background: var(--purple); color: var(--ink); }
 .code-editor-toolbar label { font-weight: 760; }
