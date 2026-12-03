@@ -18,9 +18,12 @@ function writeAsset(name, contents) {
   writeFileSync(join(output, fingerprinted), contents);
 }
 
-for (const name of files.filter(file => !/\.(css|html)$/.test(file))) {
+for (const name of files.filter(file => file !== "CNAME" && !/\.(css|html)$/.test(file))) {
   writeAsset(name, readFileSync(new URL(name, site)));
 }
+
+const cname = files.includes("CNAME") ? readFileSync(new URL("CNAME", site), "utf8").trim() : "";
+if (cname) writeFileSync(join(output, "CNAME"), `${cname}\n`);
 
 for (const name of files.filter(file => extname(file) === ".css")) {
   const source = readFileSync(new URL(name, site), "utf8");
