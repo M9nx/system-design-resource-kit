@@ -17,7 +17,7 @@
         <button type="button" data-diagram-fit>Fit</button>
         <button type="button" data-diagram-in>+ <span>Zoom in</span></button>
         <output role="status" aria-live="polite">Fit</output>
-        <a data-diagram-file target="_blank" rel="noopener">Open image file</a>
+        <a href="#" data-diagram-file target="_blank" rel="noopener noreferrer">Open image file</a>
       </div>
       <div class="diagram-viewer-frame" tabindex="0" role="region" aria-label="Scrollable diagram">
         <img alt="">
@@ -114,6 +114,7 @@
     });
     close.addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
+      file.href = "#";
       if (opener?.isConnected) opener.focus({ preventScroll: true });
       opener = undefined;
     });
