@@ -1,0 +1,33 @@
+name: Idea or enhancement
+description: Suggest a lesson, simulation, or UX improvement
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve for learners?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Simulation tier (if relevant)
+      options:
+        - Not simulation-related
+        - Request Flow (flow-*)
+        - Site numeric lab
+        - Skill pack / workbench
+        - Unsure
+  - type: checkboxes
+    id: willing
+    attributes:
+      label: Contribution
+      options:
+        - label: I am willing to open a PR for this after discussion

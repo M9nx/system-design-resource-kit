@@ -1,0 +1,67 @@
+name: Bug report
+description: UI, simulation, or script behavior that does not match expectations
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    value: |
+      Include the **page hash** (e.g. `#skills/5`) and what you expected. Run `node scripts/check.mjs` if you changed code.
+  - type: input
+    id: page
+    attributes:
+      label: Page URL or hash
+      placeholder: "https://m9nx.me/system-design-resource-kit/#skills/5"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Roadmap / home
+        - Request Flow / scalability
+        - Skill pack / diagrams
+        - Lesson / quiz / lab
+        - Curriculum data (catalog, references)
+        - Build / CI / scripts
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser (optional)
+      options:
+        - Chrome / Chromium
+        - Firefox
+        - Safari
+        - Other / not sure
+  - type: checkboxes
+    id: motion
+    attributes:
+      label: Environment
+      options:
+        - label: I tested with prefers-reduced-motion enabled
+        - label: I hard-refreshed after pulling latest main

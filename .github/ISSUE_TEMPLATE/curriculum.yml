@@ -1,0 +1,37 @@
+name: Curriculum correction
+description: Wrong skill row, phase label, rate, or spreadsheet mismatch
+title: "[Curriculum]: "
+labels: ["documentation"]
+body:
+  - type: markdown
+    value: |
+      Tie reports to the [curriculum spreadsheet](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit) row when you can.
+  - type: input
+    id: row
+    attributes:
+      label: Skill or block row ID
+      placeholder: e.g. row 17, skill 5, block 12
+    validations:
+      required: true
+  - type: input
+    id: phase
+    attributes:
+      label: Phase (if applicable)
+      placeholder: "Phase 2"
+  - type: textarea
+    id: current
+    attributes:
+      label: What the site shows today
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: What it should say (or spreadsheet cell reference)
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source or reference (optional)
+      placeholder: Book, doc URL, or spreadsheet tab

@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security policy
+    url: https://github.com/M9nx/system-design-resource-kit/security/policy
+    about: Find out how to share vulnerability details privately.
+  - name: Contribution guide
+    url: https://github.com/M9nx/system-design-resource-kit/blob/main/CONTRIBUTING.md
+    about: Verification steps, Request Flow rules, and PR checklist
+  - name: Live study kit
+    url: https://m9nx.me/system-design-resource-kit/
+    about: Open the hosted site and note the URL hash in your report
