@@ -120,6 +120,20 @@ runInContext(String.raw`
   });
   expect(threeServers.api > 650 && dbWait({ riders: 3, healthyPaths: 3, dbLimited: threeServers.api > 650 }) === 2,
     "Three-server headroom scene must still queue at the DB");
+  function checkSolutionExplanation(solution, explanation, label) {
+    const lines = solution.split("\n");
+    expect(
+      explanation?.length === lines.length &&
+        lines.every((line, index) => Boolean(line.trim()) === Boolean(explanation[index])),
+      "Solution explanations do not match source lines for " + label
+    );
+  }
+  workshops.forEach(({ code }, phase) => {
+    checkSolutionExplanation(code[4], phaseCodingExplanations[phase], "phase " + phase);
+  });
+  for (const [row, { lesson }] of skillLessons) {
+    checkSolutionExplanation(lesson.code[4], skillCodingExplanations[row], "skill " + row);
+  }
   for (const { code } of workshops.filter(workshop => workshop.code[0] === "JavaScript")) {
     const check = value => expect(value, "JavaScript solution assertion failed");
     new Function("console", code[4])({ assert: check });
