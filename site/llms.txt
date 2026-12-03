@@ -1,0 +1,26 @@
+# System Design Resource Kit
+
+> An English-language study kit with a six-phase system design roadmap, browser-based simulations, coding exercises, and design case studies.
+
+The roadmap covers foundations, building blocks and databases, distributed systems, design case studies, reliability and operations, and low-level design. Lessons use illustrative workloads unless they cite published measurements. Roadmap and skill progress are stored in the learner's browser.
+
+The interactive lesson links use hash routes and need JavaScript. The browser request lab has a standalone HTML walkthrough and runs its simulation in the browser.
+
+## Start studying
+
+- [Study kit homepage](https://system-design.site/)
+- [Six-phase roadmap](https://system-design.site/#roadmap)
+- [Browser request lab](https://system-design.site/request-lab.html)
+- [Skills catalog](https://system-design.site/#skills)
+- [Scalability lesson and capacity lab](https://system-design.site/#skills/5)
+- [System design case studies](https://system-design.site/#cases)
+- [Engineering blog notes](https://system-design.site/#reading)
+- [Source library](https://system-design.site/#sources)
+
+## Project sources
+
+- [Curriculum spreadsheet](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit)
+- [Source repository](https://github.com/M9nx/system-design-resource-kit)
+- [Contribution guide](https://github.com/M9nx/system-design-resource-kit/blob/main/CONTRIBUTING.md)
+- [Repository agent guide](https://github.com/M9nx/system-design-resource-kit/blob/main/AGENTS.md)
+- [Project license](https://github.com/M9nx/system-design-resource-kit/blob/main/LICENSE)
