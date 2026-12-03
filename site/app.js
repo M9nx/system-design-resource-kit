@@ -108,16 +108,15 @@ function roadmap() {
   }).join("");
   main.innerHTML = `<section class="hero hero-main" aria-labelledby="hero-title">
     <div class="shell hero-main-grid">
-      <div class="hero-architecture hero-architecture--main" data-hero-arch aria-label="Interactive architecture preview"></div>
       <div class="hero-copy">
-        <p class="eyebrow">System Design Resource Kit</p>
-        <h1 id="hero-title">Find the bottleneck before traffic does</h1>
-        <p class="lead">Watch requests cross clients, APIs, and the database. Switch scenarios, then scroll the ongoing roadmap through all six phases.</p>
+        <h1 id="hero-title">Traffic spikes.<br>What breaks first?</h1>
+        <p class="lead">Switch scenarios to see where requests stall. Then build your skills through six phases of lessons and labs.</p>
         <div class="hero-actions">
           <a class="button primary" href="${studyAction[0]}">${studyAction[1]}</a>
-          <a class="button" href="#journey-start">Scroll the roadmap</a>
+          <a class="button" href="#journey-start">View roadmap</a>
         </div>
       </div>
+      <section class="hero-architecture" data-flow-hero aria-labelledby="hero-arch-title"></section>
     </div>
   </section>
   <section class="roadmap-journey" id="journey-start" aria-labelledby="journey-title">
