@@ -6,6 +6,7 @@
   <title>From URL to page | System Design Resource Kit</title>
   <link rel="stylesheet" href="./style.css">
   <script defer src="./coding-checks.js"></script>
+  <script defer src="./coding-explanations.js"></script>
   <script defer src="./coding-practice.js"></script>
   <style>
     .lab-page .lab-intro { max-width: 43rem; }
@@ -37,7 +38,7 @@
     .lab-page dd { margin: .16rem 0 0; color: var(--muted); }
     .lab-page .questions { margin-top: .85rem; display: grid; gap: .9rem; }
     .lab-page .feedback[data-result="try"] { color: #8d2527; }
-    .lab-page details { border: var(--edge); padding: .65rem; margin-top: .65rem; background: var(--purple); }
+    .lab-page details:not(.code-hint) { border: var(--edge); padding: .65rem; margin-top: .65rem; background: var(--purple); }
     .lab-page details > summary { font-weight: 740; }
     .lab-page details > p { margin-top: .5rem; }
     .lab-page .reading-tag { font-weight: 760; margin-bottom: .44rem; }
@@ -172,6 +173,10 @@
       <section class="panel" id="coding" aria-labelledby="coding-title">
         <h2 id="coding-title">Hand coding · Find the page</h2>
         <p>Write a Python function called <code>get_status(path, pages)</code>. The <code>pages</code> set contains the exact paths the server has. Return <code>200</code> for a path in the set. Return <code>404</code> for every other path.</p>
+        <details class="details code-hint">
+          <summary>Show a hint</summary>
+          <p>Use <code>in</code> to check whether the exact path is in the set.</p>
+        </details>
         <div data-request-coding></div>
         <p>Trace your answer with these inputs.</p>
         <ul class="test-list">
@@ -179,10 +184,6 @@
           <li>A path for a missing page <code>"/books/9"</code></li>
           <li>A path with an extra slash <code>"/books/7/"</code></li>
         </ul>
-        <details>
-          <summary>Show a hint</summary>
-          <p>Use <code>in</code> to check whether the exact path is in the set.</p>
-        </details>
         <details>
           <summary>Check the outputs and solution</summary>
           <div data-request-solution-tools></div>
@@ -245,7 +246,7 @@ assert get_status("/books/7/", pages) == 404</code></pre>
   </div>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-      document.querySelector("[data-request-coding]").innerHTML = codingEditor("Python", requestLabCodingCheck);
+      document.querySelector("[data-request-coding]").innerHTML = codingEditor("Python", requestLabCodingCheck, requestLabCodingExplanations);
       document.querySelector("[data-request-solution-tools]").innerHTML = codingSolutionTools();
       connectCodingPractice(document.getElementById("coding"));
     });
