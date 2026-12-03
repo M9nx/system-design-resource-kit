@@ -7,5 +7,5 @@ contact_links:
     url: https://github.com/M9nx/system-design-resource-kit/blob/main/CONTRIBUTING.md
     about: Verification steps, Request Flow rules, and PR checklist
   - name: Live study kit
-    url: https://m9nx.me/system-design-resource-kit/
+    url: https://system-design.site/
     about: Open the hosted site and note the URL hash in your report

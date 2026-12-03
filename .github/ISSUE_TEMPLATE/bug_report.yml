@@ -11,7 +11,7 @@ body:
     id: page
     attributes:
       label: Page URL or hash
-      placeholder: "https://m9nx.me/system-design-resource-kit/#skills/5"
+      placeholder: "https://system-design.site/#skills/5"
     validations:
       required: true
   - type: dropdown

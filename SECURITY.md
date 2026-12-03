@@ -4,7 +4,7 @@ The System Design Resource Kit is a **static study site** (HTML, CSS, and client
 
 ## Supported versions
 
-Security fixes apply to the **`main` branch** and the current deployment at [m9nx.me/system-design-resource-kit](https://m9nx.me/system-design-resource-kit/).
+Security fixes apply to the **`main` branch** and the current deployment at [system-design.site](https://system-design.site/).
 
 ## Reporting a vulnerability
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://m9nx.me/system-design-resource-kit/">
+  <a href="https://system-design.site/">
     <img src="docs/assets/logo.svg" width="96" height="96" alt="System Design Resource Kit">
   </a>
 </p>
@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="https://m9nx.me/system-design-resource-kit/#roadmap"><strong>Start the roadmap</strong></a>
-  · <a href="https://m9nx.me/system-design-resource-kit/#skills/5">Try the scalability lab</a>
+  <a href="https://system-design.site/#roadmap"><strong>Start the roadmap</strong></a>
+  · <a href="https://system-design.site/#skills/5">Try the scalability lab</a>
   · <a href="https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit">Curriculum spreadsheet</a>
 </p>
 
@@ -28,11 +28,11 @@ The site covers phases **0–5** of the curriculum and saves your roadmap and sk
 
 | Section | What to do |
 | --- | --- |
-| [Roadmap](https://m9nx.me/system-design-resource-kit/#roadmap) | Follow six study phases with lessons, quizzes, and coding exercises. |
-| [Skills](https://m9nx.me/system-design-resource-kit/#skills) and [building blocks](https://m9nx.me/system-design-resource-kit/#blocks) | Browse the curriculum by topic. Fundamentals and Networking include full lessons with worked examples and interactive labs. |
-| [Scalability](https://m9nx.me/system-design-resource-kit/#skills/5) | Trace requests through an architecture and test how changes in capacity affect throughput. |
-| [Case studies](https://m9nx.me/system-design-resource-kit/#cases) | Work through design scenarios and predict how each system handles a failure or trade-off. |
-| [Engineering blogs](https://m9nx.me/system-design-resource-kit/#reading) and [sources](https://m9nx.me/system-design-resource-kit/#sources) | Read architecture notes with diagrams and find the original articles, books, and documentation. |
+| [Roadmap](https://system-design.site/#roadmap) | Follow six study phases with lessons, quizzes, and coding exercises. |
+| [Skills](https://system-design.site/#skills) and [building blocks](https://system-design.site/#blocks) | Browse the curriculum by topic. Fundamentals and Networking include full lessons with worked examples and interactive labs. |
+| [Scalability](https://system-design.site/#skills/5) | Trace requests through an architecture and test how changes in capacity affect throughput. |
+| [Case studies](https://system-design.site/#cases) | Work through design scenarios and predict how each system handles a failure or trade-off. |
+| [Engineering blogs](https://system-design.site/#reading) and [sources](https://system-design.site/#sources) | Read architecture notes with diagrams and find the original articles, books, and documentation. |
 
 The skill pack adds diagrams, reference figures, and workbench labs to individual skill pages. The interactive architecture preview and the scalability lesson use the shared Request Flow simulation. [Skill pack integration](./docs/skill-pack/integration.md) · [Request Flow documentation](./docs/simulations/request-flow.md)
 
