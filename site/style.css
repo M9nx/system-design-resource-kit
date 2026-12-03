@@ -171,6 +171,72 @@ fieldset input { flex: 0 0 auto; }
 .topology > span:not(.topology-connector), .topology-set span { padding: .32rem .44rem; border: var(--edge); background: var(--white); font-size: .88rem; font-weight: 730; }
 .topology-set { display: flex; flex-wrap: wrap; gap: .22rem; justify-content: center; }
 .topology-connector { height: .65rem; border-inline-start: var(--edge); }
+.flow-sim { display: grid; gap: .85rem; }
+.flow-scenes, .flow-transport { display: flex; flex-wrap: wrap; gap: .55rem; }
+.flow-scenes .button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.flow-board { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1rem; align-items: center; padding: .85rem; border: var(--edge); background: var(--paper); }
+.flow-stat { border: var(--edge); background: var(--mint); box-shadow: 3px 3px 0 var(--ink); padding: .8rem; }
+.flow-stat p { margin: .2rem 0 0; font-weight: 680; }
+.flow-stat strong { display: block; font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: -.05em; line-height: 1; }
+.flow-svg { width: 100%; height: auto; overflow: hidden; display: block; }
+.flow-wire { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-width: 3; }
+.flow-wire.is-down { stroke: #8d2527; stroke-dasharray: 7 6; }
+.flow-wire.is-quiet { opacity: .28; }
+.flow-shadow { fill: var(--ink); }
+.flow-shadow.is-quiet { opacity: .35; }
+.flow-node { stroke: var(--ink); stroke-width: 2; }
+.pack-step-title, .step-flow { grid-column: 1 / -1; }
+.pack-step-title { margin: .2rem 0 0; }
+.step-flow {
+  display: grid;
+  gap: .45rem;
+  padding: .7rem .75rem .6rem;
+  border: var(--edge);
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.step-flow p { margin: 0; font-weight: 680; }
+.flow-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: .2rem; }
+.flow-card { border: var(--edge); background: var(--white); box-shadow: 4px 4px 0 var(--ink); padding: .75rem; min-width: 0; }
+.flow-card h3 { font-size: 1.05rem; }
+.flow-card p { margin-top: .25rem; }
+.flow-card strong { font-size: 1.45rem; letter-spacing: -.04em; }
+.flow-node.is-client { fill: var(--yellow); }
+.flow-node.is-balancer { fill: var(--purple); }
+.flow-node.is-api, .flow-node.is-db { fill: var(--white); }
+.flow-node.is-full, .flow-node.is-focus { fill: var(--yellow); }
+.flow-node.is-down { fill: var(--coral); }
+.flow-node.is-wait { fill: var(--paper); }
+.flow-label.is-quiet, .flow-detail.is-quiet { opacity: .55; }
+.flow-svg.is-compact .flow-label, .flow-svg.is-tight .flow-label { font-size: 13px; }
+.flow-svg.is-compact .flow-detail, .flow-svg.is-tight .flow-detail { font-size: 11px; }
+.flow-label, .flow-detail { fill: var(--ink); font-family: system-ui, sans-serif; }
+.flow-label { font-size: 15px; font-weight: 780; }
+.flow-detail { font-size: 12px; font-weight: 650; }
+.flow-token { fill: #16775a; stroke: var(--ink); stroke-width: 1.5; }
+.flow-token.is-drop { fill: #c2452d; }
+.flow-glow { pointer-events: none; stroke: var(--ink); stroke-width: 2; opacity: .72; }
+.flow-glow.is-green { fill: #16775a; }
+.flow-glow.is-red { fill: #c2452d; }
+.flow-burst {
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 820;
+  fill: #16775a;
+  paint-order: stroke;
+  stroke: #fffefb;
+  stroke-width: 3px;
+}
+.flow-burst.is-drop { fill: #c2452d; }
+.flow-node.is-arrive { animation: flow-arrive 0.5s ease; }
+@keyframes flow-arrive {
+  0%, 100% { stroke-width: 2; }
+  45% { stroke-width: 5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-node.is-arrive { animation: none; }
+}
+.flow-note { padding: .7rem; border: var(--edge); background: var(--white); }
 .walkthrough-list { padding-inline-start: 1.5rem; margin-block: .62rem; }
 .walkthrough-list li { padding-inline-start: .23rem; margin-bottom: .6rem; }
 .lesson-callout { padding: .75rem; border: var(--edge); background: var(--blue); }
@@ -290,7 +356,7 @@ figcaption { font-size: .94rem; font-weight: 740; }
   .reader-nav .complete { width: auto; }
   .pack-concept-layout, .pack-example-layout { grid-template-columns: 1fr; }
   .pack-example-layout { gap: .85rem; }
-  .pack-example-art { order: -1; }
+  .pack-example-layout:not(:has(.step-flow)) .pack-example-art { order: -1; }
   .pack-timeline { grid-template-columns: 1fr; }
 }
 @media (max-width: 37rem) {
@@ -304,7 +370,7 @@ figcaption { font-size: .94rem; font-weight: 740; }
   .comparison th, .comparison td { padding: .32rem; overflow-wrap: anywhere; }
   .comparison { font-size: .88rem; }
   .chart-row { grid-template-columns: minmax(6rem, 1fr) 1.4fr; }
-  .lesson-intro, .lesson-terms { grid-template-columns: 1fr; }
+  .lesson-intro, .lesson-terms, .flow-board, .flow-pair { grid-template-columns: 1fr; }
   .lesson-illustration { display: grid; grid-template-columns: minmax(0, 6rem) minmax(0, 1fr); align-items: center; }
   .lesson-illustration figcaption { border: 0; padding: .5rem .65rem; }
   .pack-reference-grid { grid-template-columns: 1fr; }

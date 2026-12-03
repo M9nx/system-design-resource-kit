@@ -34,12 +34,32 @@ function scalabilityContent() {
   <section class="panel lesson-section" id="walkthrough" tabindex="-1">
     <h2>Work through a store launch</h2>
     <p>A load test shows that one small API server can handle <strong>250 RPS</strong> at our latency target. A larger server reaches <strong>500 RPS</strong>. The database can handle <strong>650 requests per second</strong> for this mix. In this example each web request makes one database call, and the load balancer has room for the full load.</p>
-    <ol class="walkthrough-list">
-      <li><strong>At 200 RPS.</strong> One small server has enough capacity. Record latency, errors, and resource use so you have a baseline.</li>
-      <li><strong>At 600 RPS with a larger server.</strong> The API can handle around 500 RPS. The other 100 RPS exceed the target capacity, even though the database has space.</li>
-      <li><strong>At 600 RPS with three small servers.</strong> Their API capacity adds up to 750 RPS. The database caps the whole path at 650 RPS. The design can handle 600 RPS in this model.</li>
-      <li><strong>If one of those three copies fails.</strong> The two remaining copies can do 500 RPS. To still serve 600 RPS after one API failure, start with four small copies or raise the benchmarked capacity per copy.</li>
-    </ol>
+    <div class="flow-sim" data-flow-sim>
+      <div class="flow-scenes" role="group" aria-label="Store launch situations"></div>
+      <div class="flow-board">
+        <aside class="flow-stat">
+          <p>Served</p>
+          <strong data-flow-served>0</strong>
+          <p data-flow-excess></p>
+          <p data-flow-limit></p>
+        </aside>
+        <svg class="flow-svg" viewBox="0 0 760 340" role="img">
+          <title>Requests moving from clients through the API into the database</title>
+          <g data-flow-wires></g>
+          <g data-flow-nodes></g>
+          <g data-flow-tokens></g>
+          <g data-flow-bursts></g>
+        </svg>
+      </div>
+      <p class="flow-note" role="status" data-flow-note></p>
+      <div class="flow-transport">
+        <button type="button" class="button" data-flow-prev>Previous</button>
+        <button type="button" class="button" data-flow-next>Next</button>
+        <button type="button" class="button primary" data-flow-play>Play</button>
+        <button type="button" class="button" data-flow-motion aria-pressed="false">Static</button>
+        <button type="button" class="button" data-flow-reset>Reset</button>
+      </div>
+    </div>
     <p class="lesson-callout"><strong>Capacity follows the bottleneck.</strong> Take the smaller of total available API capacity and database capacity in this model. Adding a fifth API server cannot move a 650 RPS database limit. If one request reads the database twice, convert database operations per second to supported web requests per second before you compare.</p>
   </section>
   <section class="panel lesson-section" id="simulator" tabindex="-1">
@@ -57,6 +77,7 @@ function scalabilityContent() {
       <label>Database capacity (requests/s) <input type="number" name="database" min="0" max="5000" value="650" required></label>
       <label class="check-field"><input type="checkbox" name="failure"> Simulate one API server down</label>
     </form>
+    <div id="scaling-flows"></div>
     <div class="scaling-results" id="scaling-results"></div>
     <p id="scaling-status" class="meta" role="status" aria-live="polite"></p>
     <p class="meta">The bars show which part of the incoming traffic fits within each capacity limit. Excess traffic may queue, time out, or be rejected in a real design.</p>
@@ -91,7 +112,267 @@ function scalabilityContent() {
   </section>`;
 }
 
+const launchScenes = [
+  {
+    label: "200 RPS",
+    demand: 200,
+    db: 650,
+    balancer: false,
+    servers: [{ name: "Small API", cap: 250 }],
+    note: "One small server has enough capacity. Record latency, errors, and resource use so you have a baseline."
+  },
+  {
+    label: "Larger server",
+    demand: 600,
+    db: 650,
+    balancer: false,
+    servers: [{ name: "Larger API", cap: 500 }],
+    note: "The API can handle around 500 RPS. The other 100 RPS exceed the target capacity, even though the database has space."
+  },
+  {
+    label: "Three servers",
+    demand: 600,
+    db: 650,
+    balancer: true,
+    servers: [{ name: "API A", cap: 250 }, { name: "API B", cap: 250 }, { name: "API C", cap: 250 }],
+    note: "Their API capacity adds up to 750 RPS. The database caps the whole path at 650 RPS. The design can handle 600 RPS in this model."
+  },
+  {
+    label: "One copy fails",
+    demand: 600,
+    db: 650,
+    balancer: true,
+    servers: [{ name: "API A", cap: 250, down: true }, { name: "API B", cap: 250 }, { name: "API C", cap: 250 }],
+    note: "The two remaining copies can do 500 RPS. To still serve 600 RPS after one API failure, start with four small copies or raise the benchmarked capacity per copy."
+  }
+];
+
+let storeLaunchTimer;
+let launchFlow;
+
+function haltStoreLaunch() {
+  clearInterval(storeLaunchTimer);
+  storeLaunchTimer = undefined;
+  launchFlow?.kill();
+  launchFlow = null;
+  RequestFlow.haltAll();
+}
+
+const scaleStepScenes = [
+  [
+    {
+      demand: 200, db: 140, balancer: false, reveal: "clients",
+      servers: [{ name: "Large API", cap: 180 }],
+      status: "200 requests leave the clients. The API and database are not measured yet."
+    },
+    {
+      demand: 200, db: 140, balancer: false, reveal: "api",
+      servers: [{ name: "Large API", cap: 180 }],
+      status: "This API can take 180 of the 200. The other 20 do not fit."
+    },
+    {
+      demand: 200, db: 140, balancer: false, reveal: "path",
+      servers: [{ name: "Large API", cap: 180 }],
+      status: "The database allows 140, so 60 of the 200 stay unserved."
+    }
+  ],
+  [
+    {
+      demand: 200, db: 140, balancer: true, reveal: "clients",
+      servers: [{ name: "API A", cap: 80 }, { name: "API B", cap: 80 }, { name: "API C", cap: 80 }],
+      status: "The same 200 requests reach the balancer."
+    },
+    {
+      demand: 200, db: 140, balancer: true, reveal: "api",
+      servers: [{ name: "API A", cap: 80 }, { name: "API B", cap: 80 }, { name: "API C", cap: 80 }],
+      status: "Three APIs can take 80 each, 240 in total, so all 200 fit."
+    },
+    {
+      demand: 200, db: 140, balancer: true, reveal: "path",
+      servers: [{ name: "API A", cap: 80 }, { name: "API B", cap: 80 }, { name: "API C", cap: 80 }],
+      status: "The shared database still allows 140, so 60 stay unserved."
+    }
+  ]
+];
+
+
+function launchState(scene) {
+  const healthy = scene.servers.filter(server => !server.down);
+  const api = healthy.reduce((sum, server) => sum + server.cap, 0);
+  const path = Math.min(api, scene.db);
+  const served = Math.min(scene.demand, path);
+  const accepted = Math.min(scene.demand, api);
+  const loads = new Map(scene.servers.map(server => [server, 0]));
+  let remaining = accepted;
+  const base = healthy.length ? Math.floor(remaining / healthy.length) : 0;
+  let spare = healthy.length ? remaining % healthy.length : 0;
+  healthy.forEach(server => {
+    const ask = base + (spare > 0 ? 1 : 0);
+    if (spare > 0) spare -= 1;
+    const take = Math.min(server.cap, ask);
+    loads.set(server, take);
+    remaining -= take;
+  });
+  healthy.forEach(server => {
+    const extra = Math.min(server.cap - loads.get(server), remaining);
+    loads.set(server, loads.get(server) + extra);
+    remaining -= extra;
+  });
+  const limit = scene.demand <= path ? "Headroom remains" : api <= scene.db ? "API sets the limit" : "Database sets the limit";
+  return { api, path, served, excess: scene.demand - served, loads, limit, dbUsed: served };
+}
+
+function connectStoreLaunch(root) {
+  const sim = root.querySelector("[data-flow-sim]");
+  if (!sim) return;
+  haltStoreLaunch();
+  const scenes = sim.querySelector(".flow-scenes");
+  const wires = sim.querySelector("[data-flow-wires]");
+  const nodes = sim.querySelector("[data-flow-nodes]");
+  const tokens = sim.querySelector("[data-flow-tokens]");
+  const bursts = sim.querySelector("[data-flow-bursts]");
+  const note = sim.querySelector("[data-flow-note]");
+  const servedText = sim.querySelector("[data-flow-served]");
+  const play = sim.querySelector("[data-flow-play]");
+  const motion = sim.querySelector("[data-flow-motion]");
+  const previous = sim.querySelector("[data-flow-prev]");
+  const next = sim.querySelector("[data-flow-next]");
+  let index = 0;
+  let shownServed = 0;
+  let boardMotion = null;
+  const reduced = () => RequestFlow.prefersReducedMotion();
+  launchScenes.forEach((scene, sceneIndex) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button";
+    button.textContent = `${sceneIndex + 1}. ${scene.label}`;
+    button.addEventListener("click", () => {
+      pause();
+      index = sceneIndex;
+      draw();
+    });
+    scenes.append(button);
+  });
+
+  function pause() {
+    clearInterval(storeLaunchTimer);
+    storeLaunchTimer = undefined;
+    launchFlow?.pause();
+    play.textContent = "Play";
+  }
+
+  function draw() {
+    const scene = launchScenes[index];
+    const state = launchState(scene);
+    const live = motion.getAttribute("aria-pressed") === "true" && !reduced() && globalThis.gsap;
+    launchFlow?.kill();
+    launchFlow = null;
+    boardMotion?.();
+    boardMotion = null;
+    scenes.querySelectorAll("button").forEach((button, buttonIndex) => {
+      button.setAttribute("aria-pressed", String(buttonIndex === index));
+    });
+    const timelines = [];
+    const box = RequestFlow.sceneBox(scene, false);
+    const board = sim.querySelector(".flow-svg");
+    board.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+    board.classList.toggle("is-tight", Boolean(scene.balancer));
+    const placed = RequestFlow.placeScene(scene, box);
+    RequestFlow.drawScene({
+      wires, nodes, tokens, bursts, timelines, live, half: box.half, inset: box.inset, riders: box.riders,
+      measureScene: launchState
+    }, { ...placed, scene });
+    if (live && globalThis.gsap) {
+      const proxy = { value: shownServed };
+      launchFlow = gsap.to(proxy, {
+        value: state.served,
+        duration: 0.8,
+        ease: "power2.out",
+        onUpdate: () => { servedText.textContent = number.format(Math.round(proxy.value)); }
+      });
+    } else servedText.textContent = number.format(state.served);
+    boardMotion = RequestFlow.holdMotion(sim.querySelector(".flow-board"), timelines);
+    shownServed = state.served;
+    if (!globalThis.gsap) servedText.textContent = number.format(state.served);
+    sim.querySelector("[data-flow-excess]").textContent = state.excess ? `${number.format(state.excess)} unserved` : "None waiting";
+    sim.querySelector("[data-flow-limit]").textContent = state.limit;
+    note.textContent = scene.note;
+    previous.disabled = index === 0;
+    next.disabled = index === launchScenes.length - 1;
+  }
+
+  function show(nextIndex) {
+    index = Math.max(0, Math.min(launchScenes.length - 1, nextIndex));
+    draw();
+  }
+
+  motion.addEventListener("click", () => {
+    const pressed = motion.getAttribute("aria-pressed") === "true";
+    motion.setAttribute("aria-pressed", String(!pressed));
+    motion.textContent = pressed ? "Static" : "Dynamic";
+    draw();
+  });
+  previous.addEventListener("click", () => { pause(); show(index - 1); });
+  next.addEventListener("click", () => { pause(); show(index + 1); });
+  play.addEventListener("click", () => {
+    if (storeLaunchTimer) {
+      pause();
+      return;
+    }
+    if (reduced()) {
+      show(index === launchScenes.length - 1 ? 0 : index + 1);
+      return;
+    }
+    if (motion.getAttribute("aria-pressed") !== "true") {
+      motion.setAttribute("aria-pressed", "true");
+      motion.textContent = "Dynamic";
+    }
+    if (index === launchScenes.length - 1) index = 0;
+    play.textContent = "Pause";
+    draw();
+    storeLaunchTimer = setInterval(() => {
+      index += 1;
+      if (index === launchScenes.length) {
+        pause();
+        index = launchScenes.length - 1;
+      }
+      draw();
+    }, 2600);
+  });
+  sim.querySelector("[data-flow-reset]").addEventListener("click", () => {
+    pause();
+    motion.setAttribute("aria-pressed", "false");
+    motion.textContent = "Static";
+    show(0);
+  });
+  draw();
+}
+
+function mountScaleStep(host, scenarioIndex, stepIndex) {
+  RequestFlow.mountFlowStep(host, scaleStepScenes[scenarioIndex]?.[stepIndex]);
+}
+
+function mountScaleExample(slot) {
+  RequestFlow.mountFlowPair(slot, [
+    {
+      title: "Scale up",
+      demand: 200,
+      db: 140,
+      balancer: false,
+      servers: [{ name: "Large API", cap: 180 }]
+    },
+    {
+      title: "Scale out",
+      demand: 200,
+      db: 140,
+      balancer: true,
+      servers: [{ name: "API A", cap: 80 }, { name: "API B", cap: 80 }, { name: "API C", cap: 80 }]
+    }
+  ]);
+}
+
 function connectScalingLab(root) {
+  connectStoreLaunch(root);
   const form = root.querySelector("#scaling-inputs");
   const results = root.querySelector("#scaling-results");
   const status = root.querySelector("#scaling-status");
@@ -109,7 +390,19 @@ function connectScalingLab(root) {
       return;
     }
     const incoming = demand.valueAsNumber;
-    const { vertical, horizontal } = scalingOutcome(incoming, servers.valueAsNumber, database.valueAsNumber, failure.checked);
+    const copies = servers.valueAsNumber;
+    const databaseLimit = database.valueAsNumber;
+    const down = failure.checked;
+    const { vertical, horizontal } = scalingOutcome(incoming, copies, databaseLimit, down);
+    const horizontalServers = Array.from({ length: Math.max(1, copies) }, (_, item) => ({
+      name: copies > 4 && item === 3 ? `+${copies - 3}` : `API ${String.fromCharCode(65 + item)}`,
+      cap: item === 3 && copies > 4 ? (copies - 3) * 250 : 250,
+      down: down && item === 0
+    })).slice(0, Math.min(copies, 4));
+    RequestFlow.mountFlowPair(root.querySelector("#scaling-flows"), [
+      { title: "Scale up", demand: incoming, db: databaseLimit, balancer: false, servers: [{ name: "Larger API", cap: 500, down }] },
+      { title: "Scale out", demand: incoming, db: databaseLimit, balancer: copies > 1, servers: horizontalServers }
+    ]);
     function resultCard(label, result, style) {
       const ratio = incoming > 0 ? 100 * result.served / incoming : 0;
       const limit = result.api === 0 ? "No API server online"
@@ -134,3 +427,5 @@ function connectScalingLab(root) {
   form.addEventListener("input", update);
   update();
 }
+
+RequestFlow.configure({ measureScene: launchState });
