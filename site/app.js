@@ -110,12 +110,17 @@ function roadmap() {
   main.innerHTML = `<section class="hero hero-main" aria-labelledby="hero-title">
     <div class="shell hero-main-grid">
       <div class="hero-copy">
-        <h1 id="hero-title">Traffic spikes.<br>What breaks first?</h1>
+        <p class="hero-badge">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="m2 6 6-3.5L14 6 8 9.5 2 6Zm0 3 6 3.5L14 9"/></svg>
+          6 Phases · Interactive Labs · Case Studies
+        </p>
+        <h1 id="hero-title">Traffic spikes. <span class="hero-title-highlight">What breaks first?</span></h1>
         <p class="lead">Switch scenarios to see where requests stall. Then build your skills through six phases of lessons and labs.</p>
         <div class="hero-actions">
-          <a class="button primary" href="${studyAction[0]}">${studyAction[1]}</a>
+          <a class="button primary" href="${studyAction[0]}">${studyAction[1]} <span aria-hidden="true">→</span></a>
           <a class="button" href="#journey-start">View roadmap</a>
         </div>
+        <p class="hero-meta">Interactive traffic simulation · Browser request lab · <a href="#journey-start">Explore six phases</a></p>
       </div>
       <section class="hero-architecture" data-flow-hero aria-labelledby="hero-arch-title"></section>
     </div>
