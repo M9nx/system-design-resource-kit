@@ -144,4 +144,46 @@ runInContext(String.raw`
   }
 `, context);
 
-console.log("Checked phase coverage, 177 study entries, 35 blog links, and the Fundamentals and Networking lessons.");
+await runInContext(`(async () => {
+  const stored = new Map([
+    ["system-design-progress-v1", "[0]"],
+    ["system-design-skills-v1", '{"last":5,"done":[5]}']
+  ]);
+  let writesBlocked = false;
+  globalThis.localStorage = {
+    getItem: key => stored.get(key) ?? null,
+    setItem(key, value) {
+      if (writesBlocked) throw new Error("Storage unavailable");
+      stored.set(key, value);
+    }
+  };
+  const skillRows = new Set(catalog.skills.map(([row]) => row));
+  const progress = createStudyProgress(workshops.length, skillRows);
+  const backup = JSON.parse(progress.exportBackup());
+  expect(backup.completedPhases.join() === "0" && backup.studiedSkills.join() === "5" && backup.lastSkill === 5,
+    "Existing study progress was not included in the backup");
+  const otherTab = createStudyProgress(workshops.length, skillRows);
+  await otherTab.update(state => state.phases.add(1));
+  const incoming = JSON.stringify({ ...backup, completedPhases: [2, 2], studiedSkills: [8], lastSkill: 8 });
+  expect(await progress.importBackup(incoming), "Progress import was not saved");
+  const reopened = createStudyProgress(workshops.length, skillRows);
+  const merged = reopened.exportBackup();
+  expect(reopened.state.phases.size === 3 && reopened.state.done.has(5) && reopened.state.done.has(8) && reopened.state.last === 8,
+    "Import lost existing progress, duplicated a phase, or selected the wrong resume skill");
+  await reopened.importBackup(incoming);
+  expect(reopened.exportBackup() === merged, "Reimport changed already merged progress");
+  let rejected = false;
+  try {
+    await reopened.importBackup(JSON.stringify({ ...backup, studiedSkills: [9999] }));
+  } catch {
+    rejected = true;
+  }
+  expect(rejected && reopened.exportBackup() === merged, "Invalid backup changed saved progress");
+  writesBlocked = true;
+  expect(!await reopened.importBackup(JSON.stringify({ ...backup, completedPhases: [3], lastSkill: null })),
+    "Import reported a failed write as saved");
+  expect(JSON.parse(reopened.exportBackup()).completedPhases.join() === "0,1,2,3" && reopened.state.last === 8,
+    "Progress was unavailable to export after a storage error");
+})()`, context);
+
+console.log("Checked phase coverage, 177 study entries, 35 blog links, the Fundamentals and Networking lessons, and progress backups.");
