@@ -10,41 +10,14 @@ const skillsByRow = noteMap(skillNotes);
 const blocksByRow = noteMap(blockNotes);
 const casesByRow = noteMap(caseNotes);
 const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
-const completed = loadProgress();
 const collectionState = new Map();
 let skillCatalogPath = "skills";
-const study = loadSkillProgress();
+const studyProgress = createStudyProgress(workshops.length, skillsByRow);
+const study = studyProgress.state;
 const skillPackByRow = new Map((globalThis.skillPack?.skills ?? []).map(skill => [skill.row, skill]));
 const diagramViewer = globalThis.createDiagramViewer?.() ?? null;
 let stopSkillPack = () => {};
 let stopCodingPractice = () => {};
-
-function loadSkillProgress() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("system-design-skills-v1") || "{}");
-    const rows = Array.isArray(saved?.done) ? saved.done.filter(row => skillsByRow.has(row)) : [];
-    return { last: skillsByRow.has(saved?.last) ? saved.last : null, done: new Set(rows) };
-  } catch {
-    return { last: null, done: new Set() };
-  }
-}
-
-function saveSkillProgress() {
-  try {
-    localStorage.setItem("system-design-skills-v1", JSON.stringify({ last: study.last, done: [...study.done] }));
-  } catch {
-    // Navigation and completion still work in the current tab.
-  }
-}
-
-function loadProgress() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("system-design-progress-v1") || "[]");
-    return new Set(Array.isArray(saved) ? saved.filter(i => Number.isInteger(i) && i >= 0 && i < workshops.length) : []);
-  } catch {
-    return new Set();
-  }
-}
 
 function escapeHtml(input) {
   return String(input).replace(/[&<>"']/g, char => ({
@@ -77,7 +50,21 @@ function knownPhase(row) {
   return catalog.roadmap.filter(item => item[1] === label);
 }
 
+function connectCompletion(group, id, pendingLabel, doneLabel) {
+  const button = main.querySelector(".complete");
+  button.addEventListener("click", () => {
+    const done = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", String(done));
+    button.textContent = done ? doneLabel : pendingLabel;
+    studyProgress.update(progress => {
+      if (done) progress[group].add(id);
+      else progress[group].delete(id);
+    });
+  });
+}
+
 function roadmap() {
+  const completed = study.phases;
   const nextPhase = phaseTitles.findIndex((_, index) => !completed.has(index));
   const studyAction = study.last
     ? ['#skills/' + study.last, "Resume last skill"]
@@ -324,7 +311,7 @@ function codingPanel([lang, task, inputs, hint, solution, ref], check, explanati
 function phasePage(phase) {
   const workshop = workshops[phase];
   const track = knownPhase(phase);
-  const selected = completed.has(phase);
+  const selected = study.phases.has(phase);
   const skillCount = skillNotes.filter(item => Number(item[1]) === phase).length;
   const blockCount = blockNotes.filter(item => Number(item[1]) === phase).length;
   main.innerHTML = `<div class="shell content-section">
@@ -352,18 +339,7 @@ function phasePage(phase) {
         <li><a href="#roadmap">Full roadmap</a></li>
       </ul></section>
     </aside></div></div>`;
-  main.querySelector(".complete").addEventListener("click", event => {
-    if (completed.has(phase)) completed.delete(phase);
-    else completed.add(phase);
-    try {
-      localStorage.setItem("system-design-progress-v1", JSON.stringify([...completed]));
-    } catch {
-      // The current page can still track completion if storage is unavailable.
-    }
-    const selectedNow = completed.has(phase);
-    event.currentTarget.setAttribute("aria-pressed", String(selectedNow));
-    event.currentTarget.textContent = selectedNow ? "Completed · undo" : "Mark phase complete";
-  });
+  connectCompletion("phases", phase, "Mark phase complete", "Completed · undo");
   main.querySelectorAll("[data-trace]").forEach(connectTrace);
   connectQuizzes(main);
   const form = main.querySelector("[data-lab]");
@@ -629,8 +605,7 @@ function skillPage(row) {
   const summary = scalability
     ? "Learn when a larger machine helps, when to add more machines, and how to find the limit that actually matters."
     : illustrated?.lesson.summary || packRecord?.definition || explanation;
-  study.last = row;
-  saveSkillProgress();
+  studyProgress.update(progress => { progress.last = row; });
   main.innerHTML = `<div class="shell content-section skill-reader">
     <div class="breadcrumbs"><a href="#${skillCatalogPath}">Back to skills</a><a href="#phase-${phase}">Phase ${phase}</a></div>
     <header class="reader-header"><div class="skill-labels"><span class="chip">${escapeHtml(level)}</span><span class="chip muted-chip">${escapeHtml(category)}</span></div>
@@ -657,13 +632,7 @@ function skillPage(row) {
           <a class="panel" href="#skills/${other[0]}"><span class="eyebrow">${i === 0 ? "Previous skill" : "Next skill"}</span><strong>${escapeHtml(other[2])}</strong></a>` : "").join("")}        </nav>
       </div>
     </div></div>`;
-  main.querySelector(".complete").addEventListener("click", event => {
-    const wasStudied = study.done.delete(row);
-    if (!wasStudied) study.done.add(row);
-    event.currentTarget.setAttribute("aria-pressed", String(!wasStudied));
-    event.currentTarget.textContent = wasStudied ? "Mark skill studied" : "Studied · undo";
-    saveSkillProgress();
-  });
+  connectCompletion("done", row, "Mark skill studied", "Studied · undo");
   if (scalability) connectScalingLab(main);
   if (illustrated) connectLessonLab(main, illustrated.lab);
   if (scalability || illustrated) connectQuizzes(main);
@@ -731,7 +700,7 @@ function collectionPage(kind, phase = null) {
       ${categories.map(value => `<option>${escapeHtml(value)}</option>`).join("")}</select></label>
     <button type="button" class="button" id="clear-filters">Clear filters</button></div>
     <div class="catalog-meta"><p class="result-count meta" aria-live="polite"></p><div class="source-links">${sheetLink(tab)}${phase === null ? "" : `<a href="#${kind}">Show all phases</a>`}</div></div>
-    <div class="card-list ${kind === "skills" ? "skill-grid" : ""}"></div>
+    <div class="card-list catalog-grid${kind === "skills" ? " skill-grid" : ""}"></div>
   </section>`;
   const query = main.querySelector("#query");
   const filter = main.querySelector("#category");
@@ -826,6 +795,85 @@ function sourcesPage() {
   </section>`;
 }
 
+function progressPage() {
+  main.innerHTML = `<section class="shell content-section">
+    ${pageHeading("Study progress", "Your browser saves your place as you study.")}
+    <div class="phase-grid">
+      <section class="panel" aria-labelledby="progress-summary-title">
+        <h2 id="progress-summary-title">Your activity</h2>
+        <dl class="lesson-stats">
+          <div><dt>Completed phases</dt><dd data-progress-phases></dd></div>
+          <div><dt>Studied skills</dt><dd data-progress-skills></dd></div>
+        </dl>
+        <p data-progress-resume></p>
+      </section>
+      <section class="panel" aria-labelledby="progress-backup-title">
+        <h2 id="progress-backup-title">Progress backup</h2>
+        <p>Move progress between browsers with a JSON backup. Importing adds completed phases and studied skills and uses the backup’s last opened skill when available.</p>
+        <div class="controls">
+          <button class="button primary" type="button" data-progress-export>Export progress</button>
+          <button class="button" type="button" data-progress-import>Import progress</button>
+          <input type="file" accept=".json,application/json" aria-label="Choose a progress backup" data-progress-file hidden>
+        </div>
+        <p class="feedback" data-progress-status role="status"></p>
+      </section>
+    </div>
+  </section>`;
+  const phaseCount = main.querySelector("[data-progress-phases]");
+  const skillCount = main.querySelector("[data-progress-skills]");
+  const resume = main.querySelector("[data-progress-resume]");
+  const exportButton = main.querySelector("[data-progress-export]");
+  const importButton = main.querySelector("[data-progress-import]");
+  const fileInput = main.querySelector("[data-progress-file]");
+  const status = main.querySelector("[data-progress-status]");
+
+  function updateSummary() {
+    phaseCount.textContent = `${study.phases.size} of ${workshops.length}`;
+    skillCount.textContent = `${study.done.size} of ${skillsByRow.size}`;
+    const last = catalog.skills.find(([row]) => row === study.last);
+    resume.innerHTML = last ? `Resume <a href="#skills/${last[0]}">${escapeHtml(last[2])}</a>` : "Open a skill to save your place.";
+  }
+
+  exportButton.addEventListener("click", () => {
+    const file = new Blob([studyProgress.exportBackup()], { type: "application/json" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "system-design-progress.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    updateSummary();
+    delete status.dataset.result;
+    status.textContent = "Backup download started.";
+  });
+
+  importButton.addEventListener("click", () => {
+    if (importButton.getAttribute("aria-disabled") !== "true") fileInput.click();
+  });
+  fileInput.addEventListener("change", async () => {
+    const [file] = fileInput.files;
+    if (!file) return;
+    fileInput.value = "";
+    importButton.setAttribute("aria-disabled", "true");
+    delete status.dataset.result;
+    status.textContent = "Importing progress…";
+    try {
+      if (file.size > 1024 * 1024) throw new Error("Choose a progress backup smaller than 1 MB.");
+      const saved = await studyProgress.importBackup(await file.text());
+      updateSummary();
+      status.textContent = saved ? "Progress imported." : "Progress imported for this tab. Export a backup before closing it.";
+    } catch (error) {
+      status.dataset.result = "retry";
+      status.textContent = error.message || "Try choosing the backup file again.";
+    } finally {
+      importButton.removeAttribute("aria-disabled");
+    }
+  });
+  updateSummary();
+}
+
 function render(focus = false) {
   const [page, subpage] = location.hash.slice(1).split("/");
   const roadmapAnchor = !subpage && /^(journey-start|journey-phase-[0-5]|contributions)$/.test(page);
@@ -835,6 +883,7 @@ function render(focus = false) {
     roadmapTarget.scrollIntoView();
     return;
   }
+  studyProgress.refresh();
   stopSkillPack();
   stopSkillPack = () => {};
   stopCodingPractice();
@@ -861,6 +910,9 @@ function render(focus = false) {
     active = page;
     if (page === "reading") readingPage();
     else sourcesPage();
+  } else if (page === "progress") {
+    active = page;
+    progressPage();
   } else {
     roadmap();
   }
