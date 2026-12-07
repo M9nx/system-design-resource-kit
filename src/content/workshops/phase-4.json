@@ -1,5 +1,7 @@
 {
   "phase": 4,
+  "slug": "error-budget-calculator",
+  "title": "Error budget calculator",
   "goal": "Explain how you notice a failure, how the service responds, and how you measure recovery.",
   "sections": [
     [

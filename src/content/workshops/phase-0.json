@@ -1,5 +1,7 @@
 {
   "phase": 0,
+  "slug": "traffic-and-storage-calculator",
+  "title": "Traffic and storage calculator",
   "goal": "Trace a web request, describe an API, and estimate how much traffic your first design must handle.",
   "sections": [
     [

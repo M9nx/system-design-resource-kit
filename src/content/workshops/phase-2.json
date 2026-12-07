@@ -1,5 +1,7 @@
 {
   "phase": 2,
+  "slug": "retry-and-deduplication-lab",
+  "title": "Retry and deduplication lab",
   "goal": "Explain what copies of data can observe, and handle retries without repeating an important side effect.",
   "sections": [
     [

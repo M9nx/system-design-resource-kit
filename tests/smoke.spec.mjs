@@ -132,6 +132,36 @@ test("phase pages list only that phase's skills", async ({ page }) => {
   await expect(page.locator("[data-skill-status='upcoming']")).toContainText("upcoming");
 });
 
+test("error budget workshop runs its lab, quiz, and coding check", async ({ page }) => {
+  await page.goto("/#phase-4");
+  const workshop = page.locator("[data-phase-workshop]");
+  await expect(workshop).toHaveText("Error budget calculator");
+  await workshop.click();
+  await expect(page).toHaveURL(/#workshops\/error-budget-calculator$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Error budget calculator");
+  const output = page.locator(".lab-output");
+  await expect(output).toContainText("100 failures");
+  await page.getByRole("spinbutton", { name: "Eligible requests" }).fill("10000");
+  await expect(output).toContainText("10 failures");
+  const quiz = page.getByRole("group", { name: /99\.9% success target covers 10,000/ });
+  await quiz.getByRole("radio", { name: "10", exact: true }).check();
+  await expect(quiz.locator(".feedback")).toContainText("Correct");
+  await page.getByRole("textbox", { name: "Your code" }).fill("function retryDelay(step) {\n  return Math.min(800, 100 * 2 ** step);\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const status = page.locator("[data-code-status]");
+  await expect(status).toHaveText("3 of 3 tests passed.");
+  await expect(status).toHaveAttribute("data-result", "correct");
+  await page.getByRole("button", { name: "Mark phase complete" }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("system-design-study-progress-v1"))).toContain("\"completedPhases\":[4]");
+  await page.goto("/workshops/error-budget-calculator.html");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Error budget calculator");
+});
+
+test("upcoming skills omit an empty worked example", async ({ page }) => {
+  await page.goto("/#skills/104");
+  await expect(page.getByRole("heading", { level: 3, name: "Worked example" })).toHaveCount(0);
+});
+
 test("in-browser coding check reports a result", async ({ page }) => {
   await page.goto("/#skills/8");
   await expect(page.getByRole("heading", { level: 2, name: "Hand coding" })).toBeVisible();

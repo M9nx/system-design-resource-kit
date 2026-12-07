@@ -1,5 +1,7 @@
 {
   "phase": 3,
+  "slug": "case-workshop",
+  "title": "Work a case",
   "goal": "Work through each case from requirements to a request trace. Predict what breaks before you reveal the check.",
   "sections": [
     [

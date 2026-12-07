@@ -35,7 +35,8 @@ Keep the dev server running while you edit and refresh the page after each chang
 
 | Change | Start here |
 | --- | --- |
-| Roadmap phases, workshop lessons, quizzes, or engineering blog notes | [`site/workshops.js`](./site/workshops.js) |
+| Roadmap phases and phase workshops | [`src/content/workshops/`](./src/content/workshops) and the workshop pages in [`site/app.js`](./site/app.js). Each workshop is `/workshops/{slug}.html` and `#workshops/{slug}`, linked from its phase. |
+| Engineering blog notes | [`site/workshops.js`](./site/workshops.js) |
 | Curriculum row IDs, labels, and categories | [`src/content/skills/`](./src/content/skills), [`src/content/blocks/`](./src/content/blocks), [`src/content/cases/`](./src/content/cases) |
 | Skill notes, building blocks, and case studies | [`site/skills.js`](./site/skills.js), [`site/blocks.js`](./site/blocks.js), or [`site/cases.js`](./site/cases.js) |
 | Source and reference links | [`site/references.js`](./site/references.js) |
@@ -69,7 +70,7 @@ Run `node scripts/check.mjs` from the repository root for every pull request. It
 | A numeric lab | Test the defaults and a boundary relevant to the change, such as zero demand or a failed server. Compare inputs and outputs with the lesson's stated units. |
 | Skill pack, build, or asset paths | Build and serve the Pages output. Open the changed lesson and verify its images, viewer controls, and links in the built copy. |
 | Visual layout or navigation | Try a narrow viewport and keyboard-only navigation. Check focus, the affected links and controls, and any changing status text. |
-| Browser smoke coverage | Run `npm test` after `npm ci` and `npx playwright install chromium`. It builds the Astro site and checks the homepage, hash routes, Request Flow, the scalability lab, a skill lab with a coding check, request-lab, saved progress, and Content Security Policy console errors. |
+| Browser smoke coverage | Run `npm test` after `npm ci` and `npx playwright install chromium`. It builds the Astro site and checks the homepage, hash routes, Request Flow, the scalability lab, a skill lab with a coding check, a phase workshop lab with its quiz and hand-coding check, request-lab, saved progress, and Content Security Policy console errors. |
 
 To preview the built site, use the Astro preview server. It listens on port 8772 so it can run beside `npm run dev`.
 

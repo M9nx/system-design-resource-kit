@@ -154,7 +154,8 @@ button:disabled { cursor: default; opacity: .58; }
 .roadmap-card h3 a:hover { text-decoration: underline; }
 .roadmap-steps { margin: .15rem 0 0; padding-inline-start: 1.15rem; }
 .roadmap-steps li { margin-bottom: .2rem; }
-.roadmap-card .card-action, .skill-card .card-action { margin-top: auto; padding-top: .65rem; }
+.roadmap-card .card-action, .skill-card .card-action, .journey-card .card-action { margin-top: auto; padding-top: .65rem; }
+.journey-card .card-action { display: flex; flex-wrap: wrap; gap: .6rem; }
 .roadmap-card p { color: var(--muted); }
 .chip { display: inline-block; font-weight: 760; background: var(--blue); border: 1px solid var(--ink); padding: .14rem .45rem; font-size: .85rem; line-height: 1.35; }
 .chip.studied { background: var(--mint); }

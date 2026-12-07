@@ -31,7 +31,7 @@ Manual: `#skills/5` — store launch, interactive flow pair, step-through, capac
 | `site/scalability.js` | Row 5 lesson HTML, scenes, `launchState`, `connectScalingLab` |
 | `site/models.js` | `scalingOutcome` and shared lab math |
 | `site/skill-pack/` | Manifest, assets, workbench, diagram viewer |
-| `site/app.js` | Hash routing, `skillPage`, pack mount |
+| `site/app.js` | Hash routing, skill pages, phase pages, and `/workshops/{slug}` |
 | `site/study-progress.js` | `localStorage` progress format and legacy keys |
 | `astro.config.mjs` | Astro, React, and the classic-site integration |
 | `src/content/` | Skills, blocks, cases, and workshops. Status is derived from lesson, quiz, coding, and lab |

@@ -1,5 +1,7 @@
 {
   "phase": 1,
+  "slug": "round-robin-lab",
+  "title": "Round-robin lab",
   "goal": "Place the pieces of an application and explain how its database can stay correct while it gets busier.",
   "sections": [
     [
