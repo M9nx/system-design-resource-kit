@@ -4,10 +4,24 @@ import { Script, createContext, runInContext } from "node:vm";
 
 const site = new URL("../site/", import.meta.url);
 const file = name => readFileSync(new URL(name, site), "utf8");
+const repoFile = name => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 const context = createContext({ setTimeout, clearTimeout, setInterval, clearInterval });
 context.window = context;
 context.self = context;
 const html = file("index.html");
+assert.match(html, /Avinash Singh's System Design Resource KIT/);
+assert.match(html, /https:\/\/docs\.google\.com\/spreadsheets\/d\/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY\/edit/);
+assert.match(html, /99 skills/);
+assert.match(html, /links compiled July 2026/);
+assert.doesNotMatch(html, /98 skills/);
+const readme = repoFile("README.md");
+assert.match(readme, /Avinash Singh's System Design Resource KIT/);
+assert.match(readme, /https:\/\/docs\.google\.com\/spreadsheets\/d\/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY\/edit/);
+assert.match(readme, /links compiled July 2026/);
+assert.match(readme, /99 skills/);
+const matrix = repoFile("docs/simulations/integration-matrix.md");
+assert.match(matrix, /Curriculum scale \(99 skills\)/);
+assert.doesNotMatch(matrix, /98 skills/);
 const scripts = [...html.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(match => match[1]);
 for (const name of scripts) {
   const script = new Script(file(name), { filename: name });
@@ -33,6 +47,9 @@ runInContext(String.raw`
   matchRows(blockNotes, catalog.blocks, 6, 2);
   matchRows(caseNotes, catalog.cases, 7, 1);
   expect(catalog.skills.length === 99 && catalog.blocks.length === 42 && catalog.cases.length === 36, "Unexpected curriculum size");
+  expect(catalog.sheetCredit === "Avinash Singh" && catalog.sheetTitle === "System Design Resource KIT", "Missing curriculum credit");
+  expect(catalog.sheetSnapshot === "links compiled July 2026", "Missing curriculum snapshot date");
+  expect(catalog.sheet.includes("1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY"), "Curriculum sheet URL changed");
   expect(caseNotes.every(note => note[3].split(" ~ ").length === 3), "Each case needs three steps");
   expect(workshops.length === 6, "Expected Phase 0 through Phase 5");
   for (const [phase, workshop] of workshops.entries()) {

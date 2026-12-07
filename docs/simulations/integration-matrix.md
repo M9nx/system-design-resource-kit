@@ -32,7 +32,7 @@ How the site chooses among visual and numeric teaching layers. **Do not merge te
 - Case study pages today are quiz/step driven; use static or simple HTML topology first.
 - Port to Tier A when motion clearly improves the case (same `flow-*` contract).
 
-## Curriculum scale (98 skills)
+## Curriculum scale (99 skills)
 
 1. **Default:** cover + concept + example SVG from skill pack; workbench for steps.
 2. **Add Tier A** only where request-path motion is on the learning goal (reuse `RequestFlow`, new scene data + connector).

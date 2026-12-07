@@ -16,6 +16,7 @@ Short index for Cursor and other coding agents working in this repository.
 ```bash
 node scripts/check.mjs
 node scripts/build-pages.mjs /tmp/sdrk-build   # after pack/build/simulation path changes
+npm test                                       # browser smoke: homepage, Request Flow, one lab, one coding check
 ```
 
 Manual: `#skills/5` — store launch, interactive flow pair, step-through, capacity lab.

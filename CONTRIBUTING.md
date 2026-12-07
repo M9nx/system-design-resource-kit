@@ -67,6 +67,7 @@ Run `node scripts/check.mjs` from the repository root for every pull request. It
 | A numeric lab | Test the defaults and a boundary relevant to the change, such as zero demand or a failed server. Compare inputs and outputs with the lesson's stated units. |
 | Skill pack, build, or asset paths | Build and serve the Pages output. Open the changed lesson and verify its images, viewer controls, and links in the built copy. |
 | Visual layout or navigation | Try a narrow viewport and keyboard-only navigation. Check focus, the affected links and controls, and any changing status text. |
+| Browser smoke coverage | Run `npm test` after `npm ci` and `npx playwright install chromium`. It serves `site/` and checks the homepage, Request Flow, the scalability lab, and one in-browser coding result. |
 
 To preview the built site, use a fresh output directory and a port separate from the source preview.
 

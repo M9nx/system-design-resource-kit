@@ -19,7 +19,7 @@ The interactive lesson links use hash routes and need JavaScript. The browser re
 
 ## Project sources
 
-- [Curriculum spreadsheet](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit)
+- [Avinash Singh's System Design Resource KIT](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit) — links compiled July 2026
 - [Source repository](https://github.com/M9nx/system-design-resource-kit)
 - [Contribution guide](https://github.com/M9nx/system-design-resource-kit/blob/main/CONTRIBUTING.md)
 - [Repository agent guide](https://github.com/M9nx/system-design-resource-kit/blob/main/AGENTS.md)

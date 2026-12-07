@@ -99,7 +99,7 @@ function roadmap() {
       <div class="hero-copy">
         <p class="hero-badge">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="m2 6 6-3.5L14 6 8 9.5 2 6Zm0 3 6 3.5L14 9"/></svg>
-          6 Phases · Interactive Labs · Case Studies
+          6 Phases · ${catalog.skills.length} skills · Case Studies
         </p>
         <h1 id="hero-title">Traffic spikes. <span class="hero-title-highlight">What breaks first?</span></h1>
         <p class="lead">Switch scenarios to see where requests stall. Then build your skills through six phases of lessons and labs.</p>
@@ -661,7 +661,7 @@ function caseCard([row, title, level]) {
 const collections = {
   skills: {
     title: "Skills matrix",
-    blurb: "Study Fundamentals and Networking with full lessons, illustrations, and live graphs. Search the rest of the matrix for study notes.",
+    blurb: `${catalog.skills.length} skills. Study Fundamentals and Networking with full lessons, illustrations, and live graphs. Search the rest of the matrix for study notes.`,
     rows: catalog.skills,
     category: item => item[1],
     note: item => skillsByRow.get(item[0]),
@@ -928,6 +928,9 @@ function render(focus = false) {
     main.focus({ preventScroll: true });
   }
 }
+
+const skillTotal = document.querySelector("[data-skill-total]");
+if (skillTotal) skillTotal.textContent = `${catalog.skills.length} skills`;
 
 document.querySelector(".skip-link").addEventListener("click", event => {
   event.preventDefault();
