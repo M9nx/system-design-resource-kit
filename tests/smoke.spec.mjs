@@ -1,6 +1,43 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const sheet = /1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/;
+const routes = [
+  ["/#roadmap", "Traffic spikes"],
+  ["/#phase-0", "Foundations"],
+  ["/#phase-1", "Building blocks and databases"],
+  ["/#phase-2", "Distributed systems"],
+  ["/#phase-3", "System design case studies"],
+  ["/#phase-4", "Reliability and operations"],
+  ["/#phase-5", "Low-level design and real systems"],
+  ["/#skills", "Skills matrix"],
+  ["/#skills/5", "Scalability"],
+  ["/#blocks", "Building blocks"],
+  ["/#cases", "Case studies"],
+  ["/#cases/5", "Design a URL shortener"],
+  ["/#reading", "Engineering blogs"],
+  ["/#sources", "Source library"],
+  ["/#progress", "Study progress"]
+];
+
+let cspViolations = [];
+
+test.beforeEach(async ({ page }) => {
+  cspViolations = [];
+  page.on("console", message => {
+    const text = message.text();
+    if (text.includes("Content Security Policy") || text.includes("CSP_VIOLATION")) cspViolations.push(text);
+  });
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", event => {
+      console.error(`CSP_VIOLATION ${event.violatedDirective} ${event.blockedURI} ${event.sample}`);
+    });
+  });
+});
+
+test.afterEach(() => {
+  expect(cspViolations, cspViolations.join("\n")).toEqual([]);
+});
 
 test("homepage loads with the curriculum credit and skill count", async ({ page }) => {
   await page.goto("/");
@@ -12,9 +49,26 @@ test("homepage loads with the curriculum credit and skill count", async ({ page 
   const credit = page.getByRole("link", { name: "Avinash Singh's System Design Resource KIT" });
   await expect(credit).toBeVisible();
   await expect(credit).toHaveAttribute("href", sheet);
+  const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+  expect(policy).toContain("https://api.github.com");
+  expect(policy).toContain("worker-src 'self' blob:");
+  const app = await page.locator("script[src*='app.']").first().getAttribute("src");
+  expect(app).toMatch(/app\.[0-9a-f]{12}\.js$/);
   await page.setViewportSize({ width: 390, height: 844 });
   await credit.scrollIntoViewIfNeeded();
   await expect(credit).toBeVisible();
+});
+
+test("hash routes and the request lab keep their addresses", async ({ page }) => {
+  test.setTimeout(90_000);
+  for (const [url, heading] of routes) {
+    await page.goto(url);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
+  }
+  await page.goto("/index.html#skills/5");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Scalability");
+  await page.goto("/request-lab.html");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("From URL to page");
 });
 
 test("request flow simulation renders and switches scenes", async ({ page }) => {
@@ -43,6 +97,23 @@ test("scalability lab reports a new capacity result", async ({ page }) => {
   await expect(page.locator("#scaling-results")).toContainText("350");
 });
 
+test("latency lesson lab and Python check stay on the skill page", async ({ page }) => {
+  await page.goto("/#skills/6");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Latency versus throughput");
+  const status = page.locator("[data-lesson-lab-status]");
+  await expect(status).toHaveText("The first requests finish at 100 ms. The last finish at 400 ms.");
+  await page.getByRole("spinbutton", { name: "Workers" }).fill("6");
+  await expect(status).toHaveText("The first requests finish at 100 ms. The last finish at 200 ms.");
+  await page.waitForFunction(() => [...document.images].some(img => img.src.includes("/skill-pack/") && img.complete && img.naturalWidth > 0));
+  const background = await page.locator(".lesson-art").evaluate(element => getComputedStyle(element).backgroundImage);
+  expect(background).toMatch(/fundamentals-art\.[0-9a-f]{12}\.webp/);
+  await page.getByRole("textbox", { name: "Your code" }).fill("def finish_times(jobs, workers, service_ms):\n    return [(job // workers + 1) * service_ms for job in range(jobs)]\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const result = page.locator("[data-code-status]");
+  await expect(result).toHaveText("2 of 2 tests passed.");
+  await expect(result).toHaveAttribute("data-result", "correct");
+});
+
 test("in-browser coding check reports a result", async ({ page }) => {
   await page.goto("/#phase-2");
   await expect(page.getByRole("heading", { level: 2, name: "Hand coding" })).toBeVisible();
@@ -53,4 +124,42 @@ test("in-browser coding check reports a result", async ({ page }) => {
   await expect(status).toHaveText("2 of 2 tests passed.");
   await expect(status).toHaveAttribute("data-result", "correct");
   await expect(page.locator(".code-practice-results li").first()).toContainText("Pass");
+});
+
+test("request lab traces a request and runs its Python check", async ({ page }) => {
+  await page.goto("/request-lab.html");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("From URL to page");
+  await page.getByRole("button", { name: "Next step" }).click();
+  await expect(page.locator("#stage-title")).toHaveText("Find the server");
+  await page.getByRole("textbox", { name: "Your code" }).fill("def get_status(path, pages):\n    if path in pages:\n        return 200\n    return 404\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const status = page.locator("[data-code-status]");
+  await expect(status).toHaveText("3 of 3 tests passed.");
+  await expect(status).toHaveAttribute("data-result", "correct");
+});
+
+test("a saved study progress blob loads unchanged", async ({ page }) => {
+  const saved = {
+    format: "system-design-resource-kit-progress",
+    version: 1,
+    completedPhases: [0, 2],
+    studiedSkills: [5, 8],
+    lastSkill: 8
+  };
+  const serialized = JSON.stringify(saved);
+  await page.addInitScript(payload => {
+    localStorage.setItem("system-design-study-progress-v1", payload.serialized);
+    localStorage.setItem("system-design-progress-v1", "[4]");
+    localStorage.setItem("system-design-skills-v1", JSON.stringify({ last: 6, done: [6] }));
+  }, { serialized });
+  await page.goto("/#progress");
+  await expect(page.locator("[data-progress-phases]")).toHaveText("2 of 6");
+  await expect(page.locator("[data-progress-skills]")).toHaveText("2 of 99");
+  await expect(page.locator("[data-progress-resume] a")).toHaveAttribute("href", "#skills/8");
+  const stored = await page.evaluate(() => localStorage.getItem("system-design-study-progress-v1"));
+  expect(stored).toBe(serialized);
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export progress" }).click();
+  const download = await downloadPromise;
+  expect(JSON.parse(readFileSync(await download.path(), "utf8"))).toEqual(saved);
 });

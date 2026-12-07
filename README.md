@@ -43,10 +43,11 @@ The skill pack adds diagrams, reference figures, and workbench labs to individua
 ```bash
 git clone https://github.com/M9nx/system-design-resource-kit.git
 cd system-design-resource-kit
-python3 -m http.server 8771 --bind 127.0.0.1 --directory site
+npm ci
+npm run dev
 ```
 
-Once the server starts, [open the local roadmap](http://127.0.0.1:8771/#roadmap).
+Once the dev server starts, [open the local roadmap](http://127.0.0.1:8771/#roadmap). The app is Astro. The lessons, labs, and simulations still load as classic scripts from `site/`, and study progress stays in the same browser storage keys.
 
 Run the curriculum and script checks from the repository root before opening a pull request.
 
@@ -54,11 +55,14 @@ Run the curriculum and script checks from the repository root before opening a p
 node scripts/check.mjs
 ```
 
-To preview the GitHub Pages build with fingerprinted assets, run the build script.
+Build the fingerprinted GitHub Pages output, then preview it:
 
 ```bash
-node scripts/build-pages.mjs /tmp/sdrk-build
+npm run build
+npm run preview
 ```
+
+The preview listens on [port 8772](http://127.0.0.1:8772/). `npm test` builds that same output and runs the browser smoke tests.
 
 ## Contribute
 

@@ -46,11 +46,7 @@ Site-owned labs: keep using existing `site/models.js`, `fundamentals-labs.js`, `
 
 ## Build output
 
-[`scripts/build-pages.mjs`](../../scripts/build-pages.mjs):
-
-- `readdirSync` with `withFileTypes` for top-level site files only (fingerprint logic).
-- Recursive copy: `skill-pack/`, `simulations/`.
-- Do not treat subdirectories as flat fingerprint candidates.
+`npm run build` runs Astro. [`scripts/fingerprint-site.mjs`](../../scripts/fingerprint-site.mjs) then hashes files under `skill-pack/`, `simulations/`, `coding/`, and `brand/` in place (the directory stays, the filename gains a content hash) and rewrites references in HTML, CSS, and classic scripts. [`scripts/build-pages.mjs`](../../scripts/build-pages.mjs) is the same build with an output directory argument.
 
 ## Public-reference figures
 
@@ -66,6 +62,7 @@ Site-owned labs: keep using existing `site/models.js`, `fundamentals-labs.js`, `
 
 ```bash
 node scripts/check.mjs
-node scripts/build-pages.mjs /tmp/sdrk-build
-# serve /tmp/sdrk-build or site/ — skills 5, 21, 103; pack images; diagram viewer; row 5 flow Dynamic
+npm run build
+npm run preview
+# preview on port 8772 — skills 5, 21, 103; pack images; diagram viewer; row 5 flow Dynamic
 ```

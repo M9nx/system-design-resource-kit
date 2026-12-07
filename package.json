@@ -1,12 +1,23 @@
 {
   "name": "system-design-resource-kit-tools",
   "private": true,
-  "description": "Dev and test tooling only. The site stays classic scripts with no bundler.",
+  "description": "Astro site for the System Design Resource Kit. Lesson pages stay classic scripts.",
   "scripts": {
-    "test": "playwright test",
-    "check": "node scripts/check.mjs"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "node scripts/check.mjs",
+    "test": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.57.0"
+    "@playwright/test": "^1.57.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.9",
+    "astro": "^7.4.14",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

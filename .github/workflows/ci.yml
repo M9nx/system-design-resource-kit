@@ -30,7 +30,7 @@ jobs:
   pages-build:
     name: Pages build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,13 +38,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - name: Build GitHub Pages output
-        run: node scripts/build-pages.mjs "$RUNNER_TEMP/study-kit-pages"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build the Astro site
+        run: npm run build
 
   browser-smoke:
     name: Browser smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:

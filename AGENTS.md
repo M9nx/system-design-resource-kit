@@ -14,9 +14,11 @@ Short index for Cursor and other coding agents working in this repository.
 ## Verify
 
 ```bash
+npm ci
 node scripts/check.mjs
-node scripts/build-pages.mjs /tmp/sdrk-build   # after pack/build/simulation path changes
-npm test                                       # browser smoke: homepage, Request Flow, one lab, one coding check
+npm run dev                                    # http://127.0.0.1:8771/#roadmap
+npm run build && npm run preview              # fingerprinted Pages output on port 8772
+npm test                                       # build, then smoke: routes, labs, coding, progress, CSP
 ```
 
 Manual: `#skills/5` — store launch, interactive flow pair, step-through, capacity lab.
@@ -29,12 +31,17 @@ Manual: `#skills/5` — store launch, interactive flow pair, step-through, capac
 | `site/scalability.js` | Row 5 lesson HTML, scenes, `launchState`, `connectScalingLab` |
 | `site/models.js` | `scalingOutcome` and shared lab math |
 | `site/skill-pack/` | Manifest, assets, workbench, diagram viewer |
-| `site/app.js` | Routing, `skillPage`, pack mount |
+| `site/app.js` | Hash routing, `skillPage`, pack mount |
+| `site/study-progress.js` | `localStorage` progress format and legacy keys |
+| `astro.config.mjs` | Astro, React, and the classic-site integration |
+| `src/pages/index.astro` | Placeholder route. The build replaces it with `site/index.html` |
+| `scripts/classic-site.mjs` | Dev server for `site/`, then fingerprint on `astro build` |
 | `scripts/check.mjs` | Curriculum + VM load checks |
-| `scripts/build-pages.mjs` | Fingerprinted build + recursive `skill-pack/`, `simulations/` |
+| `scripts/build-pages.mjs` | Astro build into a chosen directory |
+| `scripts/fingerprint-site.mjs` | Content hashes for scripts, styles, skill-pack, simulations, coding, and brand |
 
 ## Guardrails
 
 - Rules in `.cursor/rules/` (contributing guardrails always apply).
 - No commits unless the user requests them.
-- Minimal diffs; match existing JS style (classic scripts, no bundler).
+- Minimal diffs. Keep lesson widgets as classic scripts in `site/`. Use a React island only when a task asks for one.

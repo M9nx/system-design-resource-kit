@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { Script, createContext, runInContext } from "node:vm";
+import { selfTest as fingerprintSelfTest } from "./fingerprint-site.mjs";
+
+fingerprintSelfTest();
 
 const site = new URL("../site/", import.meta.url);
 const file = name => readFileSync(new URL(name, site), "utf8");
@@ -22,6 +25,21 @@ assert.match(readme, /99 skills/);
 const matrix = repoFile("docs/simulations/integration-matrix.md");
 assert.match(matrix, /Curriculum scale \(99 skills\)/);
 assert.doesNotMatch(matrix, /98 skills/);
+const progressSource = file("study-progress.js");
+assert.match(progressSource, /system-design-study-progress-v1/);
+assert.match(progressSource, /system-design-resource-kit-progress/);
+assert.match(progressSource, /system-design-progress-v1/);
+assert.match(progressSource, /system-design-skills-v1/);
+const pkg = JSON.parse(repoFile("package.json"));
+assert.equal(pkg.scripts.build, "astro build");
+assert.equal(pkg.scripts.dev, "astro dev");
+assert.ok(pkg.dependencies.astro);
+assert.ok(pkg.dependencies["@astrojs/react"]);
+assert.ok(pkg.dependencies.react);
+const cspSource = repoFile("scripts/content-security-policy.mjs");
+assert.match(cspSource, /https:\/\/api\.github\.com/);
+assert.match(cspSource, /worker-src 'self' blob:/);
+assert.match(cspSource, /script-src 'self'/);
 const scripts = [...html.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(match => match[1]);
 for (const name of scripts) {
   const script = new Script(file(name), { filename: name });
