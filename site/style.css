@@ -447,6 +447,7 @@ figcaption { font-size: .94rem; font-weight: 740; }
 .footer .muted { color: #c9c2b8; }
 .footer a:focus-visible { outline-color: var(--yellow); }
 .footer-credit a { color: var(--yellow); padding: 0; min-height: 0; border: 0; box-shadow: none; }
+.footer-source a { display: inline; }
 .footer-credit a:hover { background: transparent; text-decoration: underline; text-underline-offset: .2em; }
 .footer .footer-links a[href*="github.com/M9nx/system-design-resource-kit/issues"] { background: var(--yellow); color: var(--ink); border-color: var(--yellow); box-shadow: 3px 3px 0 #6250ba; }
 .footer .footer-links a[href*="github.com/M9nx/system-design-resource-kit/issues"]:hover { background: var(--white); border-color: var(--white); }

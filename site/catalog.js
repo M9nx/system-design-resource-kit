@@ -1,6 +1,10 @@
-/* Source row IDs and labels from the curriculum spreadsheet. */
+/* Source row IDs and labels from Avinash Singh's System Design Resource KIT.
+   Sheet snapshot: links compiled July 2026. */
 const catalog = {
   "sheet": "https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit",
+  "sheetCredit": "Avinash Singh",
+  "sheetTitle": "System Design Resource KIT",
+  "sheetSnapshot": "links compiled July 2026",
   "tabs": {
     "Read Me": 421437789,
     "Skills Matrix": 1620504331,
