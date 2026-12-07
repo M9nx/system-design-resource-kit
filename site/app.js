@@ -331,17 +331,24 @@ function phasePage(phase) {
     const studiedChip = study.done.has(skill.row) ? `<span class="chip studied">Studied</span>` : "";
     return `<li class="phase-skill"><a href="#skills/${skill.row}">${escapeHtml(title)}</a><span class="chip" data-skill-status="${skill.status}">${escapeHtml(skill.status)}</span>${studiedChip}</li>`;
   }).join("");
+  const upcomingPhase = skills.length === 0;
+  const summary = upcomingPhase
+    ? "Upcoming. No skills in this phase yet."
+    : `${skills.length} skills in this phase. ${studied} marked studied in this browser.`;
   main.innerHTML = `<div class="shell content-section">
-    ${pageHeading(phaseTitles[phase], `${skills.length} skills in this phase. ${studied} marked studied in this browser.`, `Phase ${phase}`)}
-    <ol class="phase-skills">${items || `<li class="phase-skill">No skills in this phase yet.</li>`}</ol>
+    ${pageHeading(phaseTitles[phase], summary, `Phase ${phase}`)}
+    ${upcomingPhase
+      ? `<p class="chip" data-phase-status="upcoming">Upcoming, no skills yet</p>`
+      : `<ol class="phase-skills">${items}</ol>
     <div class="controls">
-      <button class="button complete" type="button" aria-pressed="${selected}">${selected ? "Completed · undo" : "Mark phase complete"}</button>
+      <button class="button complete" type="button" aria-pressed="${selected}">${selected ? "Completed · undo" : "Mark phase complete"}</button>`}
+    ${upcomingPhase ? `<div class="controls">` : ""}
       ${phase > 0 ? `<a class="button" href="#phase-${phase - 1}">${escapeHtml(phaseTitles[phase - 1])}</a>` : ""}
       ${phase < phaseTitles.length - 1 ? `<a class="button" href="#phase-${phase + 1}">${escapeHtml(phaseTitles[phase + 1])}</a>` : ""}
       <a class="button" href="#roadmap">Full roadmap</a>
     </div>
   </div>`;
-  connectCompletion("phases", phase, "Mark phase complete", "Completed · undo");
+  if (!upcomingPhase) connectCompletion("phases", phase, "Mark phase complete", "Completed · undo");
   const form = main.querySelector("[data-lab]");
   if (form) {
     form.addEventListener("submit", event => event.preventDefault());

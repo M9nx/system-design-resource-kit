@@ -122,7 +122,8 @@ test("phase pages list only that phase's skills", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 2, name: "Hand coding" })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 2, name: "Study notes" })).toHaveCount(0);
   await page.goto("/#phase-6");
-  await expect(page.locator(".phase-skills")).toContainText("No skills in this phase yet");
+  await expect(page.locator("[data-phase-status='upcoming']")).toHaveText("Upcoming, no skills yet");
+  await expect(page.locator(".phase-skills")).toHaveCount(0);
   await page.goto("/phases/2.html");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Distributed systems");
   await expect(page.getByRole("link", { name: "Quorum and Raft consensus" })).toBeVisible();
