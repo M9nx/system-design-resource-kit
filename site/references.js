@@ -50,6 +50,7 @@ const references = {
   alb: ["AWS · Application Load Balancer", "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"],
   nlb: ["AWS · Network Load Balancer", "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html"],
   albHealth: ["AWS · Application Load Balancer health checks", "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html"],
+  albTrouble: ["AWS · Troubleshoot your Application Load Balancers", "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html"],
   dnsroute: ["Amazon Route 53 · Routing policies", "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"],
   cdn: ["MDN · CDN", "https://developer.mozilla.org/en-US/docs/Glossary/CDN"],
   cache: ["Azure Architecture Center · Cache-aside", "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside"],

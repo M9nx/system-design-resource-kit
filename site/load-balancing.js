@@ -61,13 +61,13 @@ const loadBalancingLessons = {
       ["When every target fails", "Removing one bad target helps only while another target remains. If every registered target in an Application Load Balancer target group is unhealthy, the load balancer fails open and routes to those targets anyway. The lab keeps A healthy, so requests move to A while B is out."]
     ],
     example: ["Three failures, then one success", [
-      "This lab removes B after 2 consecutive failures and returns it after 2 consecutive successes. Those are the lab thresholds. AWS's documented default for the return count is 5, not 2.",
+      "This lab removes B after 2 consecutive failures and returns it after 2 consecutive successes. Those are the lab thresholds. An Application Load Balancer's documented HealthyThresholdCount default is 5, not 2.",
       "B records 3 failures and then 1 success. Three failures are enough to remove it. One success is not enough to return it.",
       "Twelve new requests arrive while B is out. All 12 go to A.",
       "If B had only 1 failure, it would stay in. Those 12 requests would split 6 and 6. An odd leftover goes to A in this model."
     ]],
-    takeaway: ["Write down the count and the failure mode", "A check of / does not prove a database is reachable unless that check uses the dependency. Choose how many failures eject a target and how many successes return it. An Application Load Balancer still routes when no target is healthy. NGINX does not mark the only server in an upstream group unavailable."],
-    refs: ["albHealth", "nginxUpstream", "nginxHttp"],
+    takeaway: ["Write down the count and the failure mode", "A check of / does not prove a database is reachable unless that check uses the dependency. Choose how many failures eject a target and how many successes return it. If every registered target in an Application Load Balancer target group is unhealthy, the load balancer fails open and still routes to those targets. If the group has no registered targets, it returns HTTP 503 instead. NGINX does not mark the only server in an upstream group unavailable."],
+    refs: ["albHealth", "albTrouble", "nginxUpstream", "nginxHttp"],
     quiz: [
       ["How many consecutive failed checks does an Application Load Balancer require by default before a target is unhealthy?", ["1", "2", "5"], 1, "UnhealthyThresholdCount defaults to 2.", "albHealth"],
       ["B is already out. The return threshold is 2 and B has 1 success. Where do new requests go in this lab?", ["Only to A", "Only to B", "A and B split them"], 0, "One success is below the return threshold, so B stays out.", "albHealth"]

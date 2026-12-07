@@ -67,7 +67,7 @@ const loadBalancingLabs = {
   },
   24: {
     title: "Watch B leave and rejoin",
-    description: "B leaves after 2 consecutive failed probes and rejoins after 2 consecutive successes. The successes are counted after that failure streak. A stays healthy. New requests split evenly while B is in, and an odd leftover goes to A. This is the lab's count, not the AWS default return count of 5.",
+    description: "B leaves after 2 consecutive failed probes and rejoins after 2 consecutive successes. The successes are counted after that failure streak. A stays healthy. New requests split evenly while B is in, and an odd leftover goes to A. This is the lab's return count of 2, not the Application Load Balancer HealthyThresholdCount default of 5.",
     fields: [
       { key: "failures", label: "Consecutive failures on B", value: 3, min: 0, max: 10 },
       { key: "successes", label: "Successes after those failures", value: 1, min: 0, max: 10 },
