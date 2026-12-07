@@ -1,26 +1,47 @@
 "use strict";
 
+const PANEL_LANGUAGE = { Python: "python", JavaScript: "javascript", SQL: "sql" };
+let editorLoader;
+let helpSerial = 0;
+
+function loadCodeEditor() {
+  if (globalThis.mountCodeEditor) return Promise.resolve();
+  editorLoader ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "./coding/editor.js";
+    script.onload = () => (globalThis.mountCodeEditor ? resolve() : reject(new Error("missing editor")));
+    script.onerror = () => reject(new Error("The code editor could not load."));
+    document.head.append(script);
+  });
+  return editorLoader;
+}
+
+function starterFor(language, check) {
+  if (!check) return "";
+  if (language === "Python") return `${check.signature}\n    pass`;
+  if (language === "SQL") return "-- Write your SQL here.\n";
+  if (String(check.signature).startsWith("class ")) return `${check.signature} {\n    // Write your solution here.\n}\n`;
+  return `${check.signature} {\n    // Write your solution here.\n}`;
+}
+
 function codingEditor(language, check, explanation) {
-  const config = encodeURIComponent(JSON.stringify({ language, check, explanation }));
+  const helpId = `coding-help-${helpSerial += 1}`;
+  const config = encodeURIComponent(JSON.stringify({ language, check, explanation, helpId }));
   return `<form class="code-practice" data-coding-practice="${config}">
     <div class="code-editor">
       <div class="code-editor-toolbar">
-        <label for="hand-coding-editor">Your code</label>
+        <span class="code-editor-label">Your code</span>
         <div class="code-editor-tools">
           <button class="button" type="button" data-code-copy>Copy code</button>
           <button class="button" type="button" data-code-paste>Paste</button>
         </div>
       </div>
-      <div class="code-editor-body">
-        <div class="code-editor-gutter" aria-hidden="true"><div>1</div></div>
-        <textarea id="hand-coding-editor" name="code" rows="7" maxlength="8000" wrap="off"
-          aria-describedby="hand-coding-help" spellcheck="false" autocorrect="off" autocapitalize="off" required></textarea>
-      </div>
+      <div class="code-editor-mount" data-code-mount></div>
     </div>
-    <p id="hand-coding-help" class="meta">${check ? "Tests run in your browser." : "Run this exercise in your local environment."}</p>
+    <p id="${helpId}" class="meta">${check ? "Tests run in your browser. A run that never finishes is stopped." : "Run this exercise in your local environment."}</p>
     <p class="meta code-clipboard-status" data-code-clipboard role="status"></p>
     ${check ? `<div class="controls">
-      <button class="button primary" type="submit">Run tests</button>
+      <button class="button primary" type="submit" disabled>Run tests</button>
       <p class="feedback" data-code-status role="status"></p>
     </div>
     <ul class="code-practice-results" hidden></ul>
@@ -69,32 +90,18 @@ function addCodingWalkthrough(solution, explanation) {
 function connectCodingPractice(root) {
   const form = root.querySelector("[data-coding-practice]");
   if (!form) return () => {};
-  const { language, check, explanation } = JSON.parse(decodeURIComponent(form.dataset.codingPractice));
+  const { language, check, explanation, helpId } = JSON.parse(decodeURIComponent(form.dataset.codingPractice));
   const section = form.closest("section");
   const solution = section.querySelector("[data-code-solution]");
   addCodingWalkthrough(solution, explanation);
-  const editor = form.elements.code;
-  const gutter = form.querySelector(".code-editor-gutter > div");
   const clipStatus = form.querySelector("[data-code-clipboard]");
   const paste = form.querySelector("[data-code-paste]");
-  const starter = check ? language === "Python"
-    ? `${check.signature}\n    pass`
-    : `${check.signature} {\n    // Write your solution here.\n}` : "";
-  editor.value = starter;
-  let lineCount = 0;
-
-  function syncScroll() {
-    gutter.style.transform = `translateY(-${editor.scrollTop}px)`;
-  }
-
-  function syncLines() {
-    const count = editor.value.split("\n").length;
-    if (count !== lineCount) {
-      gutter.textContent = Array.from({ length: count }, (_, index) => index + 1).join("\n");
-      lineCount = count;
-    }
-    syncScroll();
-  }
+  const mount = form.querySelector("[data-code-mount]");
+  const starter = starterFor(language, check);
+  let editor;
+  let stopTests = () => {};
+  let cancelled = false;
+  let onEditorChange = () => { clipStatus.textContent = ""; };
 
   async function copyText(text, label, feedback, selectText) {
     try {
@@ -107,7 +114,8 @@ function connectCodingPractice(root) {
   }
 
   form.querySelector("[data-code-copy]").addEventListener("click", () => {
-    copyText(editor.value, "Code", clipStatus, () => { editor.focus(); editor.select(); });
+    if (!editor) return;
+    copyText(editor.getValue(), "Code", clipStatus, () => editor.selectAll());
   });
   section.querySelector("[data-copy-solution]").addEventListener("click", () => {
     copyText(solution.textContent, "Solution", section.querySelector("[data-solution-status]"), () => {
@@ -119,61 +127,85 @@ function connectCodingPractice(root) {
     });
   });
   paste.addEventListener("click", async () => {
+    if (!editor) return;
     try {
       const text = await navigator.clipboard.readText();
-      if (!form.isConnected || editor.readOnly) return;
+      if (!form.isConnected) return;
       if (!text) {
         clipStatus.textContent = "Your clipboard is empty.";
         return;
       }
-      const start = editor.selectionStart;
-      const end = editor.selectionEnd;
-      const replaceStarter = start === end && editor.value === starter;
-      const from = replaceStarter ? 0 : start;
-      const to = replaceStarter ? editor.value.length : end;
-      const room = editor.maxLength - (editor.value.length - (to - from));
-      editor.setRangeText(text.slice(0, room), from, to, "end");
+      const replaceStarter = editor.getValue() === starter;
+      if (replaceStarter) editor.setValue("");
+      const truncated = editor.insert(text);
       editor.focus();
-      editor.dispatchEvent(new Event("input", { bubbles: true }));
-      clipStatus.textContent = text.length > room ? "Pasted up to the editor’s character limit." : "Code pasted.";
+      clipStatus.textContent = truncated ? "Pasted up to the editor’s character limit." : "Code pasted.";
     } catch {
       editor.focus();
       clipStatus.textContent = "Use your device’s Paste command in the editor.";
     }
   });
-  editor.addEventListener("scroll", syncScroll);
-  editor.addEventListener("input", () => {
-    syncLines();
-    clipStatus.textContent = "";
-  });
-  syncLines();
 
-  if (check) return connectCodingTests(form, language, check, editor, paste);
-  form.addEventListener("submit", event => event.preventDefault());
-  return () => {};
+  loadCodeEditor().then(() => {
+    if (cancelled || !form.isConnected) return;
+    editor = mountCodeEditor(mount, {
+      language: PANEL_LANGUAGE[language] || "javascript",
+      value: starter,
+      describedBy: helpId,
+      onChange() { onEditorChange(); }
+    });
+    if (check) {
+      stopTests = connectCodingTests(form, language, check, editor, paste, reset => {
+        onEditorChange = () => {
+          clipStatus.textContent = "";
+          reset();
+        };
+      });
+    }
+    else form.addEventListener("submit", event => event.preventDefault());
+  }).catch(() => {
+    const status = form.querySelector("[data-code-status]");
+    if (!status) return;
+    status.dataset.result = "retry";
+    status.textContent = "The code editor could not load. Reload the page and try again.";
+  });
+
+  return () => {
+    cancelled = true;
+    stopTests();
+    editor?.destroy();
+  };
 }
 
-function connectCodingTests(form, language, check, editor, paste) {
+function runnerRequest(language, check, code) {
+  return {
+    language: PANEL_LANGUAGE[language],
+    code,
+    signature: check.signature,
+    timeoutMs: globalThis.RUNNER_TIMEOUT_MS,
+    tests: check.tests.map((test, index) => ({
+      name: test.name || test[2] || `Test ${index + 1}`,
+      check: test.check || test[0],
+      expected: test.expected || test[1]
+    }))
+  };
+}
+
+function connectCodingTests(form, language, check, editor, paste, watchEdits) {
   const button = form.querySelector("[type=submit]");
   const status = form.querySelector("[data-code-status]");
   const results = form.querySelector("ul");
   const output = form.querySelector("[data-code-output]");
   const printedOutput = output.querySelector("pre");
-  let disposeRunner;
-  let timeout;
-
-  function stop() {
-    clearTimeout(timeout);
-    disposeRunner?.();
-    disposeRunner = undefined;
-    button.disabled = false;
-    paste.disabled = false;
-    editor.readOnly = false;
-  }
+  let active;
+  button.disabled = false;
 
   function resetFeedback() {
     status.textContent = "";
     delete status.dataset.result;
+    delete status.dataset.runStatus;
+    delete status.dataset.errorType;
+    delete status.dataset.runMs;
     results.hidden = true;
     results.replaceChildren();
     output.hidden = true;
@@ -181,136 +213,89 @@ function connectCodingTests(form, language, check, editor, paste) {
     printedOutput.textContent = "";
   }
 
-  function showFeedback(message) {
-    stop();
-    const { results: cases, error, output: printed } = message ?? {};
-    if (typeof printed === "string" && printed) {
-      printedOutput.textContent = printed;
+  function release(run) {
+    if (active !== run) return;
+    active = undefined;
+    button.disabled = false;
+    paste.disabled = false;
+    editor.setReadOnly(false);
+  }
+
+  function showResult(run, result) {
+    if (active !== run || !form.isConnected) return;
+    release(run);
+    if (!result || result.status === "killed") return;
+    status.dataset.runStatus = result.status;
+    status.dataset.errorType = result.errorType || "";
+    status.dataset.runMs = String(result.durationMs ?? "");
+    if (result.stdout) {
+      printedOutput.textContent = result.stdout;
       output.hidden = false;
     }
-    const validCases = Array.isArray(cases) && cases.length === check.tests.length &&
-      cases.every(result => result && typeof result.passed === "boolean");
-    if (error || !validCases) {
+    const cases = Array.isArray(result.tests) ? result.tests : [];
+    const graded = result.status === "ok" && cases.length === check.tests.length &&
+      cases.every(entry => entry && typeof entry.passed === "boolean");
+    if (!graded) {
       status.dataset.result = "retry";
-      status.textContent = error || "The runner returned an incomplete result. Try again.";
+      if (result.status === "timeout") {
+        status.textContent = result.stderr;
+      } else {
+        const label = result.errorType || "Error";
+        const detail = result.stderr || "The runner returned an incomplete result. Try again.";
+        status.textContent = detail.startsWith(label) ? detail : `${label}: ${detail}`;
+      }
       return;
     }
-    const passed = cases.filter(result => result.passed).length;
+    const passed = cases.filter(entry => entry.passed).length;
     status.dataset.result = passed === cases.length ? "correct" : "retry";
     status.textContent = `${passed} of ${cases.length} tests passed.`;
     if (typeof reportLabCount === "function") reportLabCount(passed === cases.length);
-    results.replaceChildren(...cases.map((result, index) => {
-      const [expression, expected, name] = check.tests[index];
+    results.replaceChildren(...cases.map((entry, index) => {
+      const spec = check.tests[index];
       const item = document.createElement("li");
       const title = document.createElement("strong");
       const call = document.createElement("code");
       const detail = document.createElement("p");
-      title.textContent = `${result.passed ? "Pass" : "Fail"} · ${name || `Test ${index + 1}`}`;
-      call.textContent = expression;
-      detail.textContent = result.error
-        ? `Expected ${expected}. ${result.error}`
-        : `Expected ${expected}. Returned ${result.actual}.`;
-      item.dataset.result = result.passed ? "pass" : "fail";
+      title.textContent = `${entry.passed ? "Pass" : "Fail"} · ${entry.name || spec[2] || `Test ${index + 1}`}`;
+      call.textContent = spec.check || spec[0];
+      detail.textContent = entry.message || "No result message.";
+      item.dataset.result = entry.passed ? "pass" : "fail";
       item.append(title, call, detail);
       return item;
     }));
     results.hidden = false;
   }
 
-  editor.addEventListener("input", resetFeedback);
+  watchEdits(resetFeedback);
+
   form.addEventListener("submit", event => {
     event.preventDefault();
-    if (disposeRunner) return;
+    if (active) return;
     resetFeedback();
+    const request = runnerRequest(language, check, editor.getValue());
+    if (!request.language || !globalThis.RUNNER_LANGUAGES?.includes(request.language)) {
+      status.dataset.result = "retry";
+      status.dataset.errorType = "RunnerError";
+      status.textContent = "RunnerError: This exercise is not on the shared runner yet.";
+      return;
+    }
     status.textContent = "Running tests…";
     button.disabled = true;
     paste.disabled = true;
-    editor.readOnly = true;
-
-    const unavailable = () => showFeedback({ error: "The code runner could not start. Reload the page and try again." });
-    const payload = { source: editor.value, signature: check.signature, tests: check.tests };
-    try {
-      if (language === "Python") {
-        const worker = new Worker("./coding/run-python.js");
-        disposeRunner = () => worker.terminate();
-        worker.onmessage = event => showFeedback(event.data);
-        worker.onerror = event => { event.preventDefault(); unavailable(); };
-        worker.postMessage(payload);
-      } else {
-        disposeRunner = startJavaScriptTests(payload, showFeedback);
-      }
-      timeout = setTimeout(() => {
-        showFeedback({ error: "The run timed out. Check for an unfinished loop and try again." });
-      }, 6000);
-    } catch {
-      unavailable();
-    }
+    editor.setReadOnly(true);
+    const run = runCode(request);
+    active = run;
+    run.result.then(result => showResult(run, result)).catch(() => {
+      showResult(run, { status: "error", errorType: "RunnerError", stderr: "The code runner could not start. Reload the page and try again.", tests: [] });
+    });
   });
-  return stop;
-}
 
-function startJavaScriptTests(payload, onResult) {
-  const sandbox = document.createElement("iframe");
-  sandbox.hidden = true;
-  sandbox.title = "JavaScript exercise runner";
-  sandbox.setAttribute("sandbox", "allow-scripts");
-  // A blob worker inherits the opaque origin and network restrictions of this frame.
-  sandbox.srcdoc = `<!doctype html>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:">
-    <script>
-      addEventListener("message", event => {
-        if (event.source !== parent) return;
-        const { script, payload } = event.data;
-        const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
-        const worker = new Worker(url);
-        worker.onmessage = event => {
-          parent.postMessage(event.data, "*");
-          worker.terminate();
-          URL.revokeObjectURL(url);
-        };
-        worker.onerror = () => parent.postMessage({ error: "The JavaScript runner could not start." }, "*");
-        worker.postMessage(payload);
-      }, { once: true });
-    </script>`;
-  const receive = event => {
-    if (event.source === sandbox.contentWindow && event.origin === "null") onResult(event.data);
-  };
-  window.addEventListener("message", receive);
-  sandbox.addEventListener("load", () => {
-    sandbox.contentWindow.postMessage({ script: `(${javaScriptTestWorker.toString()})();`, payload }, "*");
-  }, { once: true });
-  document.body.append(sandbox);
   return () => {
-    window.removeEventListener("message", receive);
-    sandbox.remove();
-  };
-}
-
-function javaScriptTestWorker() {
-  const sendResult = self.postMessage.bind(self);
-  self.onmessage = ({ data: { source, tests } }) => {
-    let output = "";
-    const print = (...values) => {
-      if (output.length < 2000) output += (values.map(String).join(" ") + "\n").slice(0, 2000 - output.length);
-    };
-    const errorText = error => String(error).slice(0, 500);
-    try {
-      const expressions = tests.map(([expression, expected]) => `() => [(${expression}), (${expected})]`);
-      const load = new Function("console", `"use strict";\n${source}\nreturn [${expressions.join(",")}];`);
-      const checks = load({ log: print, info: print, warn: print, error: print, assert: (value, ...message) => {
-        if (!value) print("Assertion failed.", ...message);
-      } });
-      const results = checks.map(check => {
-        try {
-          const [actual, expected] = check();
-          return { passed: actual === expected, actual: String(JSON.stringify(actual) ?? actual).slice(0, 150) };
-        } catch (error) {
-          return { passed: false, error: errorText(error) };
-        }
-      });
-      sendResult({ results, output });
-    } catch (error) {
-      sendResult({ error: errorText(error), output });
-    }
+    const run = active;
+    active = undefined;
+    run?.cancel();
+    button.disabled = false;
+    paste.disabled = false;
+    editor.setReadOnly(false);
   };
 }

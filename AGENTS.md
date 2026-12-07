@@ -10,6 +10,7 @@ Short index for Cursor and other coding agents working in this repository.
 | Request-flow SVG/GSAP | [docs/simulations/request-flow.md](./docs/simulations/request-flow.md) + skill `.cursor/skills/request-flow-simulation/SKILL.md` |
 | Skill pack / build / viewer | [docs/skill-pack/integration.md](./docs/skill-pack/integration.md) + `.cursor/skills/skill-pack-integration/SKILL.md` |
 | Choosing lab vs flow vs pack | [docs/simulations/integration-matrix.md](./docs/simulations/integration-matrix.md) |
+| Coding checks / runner | [docs/coding/runner.md](./docs/coding/runner.md) |
 
 ## Verify
 
@@ -43,6 +44,9 @@ Manual: `#skills/5` — store launch, interactive flow pair, step-through, capac
 | `scripts/check.mjs` | Collection validation, quiz and lab checks, and the broken-entry probe |
 | `scripts/build-pages.mjs` | Astro build into a chosen directory |
 | `scripts/fingerprint-site.mjs` | Content hashes for scripts, styles, skill-pack, simulations, coding, and brand |
+| `site/coding/runner.js` | Shared `runCode` contract for every coding check |
+| `site/coding/editor-src.mjs` | CodeMirror 6 editor. Rebuild with `npm run bundle-editor` |
+| `docs/coding/runner.md` | Runner request, result, and how to add a check |
 
 ## Guardrails
 

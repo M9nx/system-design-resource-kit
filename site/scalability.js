@@ -17,6 +17,11 @@ const pathCapacityCases = [
 ];
 const pathCapacitySignature = "def path_capacity(healthy_servers, per_server, db_limit):";
 const pathCapacityCall = args => `path_capacity(${args.join(", ")})`;
+skillCodingChecks[5] = {
+  language: "python",
+  signature: pathCapacitySignature,
+  tests: pathCapacityCases.map(({ name, args, expected }) => [pathCapacityCall(args), String(expected), name])
+};
 
 function pathCapacityPractice() {
   const examples = pathCapacityCases.slice(0, 3);
@@ -27,10 +32,7 @@ function pathCapacityPractice() {
     "First find the combined capacity of the healthy API copies. Compare it with the database limit.",
     `${pathCapacitySignature}\n    api_limit = healthy_servers * per_server\n    return min(api_limit, db_limit)\n\n${examples.map(({ args, expected }) => `assert ${pathCapacityCall(args)} == ${expected}`).join("\n")}`,
     "capacity"
-  ], {
-    signature: pathCapacitySignature,
-    tests: pathCapacityCases.map(({ name, args, expected }) => [pathCapacityCall(args), String(expected), name])
-  }, skillCodingExplanations[5]);
+  ], skillCodingChecks[5], skillCodingExplanations[5]);
 }
 
 function scalabilityContent() {

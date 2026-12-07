@@ -1,0 +1,105 @@
+import { expect, test } from "@playwright/test";
+import { baselineCodingChecks } from "../scripts/coding-runner-audit.mjs";
+import { fillCode, runSolution } from "./code-editor.mjs";
+
+const timeoutCopy = "The run timed out. An infinite loop was stopped. You can edit the code and run tests again.";
+
+async function expectGrade(page, result) {
+  const status = page.locator("[data-code-status]");
+  await expect(status).toHaveAttribute("data-result", result, { timeout: 15_000 });
+  return status;
+}
+
+test("every baseline coding check grades a right answer through the runner", async ({ page }) => {
+  test.setTimeout(180_000);
+  expect(baselineCodingChecks).toHaveLength(21);
+  for (const item of baselineCodingChecks) {
+    await page.goto(item.path);
+    await runSolution(page);
+    await page.getByRole("button", { name: "Run tests" }).click();
+    const status = await expectGrade(page, "correct");
+    await expect(status).toHaveAttribute("data-run-status", "ok");
+    await expect(status).toContainText(/tests passed/);
+  }
+});
+
+test("JavaScript right, wrong, and broken programs report distinct results", async ({ page }) => {
+  await page.goto("/#skills/8");
+  await fillCode(page, "function coordinatedWrite(split, roundTripMs) {\n  if (split) return null;\n  return 20 + roundTripMs;\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expectGrade(page, "correct");
+
+  await fillCode(page, "function coordinatedWrite() {\n  return 1;\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const wrong = await expectGrade(page, "retry");
+  await expect(wrong).toHaveAttribute("data-run-status", "ok");
+  await expect(wrong).toContainText("0 of 2 tests passed.");
+  await expect(page.locator(".code-practice-results li").first()).toContainText("Fail");
+
+  await fillCode(page, "function coordinatedWrite( {\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const broken = await expectGrade(page, "retry");
+  await expect(broken).toHaveAttribute("data-error-type", "SyntaxError");
+  await expect(broken).toContainText("SyntaxError");
+});
+
+test("a JavaScript infinite loop is stopped and the page can run again", async ({ page }) => {
+  test.setTimeout(30_000);
+  await page.goto("/#skills/8");
+  await fillCode(page, "function coordinatedWrite() {\n  while (true) {}\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const status = page.locator("[data-code-status]");
+  await expect(status).toHaveText(timeoutCopy, { timeout: 15_000 });
+  await expect(status).toHaveAttribute("data-run-status", "timeout");
+  await expect(status).toHaveAttribute("data-error-type", "Timeout");
+  await expect(page.getByRole("button", { name: "Run tests" })).toBeEnabled();
+  await runSolution(page);
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expectGrade(page, "correct");
+});
+
+test("sandboxed JavaScript cannot read the page localStorage or DOM", async ({ page }) => {
+  await page.goto("/#skills/8");
+  await page.evaluate(() => localStorage.setItem("sdrk-sandbox-probe", "sandbox-secret-value"));
+  await fillCode(page, "function coordinatedWrite() {\n  return localStorage.getItem('sdrk-sandbox-probe') + document.body.textContent;\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expectGrade(page, "retry");
+  const results = page.locator(".code-practice-results");
+  await expect(results).toContainText(/ReferenceError|SecurityError/);
+  await expect(results).not.toContainText("sandbox-secret-value");
+  await expect(page.locator("[data-code-status]")).not.toContainText("sandbox-secret-value");
+  const stored = await page.evaluate(() => localStorage.getItem("sdrk-sandbox-probe"));
+  expect(stored).toBe("sandbox-secret-value");
+  await page.evaluate(() => localStorage.removeItem("sdrk-sandbox-probe"));
+});
+
+test("Python right, wrong, broken, and infinite programs stay on the runner", async ({ page }) => {
+  test.setTimeout(30_000);
+  await page.goto("/#skills/6");
+  await fillCode(page, "def finish_times(jobs, workers, service_ms):\n    return [(job // workers + 1) * service_ms for job in range(jobs)]\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expectGrade(page, "correct");
+
+  await fillCode(page, "def finish_times(jobs, workers, service_ms):\n    return [0]\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const wrong = await expectGrade(page, "retry");
+  await expect(wrong).toHaveAttribute("data-run-status", "ok");
+  await expect(wrong).toContainText("0 of 2 tests passed.");
+
+  await fillCode(page, "def finish_times(jobs, workers, service_ms)\n    return []\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const broken = page.locator("[data-code-status]");
+  await expect(broken).toHaveAttribute("data-result", "retry", { timeout: 15_000 });
+  await expect(broken).toHaveAttribute("data-run-status", "error");
+  const errorType = await broken.getAttribute("data-error-type");
+  expect(errorType).toBeTruthy();
+  await expect(broken).toContainText(errorType);
+
+  await fillCode(page, "def finish_times(jobs, workers, service_ms):\n    while True:\n        pass\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expect(broken).toHaveText(timeoutCopy, { timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Run tests" })).toBeEnabled();
+  await fillCode(page, "def finish_times(jobs, workers, service_ms):\n    return [(job // workers + 1) * service_ms for job in range(jobs)]\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expectGrade(page, "correct");
+});

@@ -16,7 +16,7 @@ For conduct concerns, see the [Code of Conduct](./CODE_OF_CONDUCT.md). For suspe
 
 ## Set up a local preview
 
-Use Git and Node.js 22.23.4 or newer. The GitHub Pages workflow uses Node.js 24. The site is an Astro app: `npm run dev` serves the current lesson pages, and `npm run build` writes the Pages output. Lesson widgets stay classic scripts in `site/` with vendored GSAP and Skulpt. React is installed so a later change can add an island without another toolchain.
+Use Git and Node.js 22.23.4 or newer. The GitHub Pages workflow uses Node.js 24. The site is an Astro app: `npm run dev` serves the current lesson pages, and `npm run build` writes the Pages output. Lesson widgets stay classic scripts in `site/` with vendored GSAP and Skulpt. Coding checks go through the shared runner and the bundled CodeMirror editor. React is installed so a later change can add an island without another toolchain.
 
 Fork the repository, replace `YOUR-USERNAME` in the clone URL, and start a branch for your change.
 
@@ -42,6 +42,7 @@ Keep the dev server running while you edit and refresh the page after each chang
 | Source and reference links | [`site/references.js`](./site/references.js) |
 | Full lessons and their labs | [`site/scalability.js`](./site/scalability.js), [`site/fundamentals.js`](./site/fundamentals.js), [`site/networking.js`](./site/networking.js), [`site/load-balancing.js`](./site/load-balancing.js), and the matching lab or model files |
 | Routes, lesson rendering, and styling | [`site/app.js`](./site/app.js), [`site/lesson-view.js`](./site/lesson-view.js), and [`site/style.css`](./site/style.css) |
+| In-browser coding checks | [`docs/coding/runner.md`](./docs/coding/runner.md), [`site/coding/runner.js`](./site/coding/runner.js), and [`site/coding-checks.js`](./site/coding-checks.js). Call `runCode`. Do not add another executor. |
 
 ### Lessons and curriculum
 

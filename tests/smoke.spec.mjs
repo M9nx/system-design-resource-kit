@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { fillCode } from "./code-editor.mjs";
 
 const sheet = /1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/;
 const routes = [
@@ -109,7 +110,7 @@ test("latency lesson lab and Python check stay on the skill page", async ({ page
   await page.waitForFunction(() => [...document.images].some(img => img.src.includes("/skill-pack/") && img.complete && img.naturalWidth > 0));
   const background = await page.locator(".lesson-art").evaluate(element => getComputedStyle(element).backgroundImage);
   expect(background).toMatch(/fundamentals-art\.[0-9a-f]{12}\.webp/);
-  await page.getByRole("textbox", { name: "Your code" }).fill("def finish_times(jobs, workers, service_ms):\n    return [(job // workers + 1) * service_ms for job in range(jobs)]\n");
+  await fillCode(page, "def finish_times(jobs, workers, service_ms):\n    return [(job // workers + 1) * service_ms for job in range(jobs)]\n");
   await page.getByRole("button", { name: "Run tests" }).click();
   const result = page.locator("[data-code-status]");
   await expect(result).toHaveText("2 of 2 tests passed.");
@@ -171,7 +172,7 @@ test("error budget workshop runs its lab, quiz, and coding check", async ({ page
   const quiz = page.getByRole("group", { name: /99\.9% success target covers 10,000/ });
   await quiz.getByRole("radio", { name: "10", exact: true }).check();
   await expect(quiz.locator(".feedback")).toContainText("Correct");
-  await page.getByRole("textbox", { name: "Your code" }).fill("function retryDelay(step) {\n  return Math.min(800, 100 * 2 ** step);\n}\n");
+  await fillCode(page, "function retryDelay(step) {\n  return Math.min(800, 100 * 2 ** step);\n}\n");
   await page.getByRole("button", { name: "Run tests" }).click();
   const status = page.locator("[data-code-status]");
   await expect(status).toHaveText("3 of 3 tests passed.");
@@ -190,8 +191,7 @@ test("upcoming skills omit an empty worked example", async ({ page }) => {
 test("in-browser coding check reports a result", async ({ page }) => {
   await page.goto("/#skills/8");
   await expect(page.getByRole("heading", { level: 2, name: "Hand coding" })).toBeVisible();
-  const editor = page.getByRole("textbox", { name: "Your code" });
-  await editor.fill("function coordinatedWrite(split, roundTripMs) {\n  if (split) return null;\n  return 20 + roundTripMs;\n}\n");
+  await fillCode(page, "function coordinatedWrite(split, roundTripMs) {\n  if (split) return null;\n  return 20 + roundTripMs;\n}\n");
   await page.getByRole("button", { name: "Run tests" }).click();
   const status = page.locator("[data-code-status]");
   await expect(status).toHaveText("2 of 2 tests passed.");
@@ -204,7 +204,7 @@ test("request lab traces a request and runs its Python check", async ({ page }) 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("From URL to page");
   await page.getByRole("button", { name: "Next step" }).click();
   await expect(page.locator("#stage-title")).toHaveText("Find the server");
-  await page.getByRole("textbox", { name: "Your code" }).fill("def get_status(path, pages):\n    if path in pages:\n        return 200\n    return 404\n");
+  await fillCode(page, "def get_status(path, pages):\n    if path in pages:\n        return 200\n    return 404\n");
   await page.getByRole("button", { name: "Run tests" }).click();
   const status = page.locator("[data-code-status]");
   await expect(status).toHaveText("3 of 3 tests passed.");
