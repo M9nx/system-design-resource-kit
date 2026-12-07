@@ -78,6 +78,11 @@ const phaseCodingChecks = {
   3: { language: "python", signature: "def encode62(n):", tests: [
     ["encode62(0)", "'0'"], ["encode62(61)", "'z'"], ["encode62(62)", "'10'"], ["encode62(3844)", "'100'"]
   ] },
+  5: { language: "javascript", signature: "class Spot", tests: [
+    ["(() => { const spot = new Spot(); return spot.tryOccupy(); })()", "true", "First call takes a free spot"],
+    ["(() => { const spot = new Spot(); spot.tryOccupy(); return spot.tryOccupy(); })()", "false", "Second call on the same spot loses"],
+    ["(() => { const first = new Spot(); const second = new Spot(); return first.tryOccupy() && second.tryOccupy(); })()", "true", "Each spot has its own lock"]
+  ] },
   4: { language: "javascript", signature: "function retryDelay(step)", tests: [
     ["retryDelay(0)", "100"], ["retryDelay(2)", "400"], ["retryDelay(9)", "800"]
   ] }

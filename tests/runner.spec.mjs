@@ -144,6 +144,20 @@ test("Phase 1 SQL workshop grades right, wrong, broken, and infinite programs lo
   expect(blocked).toEqual([]);
 });
 
+test("Phase 5 parking drill keeps the lock pattern and grades in JavaScript", async ({ page }) => {
+  await page.goto("/#workshops/parking-race-lab");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parking race lab");
+  await expect(page.getByRole("button", { name: "Run tests" })).toBeEnabled();
+  await runSolution(page);
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expectGrade(page, "correct");
+  await fillCode(page, "class Spot {\n  tryOccupy() { return false; }\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const wrong = await expectGrade(page, "retry");
+  await expect(wrong).toHaveAttribute("data-run-status", "ok");
+  await expect(wrong).toContainText("1 of 3 tests passed.");
+});
+
 test("Pyodide loads only when a Python exercise runs", async ({ page }) => {
   test.setTimeout(60_000);
   const urls = [];

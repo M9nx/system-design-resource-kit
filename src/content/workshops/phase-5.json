@@ -61,11 +61,11 @@
     ]
   ],
   "code": [
-    "Java",
-    "Write a Spot class with tryOccupy(). The first call on a free spot returns true. Later calls return false. Make the operation safe for two threads that share one Spot.",
+    "JavaScript",
+    "Write a Spot class with tryOccupy(). The first call on a free spot returns true. A later call on the same spot returns false. Keep the availability check and the update in one locked section. That is the same rule as a Java synchronized method when two gates share one Spot.",
     "new Spot().tryOccupy() → true\nSecond call on the same Spot → false",
-    "Synchronize the method so both threads use the same object's lock.",
-    "class Spot {\n    private boolean occupied;\n\n    synchronized boolean tryOccupy() {\n        if (occupied) return false;\n        occupied = true;\n        return true;\n    }\n}",
+    "Give the spot its own lock. Read occupied and set it before releasing that lock.",
+    "class Spot {\n  constructor() {\n    this.occupied = false;\n  }\n\n  tryOccupy() {\n    return this.withLock(() => {\n      if (this.occupied) return false;\n      this.occupied = true;\n      return true;\n    });\n  }\n\n  withLock(action) {\n    if (this.lock) return false;\n    this.lock = true;\n    try {\n      return action();\n    } finally {\n      this.lock = false;\n    }\n  }\n}\n\nconsole.assert((() => { const spot = new Spot(); return spot.tryOccupy(); })() === true);\nconsole.assert((() => { const spot = new Spot(); spot.tryOccupy(); return spot.tryOccupy(); })() === false);\nconsole.assert((() => { const first = new Spot(); const second = new Spot(); return first.tryOccupy() && second.tryOccupy(); })() === true);",
     "threads"
   ]
 }

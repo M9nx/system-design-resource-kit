@@ -241,15 +241,33 @@ const phaseCodingExplanations = [
     "Checks that a large step stays capped at 800 ms."
   ],
   [
-    "Declares a class representing one shared parking spot.",
-    "Stores whether this spot is occupied. Java initializes the boolean field to false.",
+    "Declares a class for one parking spot.",
+    "Starts the constructor. A new spot begins free.",
+    "Records that this spot is not occupied yet.",
+    "Closes the constructor.",
     null,
-    "Locks the current Spot instance for the method call so two threads cannot check and update it at the same time.",
-    "Returns false immediately if another caller already occupied the spot.",
-    "Marks the spot occupied while the method still holds the lock.",
-    "Returns true to the caller that acquired the spot.",
-    "Ends the synchronized method and releases the instance lock.",
-    "Closes the Spot class."
+    "Defines the check-and-update operation callers use to take the spot.",
+    "Runs the check and the update inside withLock, one section for this spot.",
+    "Returns false when the spot is already taken.",
+    "Marks the spot occupied while the lock is still held.",
+    "Returns true to the caller that took the spot.",
+    "Closes the locked action.",
+    "Closes tryOccupy.",
+    null,
+    "withLock is this object's lock, the same role as a Java synchronized method.",
+    "Returns false if this spot's lock is already held.",
+    "Takes the lock before reading or writing occupied.",
+    "Starts the protected section.",
+    "Runs the check and the update before another caller can enter.",
+    "Releases the lock after the update, including when the action throws.",
+    "Clears the lock.",
+    "Closes the release section.",
+    "Closes withLock.",
+    "Closes the Spot class.",
+    null,
+    "Checks that the first call on a free spot returns true.",
+    "Checks that a second call on the same spot returns false.",
+    "Checks that two different spots do not share a lock."
   ]
 ];
 
