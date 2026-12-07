@@ -1,5 +1,7 @@
 {
   "phase": 5,
+  "slug": "parking-race-lab",
+  "title": "Parking race lab",
   "goal": "Turn requirements into objects with clear responsibilities, and learn what changes when a design reaches production.",
   "sections": [
     [

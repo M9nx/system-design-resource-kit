@@ -76,8 +76,11 @@ function parseWorkshop(item) {
   if (!Array.isArray(item.trace) || item.trace.length !== 3) throw new Error("Invalid workshop trace");
   if (!Array.isArray(item.quiz) || item.quiz.length === 0) throw new Error("Invalid workshop quiz");
   if (!Array.isArray(item.code) || item.code.length !== 6) throw new Error("Invalid workshop code");
+  if (typeof item.slug !== "string" || !slugPattern.test(item.slug)) throw new Error("Invalid workshop slug");
   return {
     phase: wholeNumber(item.phase, "workshop phase", 0, 5),
+    slug: item.slug,
+    title: requiredText(item.title, "workshop title"),
     goal: requiredText(item.goal, "workshop goal"),
     sections: item.sections,
     trace: item.trace,
@@ -149,7 +152,7 @@ export function curriculumSource(data) {
   const skillNotes = data.skills.map(skill => [String(skill.row), String(skill.phase), skill.reference, skill.explanation, skill.example]);
   const blockNotes = data.blocks.map(block => [String(block.row), String(block.phase), block.reference, block.explanation, block.limit, block.example]);
   const caseNotes = data.cases.map(item => [String(item.row), item.reference, item.requirements, item.stages, item.tradeoff, item.question, item.answer]);
-  const workshops = data.workshops.map(({ goal, sections, trace, quiz, code }) => ({ goal, sections, trace, quiz, code }));
+  const workshops = data.workshops.map(({ goal, sections, trace, quiz, code, slug, title }) => ({ goal, sections, trace, quiz, code, slug, title }));
   const skillMeta = data.skills.map(skill => ({
     row: skill.row,
     slug: skill.slug,

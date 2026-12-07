@@ -94,7 +94,7 @@ function roadmap() {
         <p>${escapeHtml(workshop.goal)}</p>
         <ul class="roadmap-steps">${workshop.sections.map(([title]) => `<li>${escapeHtml(title)}</li>`).join("")}</ul>
         <p class="meta">${counts}</p>
-        <div class="card-action"><a class="button${current ? " primary" : ""}" href="#phase-${index}">${current ? "Continue phase" : "Open phase"}</a></div>
+        <div class="card-action"><a class="button${current ? " primary" : ""}" href="#phase-${index}">${current ? "Continue phase" : "Open phase"}</a><a class="button" href="#workshops/${workshop.slug}">Phase workshop</a></div>
       </article>
     </li>`;
   }).join("");
@@ -322,6 +322,53 @@ function phaseSkillItems(phase) {
   return skillMeta.filter(skill => skill.phase === phase).sort((a, b) => a.row - b.row);
 }
 
+function phaseWorkshopSection(phase) {
+  const workshop = workshops[phase];
+  if (!workshop) return "";
+  return `<section class="panel phase-workshop" aria-labelledby="phase-workshop-title">
+    <h2 id="phase-workshop-title">Phase workshop</h2>
+    <p>The skills above are the lesson list. This workshop is the phase lab, quiz, and hand-coding exercise.</p>
+    <a class="button primary" data-phase-workshop href="#workshops/${workshop.slug}">${escapeHtml(workshop.title)}</a>
+  </section>`;
+}
+
+function connectWorkshop(phase) {
+  main.querySelectorAll("[data-trace]").forEach(connectTrace);
+  connectQuizzes(main);
+  const form = main.querySelector("[data-lab]");
+  if (form) {
+    form.addEventListener("submit", event => event.preventDefault());
+    form.addEventListener("input", () => updateLab(form));
+    updateLab(form);
+  }
+  connectCompletion("phases", phase, "Mark phase complete", "Completed · undo");
+}
+
+function workshopPage(phase) {
+  const workshop = workshops[phase];
+  if (!workshop) return roadmap();
+  const selected = study.phases.has(phase);
+  main.innerHTML = `<div class="shell content-section">
+    <p class="heading-row"><a href="#phase-${phase}">Phase ${phase} skills</a></p>
+    ${pageHeading(workshop.title, workshop.goal, `Phase ${phase} workshop`)}
+    <div class="phase-grid"><div class="phase-flow">
+      <section class="panel"><h2 class="heading-row">Study notes</h2>
+        ${workshop.sections.map(([title, detail, refs]) => `<article class="lesson"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(detail)}</p>${sourceLinks(refs)}</article>`).join("")}
+        ${phase === 0 ? '<div class="controls"><a class="button primary" href="#skills/5">Read the scalability lesson</a><a class="button" href="./request-lab.html">Open the browser request lab</a></div>' : ""}
+      </section>
+      ${labPanel(phase)}
+      <section class="panel">${trace(...workshop.trace)}</section>
+      ${quizPanel(workshop.quiz)}
+      ${codingPanel(workshop.code, phaseCodingChecks[phase], phaseCodingExplanations[phase])}
+    </div><aside class="sidebar">
+      <section class="panel"><h2>Phase progress</h2>
+        <p>Marking this workshop complete uses the same phase progress as the phase page.</p>
+        <button class="button complete" type="button" aria-pressed="${selected}">${selected ? "Completed · undo" : "Mark phase complete"}</button>
+      </section>
+    </aside></div></div>`;
+  connectWorkshop(phase);
+}
+
 function phasePage(phase) {
   const skills = phaseSkillItems(phase);
   const studied = skills.filter(skill => study.done.has(skill.row)).length;
@@ -339,7 +386,7 @@ function phasePage(phase) {
     ${pageHeading(phaseTitles[phase], summary, `Phase ${phase}`)}
     ${upcomingPhase
       ? `<p class="chip" data-phase-status="upcoming">Upcoming, no skills yet</p>`
-      : `<ol class="phase-skills">${items}</ol>
+      : `<ol class="phase-skills">${items}</ol>${phaseWorkshopSection(phase)}
     <div class="controls">
       <button class="button complete" type="button" aria-pressed="${selected}">${selected ? "Completed · undo" : "Mark phase complete"}</button>`}
     ${upcomingPhase ? `<div class="controls">` : ""}
@@ -632,7 +679,7 @@ function skillPage(row) {
       </aside>
       <div class="reader-content">
         ${scalability ? scalabilityContent() : illustrated ? illustratedLessonContent(row, illustrated) : `<section class="panel lesson-section" id="core-note" tabindex="-1">
-          <h2>Study note</h2><p>${escapeHtml(explanation)}</p><h3>Worked example</h3><p>${escapeHtml(example)}</p>
+          <h2>Study note</h2><p>${escapeHtml(explanation)}</p>${example ? `<h3>Worked example</h3><p>${escapeHtml(example)}</p>` : ""}
         </section><section class="panel lesson-section" id="references" tabindex="-1">
           <h2>References</h2>${sourceLinks(sources, sheetLink("Skills Matrix", row))}
         </section>`}
@@ -889,6 +936,7 @@ function locationRoute() {
   if (boot.kind === "skill") return `skills/${boot.row}`;
   if (boot.kind === "phase") return `phase-${boot.phase}`;
   if (boot.kind === "case") return `cases/${boot.row}`;
+  if (boot.kind === "workshop") return `workshops/${boot.slug}`;
   return "";
 }
 
@@ -928,6 +976,10 @@ function render(focus = false) {
   } else if (page === "skills" && /^\d+$/.test(subpage || "")) {
     active = page;
     skillPage(Number(subpage));
+  } else if (page === "workshops" && subpage) {
+    const workshopPhase = workshops.findIndex(item => item.slug === subpage);
+    if (workshopPhase >= 0) workshopPage(workshopPhase);
+    else roadmap();
   } else if (page === "cases" && /^\d+$/.test(subpage || "")) {
     active = page;
     casePage(Number(subpage));

@@ -58,6 +58,8 @@ const workshops = defineCollection({
   loader: glob({ pattern: "**/*.json", base: "./src/content/workshops" }),
   schema: z.object({
     phase: z.number().int().min(0).max(5),
+    slug: z.string().min(1),
+    title: z.string().min(1),
     goal: z.string().min(1),
     sections: z.array(z.tuple([z.string(), z.string(), z.array(z.string())])).min(1),
     trace: z.tuple([z.string(), z.string(), z.string()]),

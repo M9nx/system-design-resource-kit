@@ -5,12 +5,29 @@ import { selfTest as fingerprintSelfTest } from "./fingerprint-site.mjs";
 import { prepareCurriculum, probeBrokenEntry } from "./curriculum-model.mjs";
 
 fingerprintSelfTest();
-prepareCurriculum();
+const { data: curriculum } = prepareCurriculum();
 probeBrokenEntry();
 
 const site = new URL("../site/", import.meta.url);
 const file = name => readFileSync(new URL(name, site), "utf8");
 const repoFile = name => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
+const appSource = repoFile("site/app.js");
+const publishSource = repoFile("scripts/fingerprint-site.mjs");
+const emitted = repoFile("site/generated/curriculum.js");
+assert.match(appSource, /\$\{phaseWorkshopSection\(phase\)\}/);
+assert.match(appSource, /data-phase-workshop href="#workshops\/\$\{workshop\.slug\}"/);
+assert.match(appSource, /page === "workshops" && subpage/);
+assert.match(appSource, /boot\.kind === "workshop"/);
+assert.match(publishSource, /join\("workshops", `\$\{workshop\.slug\}\.html`\)/);
+assert.equal(curriculum.workshops.length, 6, "Expected one workshop for each of phases 0 through 5");
+const workshopSlugs = new Set();
+for (const [phase, workshop] of curriculum.workshops.entries()) {
+  assert.equal(workshop.phase, phase, `${workshop.slug} is not reachable from phase ${phase}`);
+  assert.equal(workshopSlugs.has(workshop.slug), false, `Duplicate workshop slug ${workshop.slug}`);
+  workshopSlugs.add(workshop.slug);
+  assert.match(emitted, new RegExp(`"slug":${JSON.stringify(workshop.slug)}`));
+  assert.match(emitted, new RegExp(`"title":${JSON.stringify(workshop.title)}`));
+}
 const context = createContext({ setTimeout, clearTimeout, setInterval, clearInterval });
 context.window = context;
 context.self = context;
@@ -87,6 +104,7 @@ runInContext(String.raw`
     expect(workshop.sections.every(section => section[2].every(hasRef)), "Missing workshop source");
     expect(workshop.quiz.every(q => q[1][q[2]] && hasRef(q[4])), "Invalid quiz answer or source");
     expect(hasRef(workshop.trace[2]) && hasRef(workshop.code[5]), "Missing practice source");
+    expect(Boolean(workshop.slug) && Boolean(workshop.title), "Workshop is missing the page linked from its phase");
   }
   const blogRows = readingTopics.flatMap(topic => topic.rows);
   expect(blogRows.length === catalog.blogs.length && new Set(blogRows).size === blogRows.length, "Unexpected blog coverage");

@@ -267,7 +267,7 @@ function assertPublished(distDir, finalPath) {
 
 function writeEntryPages(output) {
   const index = readFileSync(join(output, "index.html"), "utf8");
-  const { skills } = loadCollections();
+  const { skills, workshops } = loadCollections();
   const write = (relative, boot) => {
     const html = index.replace("</head>", `<script>window.__boot = ${JSON.stringify(boot)};</script>\n</head>`);
     const target = join(output, relative);
@@ -276,6 +276,7 @@ function writeEntryPages(output) {
   };
   for (const skill of skills) write(join("skills", `${skill.slug}.html`), { kind: "skill", row: skill.row, slug: skill.slug });
   for (let phase = 0; phase <= 6; phase += 1) write(join("phases", `${phase}.html`), { kind: "phase", phase });
+  for (const workshop of workshops) write(join("workshops", `${workshop.slug}.html`), { kind: "workshop", slug: workshop.slug, phase: workshop.phase });
 }
 
 export function publishClassicSite(distDir) {
