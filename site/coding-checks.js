@@ -47,6 +47,15 @@ const skillCodingChecks = {
   ] },
   20: { signature: "function upstream(path)", tests: [
     ["upstream('/books/7')", "'catalog'"], ["upstream('/covers/7')", "'images'"], ["upstream('/bookstore')", "null"]
+  ] },
+  21: { signature: "function inventoryUnserved(apiRequests, callsEach, copies, perCopy)", tests: [
+    ["inventoryUnserved(300, 2, 1, 200)", "400"], ["inventoryUnserved(300, 2, 3, 200)", "0"], ["inventoryUnserved(0, 2, 1, 200)", "0"]
+  ] },
+  23: { signature: "function ordersPool(layer, orders, images)", tests: [
+    ["ordersPool('l4', 80, 40)", "120"], ["ordersPool('l7', 80, 40)", "80"], ["ordersPool('l4', 0, 0)", "0"]
+  ] },
+  24: { signature: "function inRotation(failures, failureLimit, successes, successLimit)", tests: [
+    ["inRotation(3, 2, 1, 2)", "false"], ["inRotation(1, 2, 0, 2)", "true"], ["inRotation(3, 2, 2, 2)", "true"]
   ] }
 };
 

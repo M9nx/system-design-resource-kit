@@ -1,10 +1,11 @@
 const skillLessons = new Map();
 for (const [lessons, labs, artwork] of [
   [fundamentalLessons, fundamentalLabs, "fundamentals"],
-  [networkingLessons, networkingLabs, "networking"]
+  [networkingLessons, networkingLabs, "networking"],
+  [loadBalancingLessons, loadBalancingLabs, "networking"]
 ]) {
   Object.entries(lessons).forEach(([row, lesson], tile) => {
-    skillLessons.set(Number(row), { lesson, lab: labs[row], artwork, tile });
+    skillLessons.set(Number(row), { lesson, lab: labs[row], artwork, tile: lesson.artTile ?? tile });
   });
 }
 

@@ -115,6 +115,30 @@ test("latency lesson lab and Python check stay on the skill page", async ({ page
   await expect(result).toHaveAttribute("data-result", "correct");
 });
 
+test("load balancer placement lesson runs its lab, quiz, and coding check", async ({ page }) => {
+  await page.goto("/#skills/21");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Load balancer types and placement");
+  await expect(page.locator("[data-skill-status='complete']")).toHaveText("complete");
+  const status = page.locator("[data-lesson-lab-status]");
+  await expect(status).toHaveText("The public group serves all 300 API requests/s. 1 inventory copy finishes 200 of 600 calls/s, so 400 calls/s are unserved.");
+  await page.getByRole("spinbutton", { name: "Inventory copies" }).fill("3");
+  await expect(status).toHaveText("The public group serves all 300 API requests/s. 3 inventory copies finish all 600 calls/s.");
+  const quiz = page.getByRole("group", { name: /300 served API requests each make 2 inventory calls/ });
+  await quiz.getByRole("radio", { name: "400", exact: true }).check();
+  await expect(quiz.locator(".feedback")).toContainText("Correct");
+  await page.getByRole("textbox", { name: "Your code" }).fill("function inventoryUnserved(apiRequests, callsEach, copies, perCopy) {\n  const demand = apiRequests * callsEach;\n  const capacity = copies * perCopy;\n  return Math.max(0, demand - capacity);\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const result = page.locator("[data-code-status]");
+  await expect(result).toHaveText("3 of 3 tests passed.");
+  await expect(result).toHaveAttribute("data-result", "correct");
+  await page.goto("/#skills/23");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Layer 4 versus Layer 7 load balancing");
+  await expect(page.locator("[data-lesson-lab-status]")).toContainText("orders pool");
+  await page.goto("/#skills/24");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Health checks and failover");
+  await expect(page.locator("[data-lesson-lab-status]")).toContainText("All 12 new requests go to A");
+});
+
 test("phase pages list only that phase's skills", async ({ page }) => {
   await page.goto("/#phase-1");
   await expect(page.getByRole("link", { name: "Bloom filters" })).toBeVisible();

@@ -129,10 +129,12 @@ runInContext(String.raw`
   expect(scalingOutcome(600, 4, 350, false).horizontal.excess === 250, "Wrong database bottleneck");
   expect(scalingOutcome(0, 1, 0, true).horizontal.served === 0, "Wrong zero-demand outcome");
   const deeperSkills = catalog.skills.filter(([row, category]) => row > 5 && ["Fundamentals", "Networking"].includes(category) && skillMeta.find(skill => skill.row === row).status !== "upcoming");
-  expect(skillLessons.size === deeperSkills.length, "Missing illustrated lesson");
-  for (const [row, category] of deeperSkills) {
+  const illustrated = deeperSkills.concat([21, 23, 24].map(row => [row, catalog.skills.find(([id]) => id === row)[1]]));
+  expect(skillLessons.size === illustrated.length, "Missing illustrated lesson");
+  for (const [row, category] of illustrated) {
     const { lesson, lab, artwork } = skillLessons.get(row) ?? {};
-    expect(lesson && lab && artwork === category.toLowerCase(), "Missing illustrated lesson or lab " + row);
+    const expectedArt = category === "Load Balancing" ? "networking" : category.toLowerCase();
+    expect(lesson && lab && artwork === expectedArt, "Missing illustrated lesson or lab " + row);
     expect(lesson.art.length === 2 && lesson.example[1].length >= 3 && lesson.refs.every(hasRef), "Incomplete lesson " + row);
     expect(lesson.quiz.every(q => q[1][q[2]] && hasRef(q[4])) && hasRef(lesson.code[5]), "Invalid lesson practice " + row);
     const defaults = Object.fromEntries(lab.fields.map(field => [field.key, field.value]));
@@ -172,6 +174,19 @@ runInContext(String.raw`
   expect(edge.misses === 2 && edge.hits === 6 && edge.averageMs === 40 && edgeDelivery(8, 5, 0, 80).averageMs === 100, "Wrong CDN cache behavior");
   expect(proxyRoute("gateway", "books", false, 80).status === 401 && proxyRoute("gateway", "books", false, 80).upstreamMs === null, "Wrong gateway rejection");
   expect(proxyRoute("forward", "books", false, 80).status === 403 && proxyRoute("reverse", "covers", false, 80).destination === "Image service", "Wrong proxy routing");
+  const placed = placementLoad(300, 3, 120, 2, 1, 200);
+  expect(placed.apiServed === 300 && placed.inventoryDemand === 600 && placed.inventoryUnserved === 400, "Wrong public and inventory placement");
+  expect(placementLoad(300, 3, 120, 2, 3, 200).inventoryUnserved === 0 && placementLoad(0, 1, 120, 2, 1, 200).inventoryUnserved === 0, "Wrong inventory fan-out boundary");
+  expect(placementLoad(500, 3, 120, 2, 3, 200).apiServed === 360 && placementLoad(500, 3, 120, 2, 3, 200).inventoryUnserved === 120, "API cap did not limit the inventory fan-out");
+  const connected = pathRouting("l4", 80, 40);
+  expect(connected.ordersReceived === 120 && connected.mediaReceived === 0 && connected.unserved === 20, "Wrong connection-level routing");
+  const split = pathRouting("l7", 80, 40);
+  expect(split.ordersReceived === 80 && split.mediaReceived === 40 && split.unserved === 0 && pathRouting("l7", 200, 80).unserved === 130, "Wrong path routing");
+  const removed = rotationShare(3, 2, 1, 2, 12);
+  expect(removed.accepting === false && removed.a === 12 && removed.b === 0, "Failed server still received requests");
+  const kept = rotationShare(1, 2, 0, 2, 12);
+  expect(kept.accepting === true && kept.a === 6 && kept.b === 6 && rotationShare(3, 2, 2, 2, 12).accepting === true, "Recovered or healthy server was left out");
+  expect(rotationShare(2, 2, 0, 2, 1).b === 0 && rotationShare(0, 2, 0, 2, 1).a === 1, "Wrong single-request rotation");
   expect(typeof RequestFlow?.drawScene === "function" && typeof RequestFlow?.mountFlowStep === "function", "Request Flow module not loaded");
   const dbWait = RequestFlow.dbArrivalWaiting;
   expect(typeof dbWait === "function", "Request Flow dbArrivalWaiting not exported");

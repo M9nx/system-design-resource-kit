@@ -30,6 +30,7 @@ Manual: `#skills/5` — store launch, interactive flow pair, step-through, capac
 | `site/simulations/request-flow.js` | Shared `RequestFlow` API |
 | `site/scalability.js` | Row 5 lesson HTML, scenes, `launchState`, `connectScalingLab` |
 | `site/models.js` | `scalingOutcome` and shared lab math |
+| `site/load-balancing.js` | Illustrated lessons for load-balancing rows 21, 23, and 24 |
 | `site/skill-pack/` | Manifest, assets, workbench, diagram viewer |
 | `site/app.js` | Hash routing, skill pages, phase pages, and `/workshops/{slug}` |
 | `site/study-progress.js` | `localStorage` progress format and legacy keys |
