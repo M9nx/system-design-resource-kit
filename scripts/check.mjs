@@ -72,7 +72,8 @@ assert.match(cspSource, /https:\/\/api\.github\.com/);
 assert.match(cspSource, /worker-src 'self' blob:/);
 assert.match(cspSource, /script-src \$\{script\.join/);
 const openPolicy = contentSecurityPolicyFor({});
-assert.match(openPolicy, /script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'/);
+assert.match(openPolicy, /script-src 'self' 'wasm-unsafe-eval'/);
+assert.doesNotMatch(openPolicy, /script-src[^;]*unsafe-inline/);
 assert.doesNotMatch(openPolicy, /'unsafe-eval'/);
 assert.match(openPolicy, /https:\/\/api\.github\.com/);
 assert.doesNotMatch(openPolicy, /supabase\.co|challenges\.cloudflare\.com/);
@@ -81,7 +82,8 @@ const configuredPolicy = contentSecurityPolicyFor({
   PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA"
 });
 assert.match(configuredPolicy, /connect-src 'self' https:\/\/api\.github\.com https:\/\/abcdefghijklmnopqrst\.supabase\.co https:\/\/challenges\.cloudflare\.com/);
-assert.match(configuredPolicy, /script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https:\/\/challenges\.cloudflare\.com/);
+assert.match(configuredPolicy, /script-src 'self' 'wasm-unsafe-eval' https:\/\/challenges\.cloudflare\.com/);
+assert.doesNotMatch(configuredPolicy, /script-src[^;]*unsafe-inline/);
 assert.doesNotMatch(configuredPolicy, /'unsafe-eval'/);
 assert.match(configuredPolicy, /frame-src 'self' blob: https:\/\/challenges\.cloudflare\.com/);
 assert.doesNotMatch(contentSecurityPolicyFor({

@@ -268,11 +268,21 @@ function assertPublished(distDir, finalPath) {
   }
 }
 
+function externalizeInlineScripts(html, outputDir) {
+  let count = 0;
+  return html.replace(/<script>([\s\S]*?)<\/script>/g, (full, body) => {
+    const name = `astro-inline-${count}.js`;
+    count += 1;
+    writeFileSync(join(outputDir, name), `${body.trim()}\n`);
+    return `<script src="./${name}"></script>`;
+  });
+}
+
 function writeEntryPages(output) {
   const index = readFileSync(join(output, "index.html"), "utf8");
   const { skills, workshops } = loadCollections();
   const write = (relative, boot) => {
-    const html = index.replace("</head>", `<script>window.__boot = ${JSON.stringify(boot)};</script>\n</head>`);
+    const html = index.replace("</head>", `<script type="application/json" id="boot">${JSON.stringify(boot)}</script>\n</head>`);
     const target = join(output, relative);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, html);
@@ -288,7 +298,7 @@ export function publishClassicSite(distDir) {
   mkdirSync(output, { recursive: true });
   const indexPath = join(output, "index.html");
   if (existsSync(indexPath)) {
-    const html = injectContentSecurityPolicy(readFileSync(indexPath, "utf8"));
+    const html = injectContentSecurityPolicy(externalizeInlineScripts(readFileSync(indexPath, "utf8"), output));
     writeFileSync(indexPath, html);
   }
   writeFileSync(join(output, "request-lab.html"), injectContentSecurityPolicy(readFileSync(join(siteDir, "request-lab.html"), "utf8")));

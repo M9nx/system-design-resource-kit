@@ -55,7 +55,9 @@ test("homepage loads with the curriculum credit and skill count", async ({ page 
   const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
   expect(policy).toContain("https://api.github.com");
   expect(policy).toContain("worker-src 'self' blob:");
-  expect(policy).toContain("'wasm-unsafe-eval'");
+  expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval'");
+  expect(policy).not.toMatch(/script-src[^;]*unsafe-inline/);
+  expect(policy).toContain("style-src 'self' 'unsafe-inline'");
   expect(policy).not.toMatch(/'unsafe-eval'/);
   const app = await page.locator("script[src*='app.']").first().getAttribute("src");
   expect(app).toMatch(/app\.[0-9a-f]{12}\.js$/);
