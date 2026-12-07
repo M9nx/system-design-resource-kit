@@ -11,7 +11,7 @@ async function expectGrade(page, result) {
 }
 
 test("every baseline coding check grades a right answer through the runner", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   expect(baselineCodingChecks).toHaveLength(21);
   expect(r3Wave1CodingChecks).toHaveLength(3);
   for (const item of [...baselineCodingChecks, ...r3Wave1CodingChecks]) {
@@ -75,7 +75,7 @@ test("sandboxed JavaScript cannot read the page localStorage or DOM", async ({ p
 });
 
 test("Python right, wrong, broken, and infinite programs stay on the runner", async ({ page }) => {
-  test.setTimeout(30_000);
+  test.setTimeout(60_000);
   await page.goto("/#skills/6");
   await fillCode(page, "def finish_times(jobs, workers, service_ms):\n    return [(job // workers + 1) * service_ms for job in range(jobs)]\n");
   await page.getByRole("button", { name: "Run tests" }).click();
@@ -138,7 +138,24 @@ test("Phase 1 SQL workshop grades right, wrong, broken, and infinite programs lo
   await page.getByRole("button", { name: "Run tests" }).click();
   await expectGrade(page, "correct");
 
+  expect(urls.some(url => url.includes("pyodide"))).toBe(false);
   expect(urls.some(url => url.includes("/coding/vendor/sql/sql-wasm.wasm"))).toBe(true);
-  const blocked = urls.filter(url => /judge0|piston|jdoodle|wandbox|glot\.io|emkc\.org|sql.js.org/i.test(url));
+  const blocked = urls.filter(url => /judge0|piston|jdoodle|wandbox|glot\.io|emkc\.org|sql\.js\.org/i.test(url));
   expect(blocked).toEqual([]);
+});
+
+test("Pyodide loads only when a Python exercise runs", async ({ page }) => {
+  test.setTimeout(60_000);
+  const urls = [];
+  page.on("request", request => urls.push(request.url()));
+  await page.goto("/#skills/8");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expect(page.locator("[data-code-status]")).toHaveAttribute("data-run-status", "ok", { timeout: 15_000 });
+  expect(urls.some(url => url.includes("pyodide"))).toBe(false);
+  await page.goto("/#skills/6");
+  await runSolution(page);
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expectGrade(page, "correct");
+  expect(urls.some(url => url.includes("/coding/vendor/pyodide/pyodide.asm.wasm"))).toBe(true);
+  expect(urls.filter(url => /jsdelivr\.net|pyodide\.org/i.test(url))).toEqual([]);
 });

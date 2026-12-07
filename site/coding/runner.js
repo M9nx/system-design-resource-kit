@@ -11,6 +11,10 @@ const WORKERS = {
   python: "./coding/run-python.js",
   sql: "./coding/run-sql.js"
 };
+const WORKER_OPTIONS = {
+  python: { type: "module" }
+};
+const workerPool = new Map();
 
 function runnerNow() {
   return typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
@@ -82,7 +86,10 @@ function createRun(timeoutMs, start) {
     if (finished) return;
     finished = true;
     clearTimeout(timer);
-    cleanup();
+    const fatal = !value || value.status === "timeout" || value.status === "killed" || value.errorType === "RunnerError";
+    const stop = cleanup;
+    cleanup = () => {};
+    stop(fatal);
     settle(emptyResult({ ...value, durationMs: Math.round(runnerNow() - started) }));
   }
   const timer = setTimeout(() => {
@@ -139,14 +146,26 @@ function workerPayload(request) {
 
 function runTrustedWorker(url, request, timeoutMs) {
   return createRun(timeoutMs, finish => {
-    const worker = new Worker(url);
-    worker.onmessage = event => finish(normalizeWorkerData(event.data, request));
-    worker.onerror = event => {
+    let worker = workerPool.get(url);
+    if (!worker) {
+      worker = new Worker(url, WORKER_OPTIONS[request.language] || {});
+      workerPool.set(url, worker);
+    }
+    const onMessage = event => finish(normalizeWorkerData(event.data, request));
+    const onError = event => {
       event.preventDefault();
       finish({ status: "error", errorType: "RunnerError", stderr: "The code runner could not start. Reload the page and try again.", tests: [] });
     };
+    worker.addEventListener("message", onMessage);
+    worker.addEventListener("error", onError);
     worker.postMessage(workerPayload(request));
-    return () => worker.terminate();
+    return fatal => {
+      worker.removeEventListener("message", onMessage);
+      worker.removeEventListener("error", onError);
+      if (!fatal) return;
+      worker.terminate();
+      if (workerPool.get(url) === worker) workerPool.delete(url);
+    };
   });
 }
 
