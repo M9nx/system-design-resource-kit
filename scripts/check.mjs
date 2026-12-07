@@ -51,6 +51,12 @@ assert.match(progressSource, /system-design-study-progress-v1/);
 assert.match(progressSource, /system-design-resource-kit-progress/);
 assert.match(progressSource, /system-design-progress-v1/);
 assert.match(progressSource, /system-design-skills-v1/);
+assert.match(progressSource, /sdrk1\./);
+assert.match(progressSource, /exportProgressCode/);
+assert.match(file("app.js"), /Download progress/);
+assert.match(file("app.js"), /Copy progress code/);
+assert.match(file("app.js"), /data-progress-confirm/);
+assert.doesNotMatch(file("app.js"), /system-design-study-progress-v2/);
 const pkg = JSON.parse(repoFile("package.json"));
 assert.match(pkg.scripts.build, /astro build/);
 assert.match(pkg.scripts.dev, /astro dev/);
@@ -244,6 +250,28 @@ await runInContext(`(async () => {
     rejected = true;
   }
   expect(rejected && reopened.exportBackup() === merged, "Invalid backup changed saved progress");
+  const code = reopened.exportProgressCode();
+  const fromCode = reopened.parseProgressTransfer(code);
+  expect(code.startsWith("sdrk1.") && !code.includes("{") && fromCode.lastSkill === 8 && fromCode.studiedSkills.join() === "5,8",
+    "Progress code did not round-trip the saved flags");
+  let extraRejected = false;
+  try {
+    reopened.parseProgressTransfer(JSON.stringify({ ...backup, answers: ["spoiler"] }));
+  } catch {
+    extraRejected = true;
+  }
+  expect(extraRejected && reopened.exportBackup() === merged, "Extra progress fields were accepted or saved");
+  const beforeReplace = stored.get("system-design-study-progress-v1");
+  const replaced = createStudyProgress(workshops.length, skillRows);
+  const onlyEight = JSON.stringify({ format: backup.format, version: 1, completedPhases: [], studiedSkills: [8], lastSkill: 8 });
+  expect(await replaced.importBackup(onlyEight, "replace"), "Replace import was not saved");
+  expect(replaced.state.phases.size === 0 && !replaced.state.done.has(5) && replaced.state.done.has(8) && replaced.state.last === 8,
+    "Replace kept phases or skills that were not in the backup");
+  const storedFormat = JSON.parse(stored.get("system-design-study-progress-v1"));
+  expect(storedFormat.format === "system-design-resource-kit-progress" && storedFormat.version === 1 &&
+    Object.keys(storedFormat).join() === "format,version,completedPhases,studiedSkills,lastSkill",
+    "Stored progress key format changed");
+  stored.set("system-design-study-progress-v1", beforeReplace);
   writesBlocked = true;
   expect(!await reopened.importBackup(JSON.stringify({ ...backup, completedPhases: [3], lastSkill: null })),
     "Import reported a failed write as saved");
