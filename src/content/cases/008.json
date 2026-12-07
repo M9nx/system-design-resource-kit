@@ -1,0 +1,11 @@
+{
+  "row": 8,
+  "title": "Design a key-value store",
+  "level": "Core",
+  "reference": "dynamo",
+  "requirements": "Read and write by key. Decide whether stale reads are allowed and how many copies to keep.",
+  "stages": "Key A maps to one shard and three replicas. ~ A write waits for the configured acknowledgments. One replica is offline. ~ The replica catches up after recovery, and reads use the chosen consistency policy.",
+  "tradeoff": "More acknowledgments can protect writes or improve freshness in some designs. They can also add delay and reduce availability.",
+  "question": "Why might a cache-like store serve a stale value while one replica is unreachable?",
+  "answer": "The design may favor returning a value from a reachable replica over waiting for the newest one."
+}

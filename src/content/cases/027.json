@@ -1,0 +1,11 @@
+{
+  "row": 27,
+  "title": "Design a recommendation system",
+  "level": "Expert",
+  "reference": "reco",
+  "requirements": "Return relevant items quickly. Agree on how to measure quality and handle new users.",
+  "stages": "Use recent activity to retrieve 200 likely books. ~ A ranker scores the candidates and filters blocked items. ~ A new user with no history gets a popular list as a fallback.",
+  "tradeoff": "More candidate sources can improve coverage but add time and cost.",
+  "question": "Why split retrieval from ranking?",
+  "answer": "Ranking every item is expensive. Retrieval cuts the number that needs detailed scoring."
+}

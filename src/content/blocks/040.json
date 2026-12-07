@@ -1,0 +1,10 @@
+{
+  "row": 40,
+  "title": "Metrics and monitoring",
+  "category": "Observability",
+  "phase": 4,
+  "reference": "otel",
+  "explanation": "Collect numerical measurements and alert on important changes.",
+  "limit": "Too many label values can make time series costly.",
+  "example": "Graph checkout success and use route name rather than individual customer ID as a label."
+}

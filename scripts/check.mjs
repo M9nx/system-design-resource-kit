@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { Script, createContext, runInContext } from "node:vm";
 import { selfTest as fingerprintSelfTest } from "./fingerprint-site.mjs";
+import { prepareCurriculum, probeBrokenEntry } from "./curriculum-model.mjs";
 
 fingerprintSelfTest();
+prepareCurriculum();
+probeBrokenEntry();
 
 const site = new URL("../site/", import.meta.url);
 const file = name => readFileSync(new URL(name, site), "utf8");
@@ -14,13 +17,14 @@ context.self = context;
 const html = file("index.html");
 assert.match(html, /Avinash Singh's System Design Resource KIT/);
 assert.match(html, /https:\/\/docs\.google\.com\/spreadsheets\/d\/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY\/edit/);
-assert.match(html, /99 skills/);
+assert.match(html, /104 skills/);
 assert.match(html, /links compiled July 2026/);
 assert.doesNotMatch(html, /98 skills/);
 const readme = repoFile("README.md");
 assert.match(readme, /Avinash Singh's System Design Resource KIT/);
 assert.match(readme, /https:\/\/docs\.google\.com\/spreadsheets\/d\/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY\/edit/);
 assert.match(readme, /links compiled July 2026/);
+assert.match(readme, /104 skills/);
 assert.match(readme, /99 skills/);
 const matrix = repoFile("docs/simulations/integration-matrix.md");
 assert.match(matrix, /Curriculum scale \(99 skills\)/);
@@ -31,8 +35,8 @@ assert.match(progressSource, /system-design-resource-kit-progress/);
 assert.match(progressSource, /system-design-progress-v1/);
 assert.match(progressSource, /system-design-skills-v1/);
 const pkg = JSON.parse(repoFile("package.json"));
-assert.equal(pkg.scripts.build, "astro build");
-assert.equal(pkg.scripts.dev, "astro dev");
+assert.match(pkg.scripts.build, /astro build/);
+assert.match(pkg.scripts.dev, /astro dev/);
 assert.ok(pkg.dependencies.astro);
 assert.ok(pkg.dependencies["@astrojs/react"]);
 assert.ok(pkg.dependencies.react);
@@ -61,10 +65,18 @@ runInContext(String.raw`
       expect(note.length === fields && note.every(Boolean) && hasRef(note[refIndex]), "Incomplete note " + note[0]);
     }
   };
-  matchRows(skillNotes, catalog.skills, 5, 2);
+  {
+    const keys = new Set(skillNotes.map(note => Number(note[0])));
+    expect(keys.size === skillNotes.length && skillNotes.length === catalog.skills.length, "Missing or repeated skill rows");
+    expect(catalog.skills.every(([row]) => keys.has(row)), "A skill row is missing a note");
+    for (const note of skillNotes) {
+      const upcoming = note[4] === "";
+      expect(note.length === 5 && note.slice(0, 4).every(Boolean) && (upcoming || note[4]) && hasRef(note[2]), "Incomplete skill note " + note[0]);
+    }
+  }
   matchRows(blockNotes, catalog.blocks, 6, 2);
   matchRows(caseNotes, catalog.cases, 7, 1);
-  expect(catalog.skills.length === 99 && catalog.blocks.length === 42 && catalog.cases.length === 36, "Unexpected curriculum size");
+  expect(catalog.skills.length === 104 && catalog.blocks.length === 42 && catalog.cases.length === 36, "Unexpected curriculum size");
   expect(catalog.sheetCredit === "Avinash Singh" && catalog.sheetTitle === "System Design Resource KIT", "Missing curriculum credit");
   expect(catalog.sheetSnapshot === "links compiled July 2026", "Missing curriculum snapshot date");
   expect(catalog.sheet.includes("1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY"), "Curriculum sheet URL changed");
@@ -98,7 +110,7 @@ runInContext(String.raw`
   expect(scalingOutcome(600, 4, 650, true).horizontal.served === 600, "Spare node did not cover one failure");
   expect(scalingOutcome(600, 4, 350, false).horizontal.excess === 250, "Wrong database bottleneck");
   expect(scalingOutcome(0, 1, 0, true).horizontal.served === 0, "Wrong zero-demand outcome");
-  const deeperSkills = catalog.skills.filter(([row, category]) => row > 5 && ["Fundamentals", "Networking"].includes(category));
+  const deeperSkills = catalog.skills.filter(([row, category]) => row > 5 && ["Fundamentals", "Networking"].includes(category) && skillMeta.find(skill => skill.row === row).status !== "upcoming");
   expect(skillLessons.size === deeperSkills.length, "Missing illustrated lesson");
   for (const [row, category] of deeperSkills) {
     const { lesson, lab, artwork } = skillLessons.get(row) ?? {};

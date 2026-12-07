@@ -1,0 +1,18 @@
+{
+  "row": 100,
+  "slug": "drawing-clear-diagrams",
+  "title": "Drawing clear diagrams",
+  "category": "Practice",
+  "level": "Core",
+  "phase": 5,
+  "reference": "primer",
+  "explanation": "Draw boxes with responsibilities and arrows with actions. Trace a real request through the picture.",
+  "example": "Label the link from browser to API as GET /books/7 and the link from API to storage as read book 7.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "row": 81,
+  "slug": "oauth2-oidc-and-jwt-in-system-design",
+  "title": "OAuth2, OIDC and JWT in system design",
+  "category": "Security",
+  "level": "Core",
+  "phase": 4,
+  "reference": "auth",
+  "explanation": "OAuth 2.0 delegates access. OpenID Connect adds an identity layer. JWT is a token format whose claims need validation.",
+  "example": "A service checks the token signature, issuer, audience and expiry before using it to decide access.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

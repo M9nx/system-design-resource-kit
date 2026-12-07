@@ -1,0 +1,10 @@
+{
+  "row": 35,
+  "title": "Service mesh",
+  "category": "Reliability",
+  "phase": 1,
+  "reference": "mesh",
+  "explanation": "Apply service-to-service traffic policies with a shared infrastructure layer.",
+  "limit": "Extra components need upgrades, resources and debugging.",
+  "example": "Collect route latency and require a service identity for internal requests."
+}

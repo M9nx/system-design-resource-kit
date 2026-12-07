@@ -1,0 +1,18 @@
+{
+  "row": 94,
+  "slug": "behavioural-patterns-strategy-observer-state",
+  "title": "Behavioural patterns (strategy, observer, state)",
+  "category": "Low Level Design",
+  "level": "Core",
+  "phase": 5,
+  "reference": "patterns",
+  "explanation": "Strategy swaps an algorithm, observer informs subscribers about changes, and state changes behavior based on an object's current state.",
+  "example": "A parking fee calculator switches between hourly and daily policies using the same interface.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

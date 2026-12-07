@@ -1,0 +1,18 @@
+{
+  "row": 77,
+  "slug": "slis-slos-and-error-budgets",
+  "title": "SLIs, SLOs and error budgets",
+  "category": "Observability",
+  "level": "Advanced",
+  "phase": 4,
+  "reference": "slo",
+  "explanation": "An SLI is a measured signal, an SLO is its target, and an error budget is the allowed miss rate for the measurement window.",
+  "example": "A 99.9% success SLO over 100,000 eligible requests allows 100 unsuccessful requests in that window.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

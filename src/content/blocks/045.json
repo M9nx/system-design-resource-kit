@@ -1,0 +1,10 @@
+{
+  "row": 45,
+  "title": "Secrets manager",
+  "category": "Security",
+  "phase": 4,
+  "reference": "secrets",
+  "explanation": "Store credentials behind policies and rotate them as needed.",
+  "limit": "Clients must handle rotation and secret-store unavailability.",
+  "example": "A service fetches an allowed credential at startup and refreshes it before expiry."
+}

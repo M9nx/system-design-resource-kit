@@ -1,0 +1,18 @@
+{
+  "row": 35,
+  "slug": "replication-leader-follower-multi-leader-leaderless",
+  "title": "Replication (leader-follower, multi-leader, leaderless)",
+  "category": "Databases",
+  "level": "Core",
+  "phase": 2,
+  "reference": "ddia",
+  "explanation": "Leader-follower sends writes through a leader. Multi-leader accepts writes at several leaders and needs conflict handling. Leaderless designs coordinate with several replicas.",
+  "example": "If two regions both update the same profile while disconnected, a multi-leader system needs a rule for which values survive.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

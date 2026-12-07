@@ -1,0 +1,18 @@
+{
+  "row": 34,
+  "slug": "indexing-and-query-performance",
+  "title": "Indexing and query performance",
+  "category": "Databases",
+  "level": "Core",
+  "phase": 1,
+  "reference": "indexes",
+  "explanation": "An index helps a database find matching rows faster. It uses storage and adds work to each change it tracks.",
+  "example": "For many lookups by email, index email. An index on unused columns adds maintenance with little read benefit.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

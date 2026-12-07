@@ -36,7 +36,7 @@ Keep the dev server running while you edit and refresh the page after each chang
 | Change | Start here |
 | --- | --- |
 | Roadmap phases, workshop lessons, quizzes, or engineering blog notes | [`site/workshops.js`](./site/workshops.js) |
-| Curriculum row IDs, labels, and categories | [`site/catalog.js`](./site/catalog.js) |
+| Curriculum row IDs, labels, and categories | [`src/content/skills/`](./src/content/skills), [`src/content/blocks/`](./src/content/blocks), [`src/content/cases/`](./src/content/cases) |
 | Skill notes, building blocks, and case studies | [`site/skills.js`](./site/skills.js), [`site/blocks.js`](./site/blocks.js), or [`site/cases.js`](./site/cases.js) |
 | Source and reference links | [`site/references.js`](./site/references.js) |
 | Full lessons and their labs | [`site/scalability.js`](./site/scalability.js), [`site/fundamentals.js`](./site/fundamentals.js), [`site/networking.js`](./site/networking.js), and the matching lab or model files |
@@ -44,7 +44,8 @@ Keep the dev server running while you edit and refresh the page after each chang
 
 ### Lessons and curriculum
 
-- Preserve the spreadsheet row IDs and existing page links, such as `#skills/5`. When a row changes, check the catalog, lesson or note, and any skill pack record keyed to that row. [Curriculum spreadsheet](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit)
+- Preserve spreadsheet row IDs and existing page links, such as `#skills/5`. A skill's row id is also its progress key. When a row changes, update the content entry and any skill pack record keyed to that row. [Curriculum spreadsheet](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit)
+- Add a skill by creating `src/content/skills/NNN-slug.json` with a new `row`, `phase` from 0 to 6, title, category, level, reference, and a one-line `explanation`. Leave `example` empty and `features` all false for an upcoming topic. Finish it by adding the lesson, quiz, coding check, and lab in the lesson scripts, then set `features` to match. The build derives `complete` only when lesson, quiz, coding, and lab all exist, `upcoming` when none of those exist and there is no worked example, and `partial` otherwise. `npm run build` fails if the entry's features do not match the code or the schema.
 - Keep quiz answers, example calculations, code samples, and diagrams in sync. For rate or capacity changes, state the units and inputs in the lesson and distinguish published measurements from illustrative values.
 - Keep learners close to the original sources. Add or update the reference key when a claim needs a source, and confirm the link supports the revised explanation. [Reference registry](./site/references.js)
 

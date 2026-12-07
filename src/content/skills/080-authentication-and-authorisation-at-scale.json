@@ -1,0 +1,18 @@
+{
+  "row": 80,
+  "slug": "authentication-and-authorisation-at-scale",
+  "title": "Authentication and authorisation at scale",
+  "category": "Security",
+  "level": "Core",
+  "phase": 4,
+  "reference": "auth",
+  "explanation": "Authentication checks who the caller is. Authorization checks what that caller is allowed to do.",
+  "example": "Both Alice and Bob can sign in. Alice can read her own order, and the API denies Bob access to that order if he lacks permission.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

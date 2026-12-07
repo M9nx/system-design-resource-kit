@@ -1,0 +1,18 @@
+{
+  "row": 85,
+  "slug": "data-privacy-gdpr-and-dpdp-in-design",
+  "title": "Data privacy, GDPR and DPDP in design",
+  "category": "Security",
+  "level": "Advanced",
+  "phase": 4,
+  "reference": "privacy",
+  "explanation": "Privacy requirements affect which data is collected, how long it is kept, who can access it, and how it can be removed.",
+  "example": "Keep only the fields needed for an order. Add a documented deletion flow that reaches application stores and accounts for backup retention.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

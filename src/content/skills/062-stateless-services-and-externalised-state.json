@@ -1,0 +1,18 @@
+{
+  "row": 62,
+  "slug": "stateless-services-and-externalised-state",
+  "title": "Stateless services and externalised state",
+  "category": "Architecture",
+  "level": "Core",
+  "phase": 1,
+  "reference": "primer",
+  "explanation": "A stateless server can handle a new request without relying on memory from an earlier one. Long-lived state lives somewhere shared or is carried by the request.",
+  "example": "Switch a request from A to B. B can load the shopping cart from shared storage using the cart ID.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

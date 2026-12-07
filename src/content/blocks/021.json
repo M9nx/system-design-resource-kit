@@ -1,0 +1,10 @@
+{
+  "row": 21,
+  "title": "Object storage",
+  "category": "Storage",
+  "phase": 1,
+  "reference": "storage",
+  "explanation": "Store files as named objects and retrieve them through an API.",
+  "limit": "Many object stores require replacing or composing an object to change it.",
+  "example": "Upload an image as covers/7.png and serve it later by its key."
+}

@@ -1,0 +1,10 @@
+{
+  "row": 22,
+  "title": "Block storage",
+  "category": "Storage",
+  "phase": 1,
+  "reference": "storage",
+  "explanation": "Provide a disk-like volume for a file system or storage engine.",
+  "limit": "A volume may be tied to a zone and need separate replication or backup.",
+  "example": "Attach a volume to a database server and let the engine write its own pages."
+}

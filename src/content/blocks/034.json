@@ -1,0 +1,10 @@
+{
+  "row": 34,
+  "title": "Service discovery",
+  "category": "Reliability",
+  "phase": 1,
+  "reference": "mesh",
+  "explanation": "Find network addresses for the instances running a service.",
+  "limit": "Registry or DNS updates can take time to reach every client.",
+  "example": "Inventory becomes available at address B. New lookups can find B as A shuts down."
+}

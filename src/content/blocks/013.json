@@ -1,0 +1,10 @@
+{
+  "row": 13,
+  "title": "Relational database",
+  "category": "Database",
+  "phase": 1,
+  "reference": "postgres",
+  "explanation": "Use tables, constraints, and transactions to store related facts.",
+  "limit": "Cross-shard joins and strong consistency can increase work at scale.",
+  "example": "Orders link to customers with a foreign key that rejects missing customers."
+}

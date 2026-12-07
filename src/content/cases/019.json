@@ -1,0 +1,11 @@
+{
+  "row": 19,
+  "title": "Design a distributed cache",
+  "level": "Advanced",
+  "reference": "redis",
+  "requirements": "Provide fast key reads across cache nodes with a plan for eviction and loss.",
+  "stages": "The client hashes key A to cache node 1. ~ Node 1 fails. The client misses A and reads the source store with a protected rate. ~ A fills the cache after the replacement or remapping.",
+  "tradeoff": "More cache nodes increase capacity. Node loss can send a burst of misses to the database.",
+  "question": "How can you limit the load on storage when a node drops?",
+  "answer": "Group work for identical keys, rate limit refills and use a warm replacement when practical."
+}

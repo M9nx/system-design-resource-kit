@@ -1,0 +1,11 @@
+{
+  "row": 34,
+  "title": "Design a hotel or flight booking system",
+  "level": "Advanced",
+  "reference": "transactions",
+  "requirements": "Reserve a room or seat over a limited window. Define price, expiry and confirmation.",
+  "stages": "Search returns a dated room offer and price. ~ The customer places a temporary hold for those dates. ~ On payment, confirm the active hold. An expired hold is handled separately.",
+  "tradeoff": "Availability estimates can be stale. Reserving too early can hide capacity from other buyers.",
+  "question": "Can search availability be treated as a confirmed booking?",
+  "answer": "No. Confirmation requires a valid reservation written by the booking flow."
+}

@@ -1,0 +1,18 @@
+{
+  "row": 68,
+  "slug": "circuit-breakers-retries-and-exponential-backoff",
+  "title": "Circuit breakers, retries and exponential backoff",
+  "category": "Reliability",
+  "level": "Core",
+  "phase": 4,
+  "reference": "retry",
+  "explanation": "Retries can recover from temporary failures. Backoff waits longer, jitter spreads retries out, and a circuit breaker temporarily stops calls to a failing service.",
+  "example": "After repeated payment timeouts, wait before another try and reuse the order's idempotency key when retrying.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

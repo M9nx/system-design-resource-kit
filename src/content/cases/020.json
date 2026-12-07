@@ -1,0 +1,11 @@
+{
+  "row": 20,
+  "title": "Design a distributed message queue (Kafka)",
+  "level": "Advanced",
+  "reference": "kafka",
+  "requirements": "Keep events for replay and preserve the ordering a client needs.",
+  "stages": "Publish order events keyed by order ID so one order stays in one partition. ~ A consumer writes the result and commits an offset. ~ It restarts and reads from the saved point. A repeat event is deduplicated.",
+  "tradeoff": "More partitions give parallel work. Global ordering would reduce that parallelism.",
+  "question": "A crash happens after a side effect and before an offset commit. What should the next consumer expect?",
+  "answer": "The same event can be delivered again. Make the side effect idempotent."
+}

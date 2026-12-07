@@ -1,0 +1,11 @@
+{
+  "row": 7,
+  "title": "Design Pastebin",
+  "level": "Warm-up",
+  "reference": "presigned",
+  "requirements": "Save and read text by a link. Agree on size, lifetime and who can view it.",
+  "stages": "The API records the owner, expiry and object key. ~ Small or large text is stored under that object key. ~ A reader requests the paste. The API checks access and expiry before serving the bytes.",
+  "tradeoff": "Keeping the body in object storage helps with large text. Metadata and bytes can get out of sync.",
+  "question": "Metadata is gone but the text file remains. What should happen?",
+  "answer": "Access fails through the API. A cleanup job should remove orphaned files under the retention rules."
+}

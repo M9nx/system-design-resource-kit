@@ -1,0 +1,18 @@
+{
+  "row": 97,
+  "slug": "common-lld-problems-parking-lot-elevator-bookmyshow",
+  "title": "Common LLD problems (parking lot, elevator, BookMyShow)",
+  "category": "Low Level Design",
+  "level": "Core",
+  "phase": 5,
+  "reference": "lld",
+  "explanation": "Start an object design with use cases, main objects, public methods and rules that must always hold.",
+  "example": "For parking, define Lot, Spot and Ticket. A spot can have at most one active ticket.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

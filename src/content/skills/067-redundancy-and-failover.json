@@ -1,0 +1,18 @@
+{
+  "row": 67,
+  "slug": "redundancy-and-failover",
+  "title": "Redundancy and failover",
+  "category": "Reliability",
+  "level": "Core",
+  "phase": 4,
+  "reference": "sre",
+  "explanation": "Redundancy gives a service another part that can do the same work. Failover moves the work when the first part fails.",
+  "example": "A standby database is promoted after the primary fails. Protect the system from both databases accepting writes as primary.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

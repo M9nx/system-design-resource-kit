@@ -1,0 +1,18 @@
+{
+  "row": 66,
+  "slug": "lambda-and-kappa-architectures",
+  "title": "Lambda and Kappa architectures",
+  "category": "Architecture",
+  "level": "Advanced",
+  "phase": 2,
+  "reference": "streaming",
+  "explanation": "Lambda architecture combines batch and speed paths. Kappa uses an event stream and replays it to rebuild results.",
+  "example": "A dashboard can combine a daily batch with new events, or compute both from a retained stream when replay is practical.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "row": 44,
+  "title": "Identity provider",
+  "category": "Security",
+  "phase": 4,
+  "reference": "auth",
+  "explanation": "Verify user identity and issue identity information to applications.",
+  "limit": "Applications still have to enforce permissions for their own resources.",
+  "example": "A user signs in once. The order service separately checks that the user owns order 7."
+}

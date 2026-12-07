@@ -1,0 +1,18 @@
+{
+  "row": 49,
+  "slug": "message-queues-and-why-they-exist",
+  "title": "Message queues and why they exist",
+  "category": "Messaging",
+  "level": "Core",
+  "phase": 2,
+  "reference": "queues",
+  "explanation": "A message queue lets one part of a system submit work that another part can process later.",
+  "example": "Checkout places an email task on a queue. A worker sends it even when checkout has already returned a receipt.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

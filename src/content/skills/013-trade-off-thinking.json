@@ -1,0 +1,18 @@
+{
+  "row": 13,
+  "slug": "trade-off-thinking",
+  "title": "Trade-off thinking",
+  "category": "Fundamentals",
+  "level": "Core",
+  "phase": 0,
+  "reference": "primer",
+  "explanation": "Pick a design by stating which requirement it helps and which cost it adds.",
+  "example": "Adding a cache can cut search read time. An old value may stay visible for 60 seconds, so use it only where that delay is acceptable.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

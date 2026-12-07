@@ -1,10 +1,13 @@
 "use strict";
 
-const main = document.querySelector("#content");
+const content = document.querySelector("#content");
+const main = document.querySelector("#route") || content;
 const phaseTitles = [
   "Foundations", "Building blocks and databases", "Distributed systems",
-  "System design case studies", "Reliability and operations", "Low-level design and real systems"
+  "System design case studies", "Reliability and operations", "Low-level design and real systems",
+  "Mock interviews and company practice"
 ];
+const studyPhaseCount = phaseTitles.length;
 const noteMap = notes => new Map(notes.map(([row, ...fields]) => [Number(row), fields]));
 const skillsByRow = noteMap(skillNotes);
 const blocksByRow = noteMap(blockNotes);
@@ -12,7 +15,8 @@ const casesByRow = noteMap(caseNotes);
 const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 const collectionState = new Map();
 let skillCatalogPath = "skills";
-const studyProgress = createStudyProgress(workshops.length, skillsByRow);
+const studyProgress = createStudyProgress(studyPhaseCount, skillsByRow);
+const skillMetaByRow = new Map(skillMeta.map(skill => [skill.row, skill]));
 const study = studyProgress.state;
 const skillPackByRow = new Map((globalThis.skillPack?.skills ?? []).map(skill => [skill.row, skill]));
 const diagramViewer = globalThis.createDiagramViewer?.() ?? null;
@@ -99,7 +103,7 @@ function roadmap() {
       <div class="hero-copy">
         <p class="hero-badge">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="m2 6 6-3.5L14 6 8 9.5 2 6Zm0 3 6 3.5L14 9"/></svg>
-          6 Phases · ${catalog.skills.length} skills · Case Studies
+          ${phaseTitles.length} phases · ${catalog.skills.length} skills · Case Studies
         </p>
         <h1 id="hero-title">Traffic spikes. <span class="hero-title-highlight">What breaks first?</span></h1>
         <p class="lead">Switch scenarios to see where requests stall. Then build your skills through six phases of lessons and labs.</p>
@@ -109,7 +113,7 @@ function roadmap() {
         </div>
         <p class="hero-meta">Interactive traffic simulation · Browser request lab · <a href="#journey-start">Explore six phases</a></p>
       </div>
-      <section class="hero-architecture" data-flow-hero aria-labelledby="hero-arch-title"></section>
+      ${document.getElementById("home-flow") ? "" : `<section class="hero-architecture" data-flow-hero aria-labelledby="hero-arch-title"></section>`}
     </div>
   </section>
   <section class="roadmap-journey" id="journey-start" aria-labelledby="journey-title">
@@ -131,7 +135,7 @@ function roadmap() {
           <ol class="journey-track">${journeyStops}</ol>
         </div>
       </div>
-      <p class="source-links">${sheetLink("Roadmap", 17)} <span>Phase 6 is listed in the source roadmap.</span></p>
+      <p class="source-links">${sheetLink("Roadmap", 17)} <a href="#phase-6">${phaseTitles[6]}</a></p>
     </div>
   </section>
   <section class="contributions-panel" aria-labelledby="contributions-title" id="contributions">
@@ -168,7 +172,13 @@ function roadmap() {
       <p class="contributions-foot meta">Pull requests welcome on <a href="https://github.com/M9nx/system-design-resource-kit">GitHub</a>. Mention the page hash when you report UI bugs.</p>
     </div>
   </section>`;
-  if (typeof connectHomeArchitecture === "function") connectHomeArchitecture(main);
+  const homeFlow = document.getElementById("home-flow");
+  const heroGrid = main.querySelector(".hero-main-grid");
+  if (homeFlow && heroGrid) {
+    heroGrid.append(homeFlow);
+    homeFlow.hidden = false;
+    homeFlow.dispatchEvent(new Event("flow-start"));
+  } else if (typeof connectHomeArchitecture === "function") connectHomeArchitecture(main);
   if (typeof connectRoadmapJourney === "function") connectRoadmapJourney(main);
 }
 
@@ -308,40 +318,30 @@ function codingPanel([lang, task, inputs, hint, solution, ref], check, explanati
     ${sourceLinks([ref])}</section>`;
 }
 
+function phaseSkillItems(phase) {
+  return skillMeta.filter(skill => skill.phase === phase).sort((a, b) => a.row - b.row);
+}
+
 function phasePage(phase) {
-  const workshop = workshops[phase];
-  const track = knownPhase(phase);
+  const skills = phaseSkillItems(phase);
+  const studied = skills.filter(skill => study.done.has(skill.row)).length;
   const selected = study.phases.has(phase);
-  const skillCount = skillNotes.filter(item => Number(item[1]) === phase).length;
-  const blockCount = blockNotes.filter(item => Number(item[1]) === phase).length;
+  const items = skills.map(skill => {
+    const title = catalog.skills.find(item => item[0] === skill.row)?.[2] || skill.slug;
+    const studiedChip = study.done.has(skill.row) ? `<span class="chip studied">Studied</span>` : "";
+    return `<li class="phase-skill"><a href="#skills/${skill.row}">${escapeHtml(title)}</a><span class="chip" data-skill-status="${skill.status}">${escapeHtml(skill.status)}</span>${studiedChip}</li>`;
+  }).join("");
   main.innerHTML = `<div class="shell content-section">
-    ${pageHeading(phaseTitles[phase], workshop.goal, `Phase ${phase} · ${track.map(row => row[2]).join(" · ")}`)}
-    <div class="phase-grid"><div class="phase-flow">
-      <section class="panel"><h2 class="heading-row">Study notes</h2>
-        ${workshop.sections.map(([title, detail, refs]) => `<article class="lesson"><h3>${title}</h3><p>${escapeHtml(detail)}</p>${sourceLinks(refs)}</article>`).join("")}
-        ${phase === 0 ? '<div class="controls"><a class="button primary" href="#skills/5">Read the scalability lesson</a><a class="button" href="./request-lab.html">Open the browser request lab</a></div>' : ""}
-      </section>
-      ${labPanel(phase)}
-      <section class="panel">${trace(...workshop.trace)}</section>
-      ${quizPanel(workshop.quiz)}
-      ${codingPanel(workshop.code, phaseCodingChecks[phase], phaseCodingExplanations[phase])}
-    </div><aside class="sidebar">
-      <section class="panel"><h2>Study this phase</h2>
-        <ul class="side-list">${track.map(row => `<li>${escapeHtml(row[3])} · ${sheetLink("Roadmap", row[0])}</li>`).join("")}
-        ${skillCount ? `<li><a href="#skills/phase-${phase}">${skillCount} skill notes</a></li>` : ""}
-        ${blockCount ? `<li><a href="#blocks/phase-${phase}">${blockCount} building blocks</a></li>` : ""}
-        ${phase === 3 ? '<li><a href="#cases">Case studies</a></li>' : ""}
-        ${phase === 5 ? '<li><a href="#reading">Engineering blog notes</a></li>' : ""}
-        </ul><button class="button complete" type="button" aria-pressed="${selected}">${selected ? "Completed · undo" : "Mark phase complete"}</button></section>
-      <section class="panel"><h2>Keep studying</h2><ul class="side-list">
-        ${phase > 0 ? `<li><a href="#phase-${phase - 1}">${phaseTitles[phase - 1]}</a></li>` : ""}
-        ${phase < workshops.length - 1 ? `<li><a href="#phase-${phase + 1}">${phaseTitles[phase + 1]}</a></li>` : ""}
-        <li><a href="#roadmap">Full roadmap</a></li>
-      </ul></section>
-    </aside></div></div>`;
+    ${pageHeading(phaseTitles[phase], `${skills.length} skills in this phase. ${studied} marked studied in this browser.`, `Phase ${phase}`)}
+    <ol class="phase-skills">${items || `<li class="phase-skill">No skills in this phase yet.</li>`}</ol>
+    <div class="controls">
+      <button class="button complete" type="button" aria-pressed="${selected}">${selected ? "Completed · undo" : "Mark phase complete"}</button>
+      ${phase > 0 ? `<a class="button" href="#phase-${phase - 1}">${escapeHtml(phaseTitles[phase - 1])}</a>` : ""}
+      ${phase < phaseTitles.length - 1 ? `<a class="button" href="#phase-${phase + 1}">${escapeHtml(phaseTitles[phase + 1])}</a>` : ""}
+      <a class="button" href="#roadmap">Full roadmap</a>
+    </div>
+  </div>`;
   connectCompletion("phases", phase, "Mark phase complete", "Completed · undo");
-  main.querySelectorAll("[data-trace]").forEach(connectTrace);
-  connectQuizzes(main);
   const form = main.querySelector("[data-lab]");
   if (form) {
     form.addEventListener("submit", event => event.preventDefault());
@@ -610,6 +610,7 @@ function skillPage(row) {
     <div class="breadcrumbs"><a href="#${skillCatalogPath}">Back to skills</a><a href="#phase-${phase}">Phase ${phase}</a></div>
     <header class="reader-header"><div class="skill-labels"><span class="chip">${escapeHtml(level)}</span><span class="chip muted-chip">${escapeHtml(category)}</span></div>
       <h1 class="page-title">${escapeHtml(title)}</h1>
+      ${skillMetaByRow.get(row) ? `<p class="meta">Status <span class="chip" data-skill-status="${skillMetaByRow.get(row).status}">${escapeHtml(skillMetaByRow.get(row).status)}</span></p>` : ""}
       <p>${escapeHtml(summary)}</p>
     </header>
     <div class="reader-grid">
@@ -828,7 +829,7 @@ function progressPage() {
   const status = main.querySelector("[data-progress-status]");
 
   function updateSummary() {
-    phaseCount.textContent = `${study.phases.size} of ${workshops.length}`;
+    phaseCount.textContent = `${study.phases.size} of ${studyPhaseCount}`;
     skillCount.textContent = `${study.done.size} of ${skillsByRow.size}`;
     const last = catalog.skills.find(([row]) => row === study.last);
     resume.innerHTML = last ? `Resume <a href="#skills/${last[0]}">${escapeHtml(last[2])}</a>` : "Open a skill to save your place.";
@@ -874,9 +875,28 @@ function progressPage() {
   updateSummary();
 }
 
+function locationRoute() {
+  if (location.hash.length > 1) return location.hash.slice(1);
+  const boot = window.__boot;
+  if (!boot) return "";
+  if (boot.kind === "skill") return `skills/${boot.row}`;
+  if (boot.kind === "phase") return `phase-${boot.phase}`;
+  if (boot.kind === "case") return `cases/${boot.row}`;
+  return "";
+}
+
+function parkHomeFlow() {
+  const flow = document.getElementById("home-flow");
+  const park = document.getElementById("home-flow-park");
+  if (!flow || !park) return;
+  flow.dispatchEvent(new Event("flow-stop"));
+  flow.hidden = true;
+  park.append(flow);
+}
+
 function render(focus = false) {
-  const [page, subpage] = location.hash.slice(1).split("/");
-  const roadmapAnchor = !subpage && /^(journey-start|journey-phase-[0-5]|contributions)$/.test(page);
+  const [page, subpage] = locationRoute().split("/");
+  const roadmapAnchor = !subpage && /^(journey-start|journey-phase-[0-6]|contributions)$/.test(page);
   const roadmapTarget = roadmapAnchor && document.getElementById(page);
   if (page === "content") return;
   if (roadmapTarget) {
@@ -891,9 +911,10 @@ function render(focus = false) {
   if (typeof haltStoreLaunch === "function") haltStoreLaunch();
   if (typeof haltHomeArchitecture === "function") haltHomeArchitecture();
   if (typeof haltRoadmapJourney === "function") haltRoadmapJourney();
+  parkHomeFlow();
   diagramViewer?.close();
-  const phaseMatch = /^phase-([0-5])$/.exec(page);
-  const filterMatch = /^phase-([0-5])$/.exec(subpage || "");
+  const phaseMatch = /^phase-([0-6])$/.exec(page);
+  const filterMatch = /^phase-([0-6])$/.exec(subpage || "");
   let active = "roadmap";
   if (phaseMatch) {
     phasePage(Number(phaseMatch[1]));
@@ -925,7 +946,7 @@ function render(focus = false) {
     document.getElementById(page)?.scrollIntoView();
   } else if (focus) {
     window.scrollTo(0, 0);
-    main.focus({ preventScroll: true });
+    (content || main).focus({ preventScroll: true });
   }
 }
 
@@ -934,7 +955,7 @@ if (skillTotal) skillTotal.textContent = `${catalog.skills.length} skills`;
 
 document.querySelector(".skip-link").addEventListener("click", event => {
   event.preventDefault();
-  main.focus();
+  (content || main).focus();
   main.scrollIntoView();
 });
 window.addEventListener("hashchange", () => render(true));

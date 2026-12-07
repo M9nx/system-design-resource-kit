@@ -1,0 +1,11 @@
+{
+  "row": 24,
+  "title": "Design a metrics and monitoring system",
+  "level": "Advanced",
+  "reference": "prom",
+  "requirements": "Collect metrics, show trends, and alert on fast failures.",
+  "stages": "Services expose request counters and latency measurements. ~ The collector samples each service and stores time series. ~ An alert compares the error rate with a chosen threshold.",
+  "tradeoff": "More labels make filters possible and can make the metrics store expensive.",
+  "question": "Which label is safer for a metric, route name or user ID?",
+  "answer": "Route name. Millions of user IDs could create millions of time series."
+}

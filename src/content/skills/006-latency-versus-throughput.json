@@ -1,0 +1,18 @@
+{
+  "row": 6,
+  "slug": "latency-versus-throughput",
+  "title": "Latency versus throughput",
+  "category": "Fundamentals",
+  "level": "Foundation",
+  "phase": 0,
+  "reference": "primer",
+  "explanation": "Latency is the time one request takes. Throughput is the amount of work completed per unit of time.",
+  "example": "Two independent workers each finish one 100 ms job at a time. Together they can finish 20 jobs per second while each job still takes 100 ms.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

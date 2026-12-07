@@ -1,0 +1,10 @@
+{
+  "row": 41,
+  "title": "Distributed tracing",
+  "category": "Observability",
+  "phase": 4,
+  "reference": "otel",
+  "explanation": "Follow one request across services using linked spans.",
+  "limit": "Sampling can miss examples and trace data can contain sensitive fields.",
+  "example": "Find a slow checkout trace and see that 240 ms went to inventory."
+}

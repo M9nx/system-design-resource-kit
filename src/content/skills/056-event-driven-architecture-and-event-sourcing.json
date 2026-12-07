@@ -1,0 +1,18 @@
+{
+  "row": 56,
+  "slug": "event-driven-architecture-and-event-sourcing",
+  "title": "Event-driven architecture and event sourcing",
+  "category": "Messaging",
+  "level": "Advanced",
+  "phase": 2,
+  "reference": "events",
+  "explanation": "Event-driven systems react to messages about changes. Event sourcing stores the events as the main record and rebuilds state from them.",
+  "example": "Replay Deposit 50, Withdraw 20 to rebuild a balance of 30. An email notification after a normal database write is event-driven without event sourcing.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

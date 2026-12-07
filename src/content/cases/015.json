@@ -1,0 +1,11 @@
+{
+  "row": 15,
+  "title": "Design a ride-hailing service (Uber, Ola)",
+  "level": "Advanced",
+  "reference": "h3",
+  "requirements": "Match riders with nearby available drivers. Agree on update frequency, response time and reservation rules.",
+  "stages": "A driver sends a location. Store their current cell and timestamp. ~ A rider requests a trip. Search that cell and neighbors, then rank drivers by travel time. ~ A driver accepts. Reserve them with an atomic update to prevent two rides taking the same driver.",
+  "tradeoff": "A spatial grid narrows the search. Actual road travel can differ from straight-line distance.",
+  "question": "A rider is close to a cell border. What can go wrong with a one-cell search?",
+  "answer": "A closer driver may be in the next cell. Check nearby cells too."
+}

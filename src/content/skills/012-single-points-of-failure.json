@@ -1,0 +1,18 @@
+{
+  "row": 12,
+  "slug": "single-points-of-failure",
+  "title": "Single points of failure",
+  "category": "Fundamentals",
+  "level": "Core",
+  "phase": 4,
+  "reference": "sre",
+  "explanation": "A single point of failure is a part whose failure stops the service you are trying to keep available.",
+  "example": "Two API servers share one database. If both APIs need that database to respond, losing it can still stop the whole feature.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

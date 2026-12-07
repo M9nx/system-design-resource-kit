@@ -127,6 +127,7 @@ const references = {
   log: ["LinkedIn Engineering · The Log", "https://www.linkedin.com/blog/engineering/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying"],
   python: ["Python · Dictionaries", "https://docs.python.org/3/tutorial/datastructures.html#dictionaries"],
   js: ["MDN · Map", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"],
-  sqlite: ["SQLite · CREATE TABLE and constraints", "https://www.sqlite.org/lang_createtable.html"]
+  sqlite: ["SQLite · CREATE TABLE and constraints", "https://www.sqlite.org/lang_createtable.html"],
+  planned: ["System Design Resource Kit · planned topic", "https://github.com/M9nx/system-design-resource-kit"]
 };
 const supplementalReferences = { 8: ["pacelc"], 15: ["tls"], 41: ["twophase"], 59: ["graphql", "grpc"], 85: ["dpdp"] };

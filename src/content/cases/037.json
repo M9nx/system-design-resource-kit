@@ -1,0 +1,11 @@
+{
+  "row": 37,
+  "title": "Design a code deployment system",
+  "level": "Advanced",
+  "reference": "kubernetes",
+  "requirements": "Roll out a new application version while measuring faults and allowing rollback.",
+  "stages": "Publish an immutable build and start a small canary. ~ Compare errors and latency with the old version during real traffic. ~ Expand when healthy. Roll back to the previous version if the release crosses its threshold.",
+  "tradeoff": "Canaries reduce blast radius. Database changes must support both versions during a rollout.",
+  "question": "Why can rolling back code fail after a database change?",
+  "answer": "The old version may expect a column or format that was removed. Keep schema changes compatible until rollback is no longer needed."
+}

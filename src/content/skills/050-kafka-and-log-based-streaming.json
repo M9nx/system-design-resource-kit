@@ -1,0 +1,18 @@
+{
+  "row": 50,
+  "slug": "kafka-and-log-based-streaming",
+  "title": "Kafka and log-based streaming",
+  "category": "Messaging",
+  "level": "Core",
+  "phase": 2,
+  "reference": "kafka",
+  "explanation": "Kafka keeps records in an ordered log per partition. Consumers track offsets and can replay retained records.",
+  "example": "Two consumer groups read the same order events independently. One builds sales totals and the other sends alerts.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

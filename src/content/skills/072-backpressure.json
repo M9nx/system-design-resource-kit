@@ -1,0 +1,18 @@
+{
+  "row": 72,
+  "slug": "backpressure",
+  "title": "Backpressure",
+  "category": "Reliability",
+  "level": "Advanced",
+  "phase": 4,
+  "reference": "overload",
+  "explanation": "Backpressure tells a faster producer to slow down when a consumer cannot keep up.",
+  "example": "A queue reaches 90% full. The importer pauses new batches while workers finish what is already queued.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

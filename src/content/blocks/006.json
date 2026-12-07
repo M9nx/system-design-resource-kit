@@ -1,0 +1,10 @@
+{
+  "row": 6,
+  "title": "Reverse proxy",
+  "category": "Traffic",
+  "phase": 1,
+  "reference": "primer",
+  "explanation": "Put a proxy in front of servers to route requests, handle TLS, or buffer slow clients.",
+  "limit": "The proxy adds a network hop and needs its own capacity.",
+  "example": "A proxy sends /covers to the image server and /api to the API."
+}

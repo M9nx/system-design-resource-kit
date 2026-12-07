@@ -3,8 +3,8 @@
   "private": true,
   "description": "Astro site for the System Design Resource Kit. Lesson pages stay classic scripts.",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "dev": "node scripts/curriculum-model.mjs --emit && astro dev",
+    "build": "node scripts/check.mjs && astro build",
     "preview": "astro preview",
     "check": "node scripts/check.mjs",
     "test": "playwright test"

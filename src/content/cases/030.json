@@ -1,0 +1,11 @@
+{
+  "row": 30,
+  "title": "Design a leaderboard system",
+  "level": "Core",
+  "reference": "sorted",
+  "requirements": "Show a ranking and nearby positions. Decide how to handle ties and season resets.",
+  "stages": "Game A submits 90 points for Lina. ~ The leaderboard updates Lina's score and uses a defined tie rule. ~ A user reads the top 10 and their rank from the same season.",
+  "tradeoff": "A single sorted set gives quick ranking. A very large or busy board may need sharding or careful aggregation.",
+  "question": "Two users have 90 points. What rule keeps the order stable?",
+  "answer": "Choose and document a tie-breaker such as the earlier score timestamp, then use it consistently."
+}

@@ -1,0 +1,11 @@
+{
+  "row": 21,
+  "title": "Design Google Docs (collaborative editor)",
+  "level": "Expert",
+  "reference": "crdt",
+  "requirements": "Let people edit together and converge after reconnecting. Decide which offline behavior is needed.",
+  "stages": "Alice and Bob open the same document. Both go offline. ~ Alice inserts A and Bob inserts B at the same position. Each edit carries a stable ID. ~ When they sync, the merge rules put the inserts in the same order on both devices.",
+  "tradeoff": "Replicated edits support offline work. Operation IDs, memory usage and conflict rules add complexity.",
+  "question": "Why is replacing the full document with the latest timestamp unsafe for collaboration?",
+  "answer": "One user's full snapshot can overwrite the other user's independent edit."
+}

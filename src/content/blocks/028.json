@@ -1,0 +1,10 @@
+{
+  "row": 28,
+  "title": "Serverless functions",
+  "category": "Compute",
+  "phase": 1,
+  "reference": "lambda",
+  "explanation": "Run code on demand in response to requests or events.",
+  "limit": "Cold starts, duration limits, and state outside the function matter.",
+  "example": "An upload event starts a short function that makes a thumbnail."
+}

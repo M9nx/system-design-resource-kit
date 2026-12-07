@@ -1,0 +1,18 @@
+{
+  "row": 36,
+  "slug": "replication-lag-and-read-your-writes",
+  "title": "Replication lag and read-your-writes",
+  "category": "Databases",
+  "level": "Advanced",
+  "phase": 2,
+  "reference": "ddia",
+  "explanation": "Replication lag is the delay before a replica applies a change. Read-your-writes means a user can see their own completed update.",
+  "example": "After saving a profile name, route that user's next read to the leader until a follower has caught up.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

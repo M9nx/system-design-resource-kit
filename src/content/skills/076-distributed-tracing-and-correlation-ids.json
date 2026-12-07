@@ -1,0 +1,18 @@
+{
+  "row": 76,
+  "slug": "distributed-tracing-and-correlation-ids",
+  "title": "Distributed tracing and correlation IDs",
+  "category": "Observability",
+  "level": "Core",
+  "phase": 4,
+  "reference": "otel",
+  "explanation": "A trace ID connects spans for one request. Carry the ID across service boundaries and include it in related logs.",
+  "example": "Checkout and inventory use trace ID 804. You can find both when debugging a failed reservation.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

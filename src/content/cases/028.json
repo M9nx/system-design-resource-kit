@@ -1,0 +1,11 @@
+{
+  "row": 28,
+  "title": "Design a stock exchange / trading system",
+  "level": "Expert",
+  "reference": "orderbook",
+  "requirements": "Match orders by published priority rules and keep a clear record of fills.",
+  "stages": "A limit sell posts 5 units at 100. ~ A buy for 3 at 101 crosses it under the example price-time policy. ~ The engine records the fill and leaves 2 units available.",
+  "tradeoff": "One ordered matching path makes behavior easier to explain but can limit capacity per instrument.",
+  "question": "At the same price, which sell fills first under price-time priority?",
+  "answer": "The one accepted first by the matching engine."
+}

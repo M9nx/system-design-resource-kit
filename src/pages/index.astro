@@ -1,14 +1,40 @@
 ---
-// The production build replaces this file with site/index.html.
-// astro dev serves site/index.html directly.
+import RequestFlowIsland from "../components/RequestFlowIsland.tsx";
+import { getCollection } from "astro:content";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const skills = await getCollection("skills");
+if (skills.length < 100) throw new Error(`Expected the skill collection to include upcoming topics, found ${skills.length}.`);
+
+const source = readFileSync(join(process.cwd(), "site/index.html"), "utf8");
+const head = source.match(/<head>([\s\S]*?)<\/head>/)?.[1];
+const header = source.match(/<body>([\s\S]*?)<main id="content"/)?.[1];
+const mainInner = source.match(/<main id="content"[^>]*>([\s\S]*?)<\/main>/)?.[1];
+const footer = source.match(/<footer[\s\S]*?<\/footer>/)?.[0];
+const inline = source.match(/<script>\s*fetch\([\s\S]*?<\/script>/)?.[0] ?? "";
+const scripts = [...source.matchAll(/<script defer src="[^"]+"><\/script>/g)].map(match => match[0]).join("\n");
+if (!head || !header || !mainInner || !footer || !scripts) throw new Error("Could not split site/index.html into the Astro shell.");
 ---
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <title>System Design Resource Kit</title>
-  </head>
-  <body>
-    <p>System Design Resource Kit</p>
-  </body>
+<head>
+  <base href="/" />
+  <Fragment set:html={head} />
+</head>
+<body>
+  <Fragment set:html={header} />
+  <div id="home-flow-park">
+    <div id="home-flow" hidden>
+      <RequestFlowIsland client:visible />
+    </div>
+  </div>
+  <main id="content">
+    <div id="route" tabindex="-1">
+      <Fragment set:html={mainInner} />
+    </div>
+  </main>
+  <Fragment set:html={footer} />
+  <Fragment set:html={inline} />
+</body>
 </html>

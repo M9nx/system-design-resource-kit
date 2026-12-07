@@ -1,0 +1,10 @@
+{
+  "row": 43,
+  "title": "Error tracking",
+  "category": "Observability",
+  "phase": 4,
+  "reference": "alerts",
+  "explanation": "Group similar errors and show their effect on users or features.",
+  "limit": "Alerts for every event create noise. Remove secrets from captured errors.",
+  "example": "Group a repeated checkout timeout and notify the team when it rises enough to need action."
+}

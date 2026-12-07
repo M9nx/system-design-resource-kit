@@ -1,0 +1,18 @@
+{
+  "row": 91,
+  "slug": "solid-principles",
+  "title": "SOLID principles",
+  "category": "Low Level Design",
+  "level": "Core",
+  "phase": 5,
+  "reference": "solid",
+  "explanation": "SOLID principles help classes change with less impact on other code. For example, a class should have a clear reason to change.",
+  "example": "Separate parking fees from gate control. Changing the fee schedule leaves the gate logic alone.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

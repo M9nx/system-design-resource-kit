@@ -1,0 +1,18 @@
+{
+  "row": 31,
+  "slug": "thundering-herd-and-cache-stampede",
+  "title": "Thundering herd and cache stampede",
+  "category": "Caching",
+  "level": "Advanced",
+  "phase": 2,
+  "reference": "discord",
+  "explanation": "A cache stampede happens when many requests miss the same key and all ask the database.",
+  "example": "A book key expires during a sale. Let one request fetch the new value while the others wait for that result.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

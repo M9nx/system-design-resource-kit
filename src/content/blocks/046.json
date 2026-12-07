@@ -1,0 +1,10 @@
+{
+  "row": 46,
+  "title": "WAF / DDoS protection",
+  "category": "Security",
+  "phase": 4,
+  "reference": "edge",
+  "explanation": "Filter application-layer traffic and defend availability at the edge.",
+  "limit": "Filters can reject valid traffic and cannot replace service-level permissions.",
+  "example": "Apply a rule to abusive requests while an application quota still protects expensive reports."
+}

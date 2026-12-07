@@ -1,0 +1,18 @@
+{
+  "row": 93,
+  "slug": "structural-patterns-adapter-decorator-facade",
+  "title": "Structural patterns (adapter, decorator, facade)",
+  "category": "Low Level Design",
+  "level": "Core",
+  "phase": 5,
+  "reference": "patterns",
+  "explanation": "Adapters translate an interface. Decorators add behavior around an object. Facades give a simpler interface to a subsystem.",
+  "example": "Wrap a payment provider with an adapter so checkout can call charge(amount) even when providers use different APIs.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "row": 88,
+  "slug": "compression-and-payload-optimisation",
+  "title": "Compression and payload optimisation",
+  "category": "Performance",
+  "level": "Core",
+  "phase": 0,
+  "reference": "encoding",
+  "explanation": "Compression and smaller response bodies can reduce transfer size. CPU time and compatibility still matter.",
+  "example": "If a text payload falls from 100 KB to 25 KB, 75 KB less travels on the wire. Benchmark CPU cost as well.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

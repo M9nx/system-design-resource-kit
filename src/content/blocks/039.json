@@ -1,0 +1,10 @@
+{
+  "row": 39,
+  "title": "Feature flag service",
+  "category": "Coordination",
+  "phase": 4,
+  "reference": "flags",
+  "explanation": "Turn a feature on or off for a group without a full deployment.",
+  "limit": "Old flags add extra paths and tests if they are never removed.",
+  "example": "Enable a new checkout view for 5% of users and turn it off if errors rise."
+}

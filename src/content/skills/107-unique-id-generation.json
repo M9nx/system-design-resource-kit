@@ -1,0 +1,13 @@
+{
+  "row": 107,
+  "slug": "unique-id-generation",
+  "title": "Unique ID generation",
+  "category": "Fundamentals",
+  "level": "Core",
+  "phase": 2,
+  "reference": "planned",
+  "explanation": "Give each record an identifier that stays unique across servers without making every insert wait on one counter.",
+  "example": "",
+  "lessonId": null,
+  "features": { "lesson": false, "quiz": false, "coding": false, "lab": false }
+}

@@ -1,0 +1,10 @@
+{
+  "row": 16,
+  "title": "Key-value store",
+  "category": "Database",
+  "phase": 1,
+  "reference": "redis",
+  "explanation": "Read or write a value by a key for predictable lookups.",
+  "limit": "Queries by another field need an index or a different data model.",
+  "example": "Look up session:A17 to load one user's session."
+}

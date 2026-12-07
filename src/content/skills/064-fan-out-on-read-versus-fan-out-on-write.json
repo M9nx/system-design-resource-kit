@@ -1,0 +1,18 @@
+{
+  "row": 64,
+  "slug": "fan-out-on-read-versus-fan-out-on-write",
+  "title": "Fan-out on read versus fan-out on write",
+  "category": "Architecture",
+  "level": "Advanced",
+  "phase": 3,
+  "reference": "primer",
+  "explanation": "Fan-out on write prepares results for readers in advance. Fan-out on read gathers the results when a reader asks.",
+  "example": "An ordinary account can push posts to 90 feeds. A celebrity account with millions of followers can be merged into feeds when followers open them.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

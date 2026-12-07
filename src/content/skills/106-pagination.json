@@ -1,0 +1,13 @@
+{
+  "row": 106,
+  "slug": "pagination",
+  "title": "Pagination",
+  "category": "Fundamentals",
+  "level": "Foundation",
+  "phase": 1,
+  "reference": "planned",
+  "explanation": "Offset pages are simple to build. Cursor pages stay stable when new rows arrive while someone is reading.",
+  "example": "",
+  "lessonId": null,
+  "features": { "lesson": false, "quiz": false, "coding": false, "lab": false }
+}

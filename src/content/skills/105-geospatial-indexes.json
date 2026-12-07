@@ -1,0 +1,13 @@
+{
+  "row": 105,
+  "slug": "geospatial-indexes",
+  "title": "Geospatial indexes",
+  "category": "Fundamentals",
+  "level": "Core",
+  "phase": 1,
+  "reference": "planned",
+  "explanation": "A spatial index narrows a nearby search to a few cells or boxes before you rank the exact distance.",
+  "example": "",
+  "lessonId": null,
+  "features": { "lesson": false, "quiz": false, "coding": false, "lab": false }
+}

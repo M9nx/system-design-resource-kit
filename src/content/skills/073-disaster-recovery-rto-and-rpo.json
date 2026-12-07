@@ -1,0 +1,18 @@
+{
+  "row": 73,
+  "slug": "disaster-recovery-rto-and-rpo",
+  "title": "Disaster recovery, RTO and RPO",
+  "category": "Reliability",
+  "level": "Advanced",
+  "phase": 4,
+  "reference": "recovery",
+  "explanation": "RTO is the target time to restore service. RPO is the maximum targeted gap in recovered data measured in time.",
+  "example": "If RTO is 30 minutes and RPO is 5 minutes, rehearse restoring within 30 minutes using data at most 5 minutes behind.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

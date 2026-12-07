@@ -1,0 +1,18 @@
+{
+  "row": 95,
+  "slug": "class-diagrams-and-uml-basics",
+  "title": "Class diagrams and UML basics",
+  "category": "Low Level Design",
+  "level": "Core",
+  "phase": 5,
+  "reference": "uml",
+  "explanation": "A class diagram shows classes, important fields and methods, and their relationships.",
+  "example": "A Ticket refers to one Spot. A parking lot has many Spots. Mark how many instances each relationship allows.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

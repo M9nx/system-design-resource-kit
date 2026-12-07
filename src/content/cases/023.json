@@ -1,0 +1,11 @@
+{
+  "row": 23,
+  "title": "Design a proximity service (Yelp, nearby places)",
+  "level": "Advanced",
+  "reference": "h3",
+  "requirements": "Find places near a point with an accurate radius and filter.",
+  "stages": "Find cells that cover a user's search radius. ~ Read matching place IDs and check the actual distance. ~ Sort the remaining results by distance and page through them.",
+  "tradeoff": "A broad cell search catches border results but can bring in extra candidates.",
+  "question": "A candidate is in a nearby cell but outside 2 km. What removes it?",
+  "answer": "An exact distance filter after collecting candidates."
+}

@@ -1,0 +1,18 @@
+{
+  "row": 15,
+  "slug": "http-https-and-tls",
+  "title": "HTTP, HTTPS and TLS",
+  "category": "Networking",
+  "level": "Foundation",
+  "phase": 0,
+  "reference": "http",
+  "explanation": "HTTP defines requests and replies. HTTPS uses TLS to protect HTTP traffic and authenticate the server.",
+  "example": "The browser accepts the server certificate, asks for /books/7, then receives HTTP 200. An expired certificate can stop the request earlier.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

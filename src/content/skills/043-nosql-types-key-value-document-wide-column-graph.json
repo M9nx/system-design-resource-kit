@@ -1,0 +1,18 @@
+{
+  "row": 43,
+  "slug": "nosql-types-key-value-document-wide-column-graph",
+  "title": "NoSQL types (key-value, document, wide-column, graph)",
+  "category": "Databases",
+  "level": "Core",
+  "phase": 1,
+  "reference": "primer",
+  "explanation": "A key-value store retrieves by key. A document store holds structured records. Wide-column stores suit planned partition queries. Graph stores focus on relationships.",
+  "example": "Use a graph when the question is which friend connects two people. Use a key-value store when you already have the session token.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

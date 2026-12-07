@@ -1,0 +1,10 @@
+{
+  "row": 30,
+  "title": "Stream processor",
+  "category": "Processing",
+  "phase": 2,
+  "reference": "streaming",
+  "explanation": "Process events continuously, often in time windows.",
+  "limit": "Late events and retries need clear rules.",
+  "example": "Count clicks per minute and allow late clicks to update a recent window."
+}

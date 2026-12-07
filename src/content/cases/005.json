@@ -1,0 +1,11 @@
+{
+  "row": 5,
+  "title": "Design a URL shortener (TinyURL)",
+  "level": "Warm-up",
+  "reference": "primer",
+  "requirements": "Create short links and redirect quickly. Agree on expiry and custom aliases first.",
+  "stages": "Client posts a long URL. The service reserves code Z7 with a unique insert. ~ A visitor opens Z7. The API checks its cache and reads the stored target on a miss. ~ The API replies with a redirect. A click event can be sent for counting.",
+  "tradeoff": "Cached lookups reduce database reads. If targets can change, cache lifetime and redirect behavior matter.",
+  "question": "Two servers generate Z7 at the same time. What prevents two links from sharing it?",
+  "answer": "Make Z7 unique in storage. The loser retries with a different code."
+}

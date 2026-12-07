@@ -1,0 +1,10 @@
+{
+  "row": 33,
+  "title": "Circuit breaker",
+  "category": "Reliability",
+  "phase": 4,
+  "reference": "breaker",
+  "explanation": "Pause calls after enough downstream failures, then try a small number of probes.",
+  "limit": "A breaker threshold can temporarily remove a slow but working dependency.",
+  "example": "After three payment timeouts, new calls fail fast during a cooldown."
+}

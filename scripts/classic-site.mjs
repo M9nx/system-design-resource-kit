@@ -33,7 +33,7 @@ function siteFile(urlPath) {
   }
   if (pathname.includes("\0")) return null;
   let relativePath = pathname.replace(/^\/+/, "");
-  if (relativePath === "") relativePath = "index.html";
+  if (relativePath === "" || relativePath === "index.html") return null;
   if (relativePath.split("/").includes("..")) return null;
   const root = resolve(siteDir);
   const target = resolve(root, relativePath);

@@ -1,0 +1,10 @@
+{
+  "row": 7,
+  "title": "API gateway",
+  "category": "Traffic",
+  "phase": 1,
+  "reference": "bff",
+  "explanation": "Give clients one API entry point for routing and shared policies such as authentication.",
+  "limit": "A large gateway rule set can couple unrelated teams.",
+  "example": "The gateway checks a token then sends /orders to checkout."
+}

@@ -1,0 +1,11 @@
+{
+  "row": 40,
+  "title": "Design an LLM inference serving platform",
+  "level": "Expert",
+  "reference": "inference",
+  "requirements": "Serve model responses at a chosen latency and cost. Define streaming and queue limits.",
+  "stages": "A request reaches a model worker pool and waits briefly for nearby work to batch. ~ The worker generates outputs and starts streaming tokens. ~ When demand outgrows the queue, the service delays or rejects new work under its policy.",
+  "tradeoff": "Batching improves device utilization. Batch wait can hurt time to first token.",
+  "question": "What should you measure besides total requests per second?",
+  "answer": "Time to first token, generation rate, queue wait and error rate for the target workload."
+}

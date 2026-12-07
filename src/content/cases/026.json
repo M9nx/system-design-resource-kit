@@ -1,0 +1,11 @@
+{
+  "row": 26,
+  "title": "Design an ad click aggregation system",
+  "level": "Expert",
+  "reference": "beam",
+  "requirements": "Count ad clicks by time window and handle duplicate and late events.",
+  "stages": "Click C1 arrives with an event time and a stable ID. ~ The stream processor groups it into a minute window and deduplicates repeated C1. ~ A late click updates the window only within the chosen lateness rule.",
+  "tradeoff": "Waiting longer improves completeness. Fast reports may need revisions.",
+  "question": "A click at 12:00 arrives at 12:02. Which field places it in the window?",
+  "answer": "Use event time for the click's window, while the arrival time affects whether it is accepted as late."
+}

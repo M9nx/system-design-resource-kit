@@ -1,0 +1,10 @@
+{
+  "row": 20,
+  "title": "OLAP / data warehouse",
+  "category": "Database",
+  "phase": 1,
+  "reference": "warehouse",
+  "explanation": "Group or scan many records to answer analytical questions.",
+  "limit": "Large scans are a different workload from single-row transactions.",
+  "example": "Count orders by month for three years without querying the checkout database."
+}

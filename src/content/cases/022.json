@@ -1,0 +1,11 @@
+{
+  "row": 22,
+  "title": "Design a distributed file storage (Dropbox, Drive)",
+  "level": "Advanced",
+  "reference": "storage",
+  "requirements": "Upload large files, show versions, and resume interrupted transfers.",
+  "stages": "Split a file into chunks. The client sends chunk IDs and uploads missing chunks. ~ The server verifies chunks and commits a version manifest. ~ The reader uses that manifest to load the right chunks and rebuild the file.",
+  "tradeoff": "Chunking improves resume and possible reuse. Cleaning unused chunks needs care.",
+  "question": "Why publish the manifest after all chunks are committed?",
+  "answer": "A reader could otherwise see a version that points to missing chunks."
+}

@@ -1,0 +1,11 @@
+{
+  "row": 25,
+  "title": "Design a logging and search system (ELK)",
+  "level": "Advanced",
+  "reference": "search",
+  "requirements": "Search service logs by time, service and request. Define retention and access.",
+  "stages": "Applications emit structured events with a trace ID. ~ A collector buffers and indexes recent logs by time and service. ~ A user finds a failing request and opens related events.",
+  "tradeoff": "Indexing everything makes searches flexible and raises storage costs.",
+  "question": "What should happen if the indexer becomes slow?",
+  "answer": "Buffer within a bound, surface dropped or delayed logs, and protect application request paths."
+}

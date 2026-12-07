@@ -1,0 +1,11 @@
+{
+  "row": 33,
+  "title": "Design an e-commerce system (Amazon, Flipkart)",
+  "level": "Advanced",
+  "reference": "saga",
+  "requirements": "Take an order with stock and payment checks. Separate browsing from checkout guarantees.",
+  "stages": "Browse results show a cached product availability estimate. ~ Checkout reserves one unit against the source inventory. ~ If payment fails, release the reservation and update the order record.",
+  "tradeoff": "Caching helps browsing. Checkout still needs a reliable stock rule.",
+  "question": "Two buyers see one unit left. What prevents both paying for it?",
+  "answer": "An atomic reservation at checkout lets only one of them acquire that unit."
+}

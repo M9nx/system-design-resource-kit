@@ -1,0 +1,18 @@
+{
+  "row": 42,
+  "slug": "saga-pattern-and-compensating-transactions",
+  "title": "Saga pattern and compensating transactions",
+  "category": "Databases",
+  "level": "Advanced",
+  "phase": 2,
+  "reference": "saga",
+  "explanation": "A saga breaks a long workflow into local transactions and uses later actions to handle failures.",
+  "example": "Reserve a seat, then try payment. If payment fails, release the seat. The release is a new action and can itself need a retry.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

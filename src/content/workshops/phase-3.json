@@ -1,0 +1,68 @@
+{
+  "phase": 3,
+  "goal": "Work through each case from requirements to a request trace. Predict what breaks before you reveal the check.",
+  "sections": [
+    [
+      "Pick a clear scope",
+      "Start with the main user action and one scale or correctness requirement. State the workload you expect. A short-link app needs both creating a link and following it, and most traffic may be redirects.",
+      [
+        "primer",
+        "napkin"
+      ]
+    ],
+    [
+      "Follow one request end to end",
+      "Start at the caller and follow the important reads and writes. Mark which work is synchronous and which can happen later. Then repeat for one failure or retry.",
+      [
+        "primer",
+        "sre"
+      ]
+    ],
+    [
+      "Find the hardest shared limit",
+      "Examples include one popular cache key, the last seat, and a payment with an uncertain result. Explain what protects the important data and what latency or complexity the protection adds.",
+      [
+        "discord",
+        "transactions",
+        "stripe"
+      ]
+    ]
+  ],
+  "trace": [
+    "Case interview trace",
+    "Clarify how a short link is created and how long it lasts. ~ Design a unique code store and trace a redirect with a cache miss. ~ Simulate a collision and use a unique insert plus retry to protect the mapping.",
+    "primer"
+  ],
+  "quiz": [
+    [
+      "What protects a seat when two buyers click it at the same time?",
+      [
+        "A fast client refresh",
+        "An atomic reservation rule",
+        "A cached list of available seats"
+      ],
+      1,
+      "The database or reservation service must accept only one hold for the same seat at a time.",
+      "transactions"
+    ],
+    [
+      "The same payment attempt times out before its reply. What should a retry use?",
+      [
+        "A new key each time",
+        "The customer name as a unique key for every order",
+        "The same key for the same operation"
+      ],
+      2,
+      "A stable key lets the provider recognize the earlier attempt under its idempotency rules.",
+      "stripe"
+    ]
+  ],
+  "code": [
+    "Python",
+    "Write encode62(n) for a nonnegative integer. Use digits, uppercase letters, then lowercase letters as the alphabet.",
+    "encode62(0) → '0'\nencode62(61) → 'z'\nencode62(62) → '10'\nencode62(3844) → '100'",
+    "Use divmod(n, 62). Each remainder is the next digit from right to left.",
+    "ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'\n\ndef encode62(n):\n    if n == 0:\n        return ALPHABET[0]\n    digits = []\n    while n > 0:\n        n, digit = divmod(n, 62)\n        digits.append(ALPHABET[digit])\n    return ''.join(reversed(digits))\n\nassert encode62(0) == '0'\nassert encode62(61) == 'z'\nassert encode62(62) == '10'\nassert encode62(3844) == '100'",
+    "primer"
+  ]
+}

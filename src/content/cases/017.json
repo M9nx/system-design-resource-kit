@@ -1,0 +1,11 @@
+{
+  "row": 17,
+  "title": "Design a payment system",
+  "level": "Advanced",
+  "reference": "stripe",
+  "requirements": "Accept payment with a stable order ID. Handle retries, status updates and mismatched totals.",
+  "stages": "The client submits a request with key K9. The provider processes it but the response is lost. ~ The service retries with K9 and reuses the original result within the provider's contract. ~ An authenticated provider event updates the ledger once and the system reconciles later.",
+  "tradeoff": "Retrying helps delivery. Idempotency keys, verified events and reconciliation are still needed.",
+  "question": "Why should a timeout leave a payment pending until verified?",
+  "answer": "It is unclear whether the provider charged the customer. Check the provider before retrying with a new key or reporting failure."
+}

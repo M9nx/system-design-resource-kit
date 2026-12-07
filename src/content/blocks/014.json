@@ -1,0 +1,10 @@
+{
+  "row": 14,
+  "title": "Wide-column store",
+  "category": "Database",
+  "phase": 1,
+  "reference": "cassandra",
+  "explanation": "Store wide rows grouped by partition for known query patterns.",
+  "limit": "New queries may need a new table or a different partition key.",
+  "example": "Store room messages by room and time bucket to scan recent entries."
+}

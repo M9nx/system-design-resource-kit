@@ -1,0 +1,18 @@
+{
+  "row": 78,
+  "slug": "alerting-and-on-call-design",
+  "title": "Alerting and on-call design",
+  "category": "Observability",
+  "level": "Core",
+  "phase": 4,
+  "reference": "alerts",
+  "explanation": "An alert should tell a responder about a problem that needs action. An on-call plan says who responds and how.",
+  "example": "Page a person when failed checkout requests quickly consume the error budget. Send a normal ticket for a slow, low-risk trend.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

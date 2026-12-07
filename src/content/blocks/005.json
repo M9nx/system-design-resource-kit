@@ -1,0 +1,10 @@
+{
+  "row": 5,
+  "title": "Load balancer",
+  "category": "Traffic",
+  "phase": 1,
+  "reference": "nginx",
+  "explanation": "Distribute eligible requests across healthy backend instances.",
+  "limit": "A shared downstream database can still set the capacity limit.",
+  "example": "Requests 1 and 2 go to A and B. If B is removed, request 3 goes to A."
+}

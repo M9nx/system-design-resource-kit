@@ -1,0 +1,18 @@
+{
+  "row": 32,
+  "slug": "sql-versus-nosql-selection",
+  "title": "SQL versus NoSQL selection",
+  "category": "Databases",
+  "level": "Foundation",
+  "phase": 0,
+  "reference": "primer",
+  "explanation": "Choose storage based on access patterns and guarantees. A relational database supports joins and constraints. Other data models fit different queries.",
+  "example": "Use a relational table to connect orders and customers. A simple temporary session lookup can use a key-value store.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

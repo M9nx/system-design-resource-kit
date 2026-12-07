@@ -1,0 +1,18 @@
+{
+  "row": 24,
+  "slug": "health-checks-and-failover",
+  "title": "Health checks and failover",
+  "category": "Load Balancing",
+  "level": "Core",
+  "phase": 1,
+  "reference": "nginx",
+  "explanation": "A health check gives a load balancer a signal about which servers can receive traffic. Failover redirects traffic to another target.",
+  "example": "Server B fails its health check. The balancer sends new requests to A while B recovers.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

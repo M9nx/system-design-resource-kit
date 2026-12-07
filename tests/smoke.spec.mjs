@@ -10,6 +10,7 @@ const routes = [
   ["/#phase-3", "System design case studies"],
   ["/#phase-4", "Reliability and operations"],
   ["/#phase-5", "Low-level design and real systems"],
+  ["/#phase-6", "Mock interviews and company practice"],
   ["/#skills", "Skills matrix"],
   ["/#skills/5", "Scalability"],
   ["/#blocks", "Building blocks"],
@@ -43,8 +44,8 @@ test("homepage loads with the curriculum credit and skill count", async ({ page 
   await page.goto("/");
   await expect(page).toHaveTitle(/System Design Resource Kit/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Traffic spikes");
-  await expect(page.locator(".hero-badge")).toContainText("99 skills");
-  await expect(page.locator("[data-skill-total]")).toHaveText("99 skills");
+  await expect(page.locator(".hero-badge")).toContainText("104 skills");
+  await expect(page.locator("[data-skill-total]")).toHaveText("104 skills");
   await expect(page.locator("[data-curriculum-snapshot]")).toHaveText("links compiled July 2026");
   const credit = page.getByRole("link", { name: "Avinash Singh's System Design Resource KIT" });
   await expect(credit).toBeVisible();
@@ -114,11 +115,27 @@ test("latency lesson lab and Python check stay on the skill page", async ({ page
   await expect(result).toHaveAttribute("data-result", "correct");
 });
 
+test("phase pages list only that phase's skills", async ({ page }) => {
+  await page.goto("/#phase-1");
+  await expect(page.getByRole("link", { name: "Bloom filters" })).toBeVisible();
+  await expect(page.locator("[data-skill-status='upcoming']", { hasText: "upcoming" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Hand coding" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 2, name: "Study notes" })).toHaveCount(0);
+  await page.goto("/#phase-6");
+  await expect(page.locator(".phase-skills")).toContainText("No skills in this phase yet");
+  await page.goto("/phases/2.html");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Distributed systems");
+  await expect(page.getByRole("link", { name: "Quorum and Raft consensus" })).toBeVisible();
+  await page.goto("/skills/bloom-filters.html");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Bloom filters");
+  await expect(page.locator("[data-skill-status='upcoming']")).toContainText("upcoming");
+});
+
 test("in-browser coding check reports a result", async ({ page }) => {
-  await page.goto("/#phase-2");
+  await page.goto("/#skills/8");
   await expect(page.getByRole("heading", { level: 2, name: "Hand coding" })).toBeVisible();
   const editor = page.getByRole("textbox", { name: "Your code" });
-  await editor.fill("function countUnique(ids) {\n  return new Set(ids).size;\n}\n");
+  await editor.fill("function coordinatedWrite(split, roundTripMs) {\n  if (split) return null;\n  return 20 + roundTripMs;\n}\n");
   await page.getByRole("button", { name: "Run tests" }).click();
   const status = page.locator("[data-code-status]");
   await expect(status).toHaveText("2 of 2 tests passed.");
@@ -153,8 +170,8 @@ test("a saved study progress blob loads unchanged", async ({ page }) => {
     localStorage.setItem("system-design-skills-v1", JSON.stringify({ last: 6, done: [6] }));
   }, { serialized });
   await page.goto("/#progress");
-  await expect(page.locator("[data-progress-phases]")).toHaveText("2 of 6");
-  await expect(page.locator("[data-progress-skills]")).toHaveText("2 of 99");
+  await expect(page.locator("[data-progress-phases]")).toHaveText("2 of 7");
+  await expect(page.locator("[data-progress-skills]")).toHaveText("2 of 104");
   await expect(page.locator("[data-progress-resume] a")).toHaveAttribute("href", "#skills/8");
   const stored = await page.evaluate(() => localStorage.getItem("system-design-study-progress-v1"));
   expect(stored).toBe(serialized);

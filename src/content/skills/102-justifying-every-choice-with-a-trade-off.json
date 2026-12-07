@@ -1,0 +1,18 @@
+{
+  "row": 102,
+  "slug": "justifying-every-choice-with-a-trade-off",
+  "title": "Justifying every choice with a trade-off",
+  "category": "Practice",
+  "level": "Core",
+  "phase": 5,
+  "reference": "primer",
+  "explanation": "Connect each design choice to a requirement and name its cost or failure mode.",
+  "example": "A queue helps checkout return sooner, but the email now arrives later and the worker must handle retries.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}
