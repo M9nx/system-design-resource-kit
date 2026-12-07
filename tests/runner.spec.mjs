@@ -104,3 +104,41 @@ test("Python right, wrong, broken, and infinite programs stay on the runner", as
   await page.getByRole("button", { name: "Run tests" }).click();
   await expectGrade(page, "correct");
 });
+
+test("Phase 1 SQL workshop grades right, wrong, broken, and infinite programs locally", async ({ page }) => {
+  test.setTimeout(40_000);
+  const urls = [];
+  page.on("request", request => urls.push(request.url()));
+  await page.goto("/#workshops/round-robin-lab");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Round-robin lab");
+  await expect(page.getByRole("button", { name: "Run tests" })).toBeEnabled();
+  await runSolution(page);
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const passed = await expectGrade(page, "correct");
+  await expect(passed).toHaveAttribute("data-run-status", "ok");
+
+  await fillCode(page, "CREATE TABLE links (code TEXT, url TEXT);\nINSERT INTO links VALUES ('Z7', 'https://example.org/a');\nINSERT INTO links VALUES ('Z7', 'https://example.org/b');\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const wrong = await expectGrade(page, "retry");
+  await expect(wrong).toHaveAttribute("data-run-status", "ok");
+  await expect(wrong).toContainText("0 of 2 tests passed.");
+  await expect(page.locator(".code-practice-results")).toContainText("Fail");
+
+  await fillCode(page, "CREAT TABLE links (code TEXT PRIMARY KEY, url TEXT);\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const broken = await expectGrade(page, "retry");
+  await expect(broken).toHaveAttribute("data-error-type", "SQLITE_ERROR");
+  await expect(broken).toContainText("SQLITE_ERROR");
+
+  await fillCode(page, "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c LIMIT 20000000) SELECT sum(x) FROM c;\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expect(page.locator("[data-code-status]")).toHaveText(timeoutCopy, { timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Run tests" })).toBeEnabled();
+  await runSolution(page);
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expectGrade(page, "correct");
+
+  expect(urls.some(url => url.includes("/coding/vendor/sql/sql-wasm.wasm"))).toBe(true);
+  const blocked = urls.filter(url => /judge0|piston|jdoodle|wandbox|glot\.io|emkc\.org|sql.js.org/i.test(url));
+  expect(blocked).toEqual([]);
+});

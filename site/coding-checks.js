@@ -63,6 +63,10 @@ const skillCodingChecks = {
 };
 
 const phaseCodingChecks = {
+  1: { language: "sql", signature: "CREATE TABLE links", tests: [
+    ["constraint", "constraint", "Duplicate short code is rejected"],
+    ["SELECT code, url FROM links", "Z7|https://example.org/a", "The first URL stays stored"]
+  ] },
   0: { language: "python", signature: "def find_book(book_id, books):", tests: [
     ["find_book(7, {7: 'System design', 9: ''})", "(200, 'System design')"],
     ["find_book(9, {7: 'System design', 9: ''})", "(200, '')"],

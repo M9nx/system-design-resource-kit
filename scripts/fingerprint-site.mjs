@@ -140,12 +140,16 @@ function walk(dir, root = dir) {
   return files;
 }
 
+function isVendor(file) {
+  return file.startsWith("coding/vendor/");
+}
+
 function isText(file) {
-  return !OPAQUE.has(file) && TEXT_EXT.has(extname(file).toLowerCase());
+  return !isVendor(file) && !OPAQUE.has(file) && TEXT_EXT.has(extname(file).toLowerCase());
 }
 
 function isStablePath(file) {
-  return STABLE.has(file) || file.endsWith(".html");
+  return STABLE.has(file) || file.endsWith(".html") || isVendor(file);
 }
 
 function referencesIn(content, file, files) {

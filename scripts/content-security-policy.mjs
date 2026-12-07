@@ -1,8 +1,6 @@
 // Page meta policy for GitHub Pages (no per-file response headers).
-// unsafe-inline covers the footer and request-lab scripts, style attributes
-// written into lesson markup, and the sandboxed coding frame, which inherits
-// this policy. unsafe-eval covers that frame's JavaScript runner (new Function).
-// Skulpt evaluates Python inside the same-origin coding worker.
+// unsafe-inline covers the footer and request-lab scripts and style attributes.
+// unsafe-eval still covers Skulpt. wasm-unsafe-eval covers sql.js.
 // Turnstile and the Supabase functions origin are added only when both public
 // build settings are present. No other host is added.
 
@@ -33,7 +31,7 @@ export function turnstileSiteKey(value) {
 
 export function contentSecurityPolicyFor(env = {}) {
   const connect = ["'self'", "https://api.github.com"];
-  const script = ["'self'", "'unsafe-inline'", "'unsafe-eval'"];
+  const script = ["'self'", "'unsafe-inline'", "'unsafe-eval'", "'wasm-unsafe-eval'"];
   const frame = ["'self'", "blob:"];
   const origin = supabaseFunctionsOrigin(env.PUBLIC_SUPABASE_FUNCTIONS_URL);
   const siteKey = turnstileSiteKey(env.PUBLIC_TURNSTILE_SITE_KEY);

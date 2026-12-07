@@ -55,6 +55,6 @@ For skills 21, 23, and 24, follow that list. Tuple tests are normalized to `{ na
 | --- | --- | --- |
 | `javascript` | Sandboxed iframe (`coding/js-sandbox.html`, `allow-scripts` only) plus a blob worker | With the runner, on a run |
 | `python` | `coding/run-python.js` worker | On a Python run |
-| `sql` | `coding/run-sql.js` worker, when registered | On a SQL run |
+| `sql` | `coding/run-sql.js` worker using self-hosted sql.js 1.17.0 | On a SQL run |
 
 JavaScript learner code is not evaluated on the page. The sandbox origin is opaque, so it cannot read the page DOM or `localStorage`. Python and SQL workers are terminated when the timeout fires. There is no hosted execution service.
