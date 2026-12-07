@@ -8,7 +8,7 @@ const cachingLessons = {
     terms: [
       ["Cache-aside", "Azure's cache-aside guidance says the application reads the cache, and on a miss loads the value from the data store and adds it to the cache. An update writes the data store and then invalidates the cache. The next read loads the new value. The same page says write-through updates the store and the cache in the same write, so a successful write is visible to the next cache read."],
       ["Write-through", "The ElastiCache caching-patterns page describes write-through as adding or updating the cache whenever data is written to the database. That page says the cached copy is not left stale by those writes, and that every write pays for both the cache write and the database write. Its sample sets a 300 second TTL. That number is the sample, not a product default."],
-      ["Write-behind", "Azure's SQL cache guidance describes write-behind as updating the cache immediately and flushing changes to the database in batches. It says to use that pattern for data that can tolerate a delay and an occasional lost or double-counted increment, such as view counts, and to write orders and inventory directly to the database. If the cache fails before the flush, the pending change is gone."]
+      ["Write-behind", "Azure's SQL cache guidance describes write-behind as updating the cache immediately and flushing changes to the database in batches. It says to use that pattern for data that can tolerate a delay and an occasional lost or double-counted increment, such as counters and analytics, and to write orders, payments, and inventory directly to the database. If the cache fails before the flush, the pending change is gone."]
     ],
     example: ["A book price moves from 100 to 80", [
       "Cache-aside writes 80 to the store and deletes the cached 100. The next read misses and loads 80.",
@@ -41,7 +41,7 @@ const cachingLessons = {
       "With no guard, the reader stores 100. The new price is hidden by the late refill.",
       "With the guard on, version 1 does not match generation 2, so the refill is rejected. The next reader can load 80."
     ]],
-    takeaway: ["Treat the refill as a write that can be stale", "Update the store before you delete the key. Then decide what a reader who already fetched the old value is allowed to store. Facebook's deployment returned a lease token, by default, only once every 10 seconds per key, and used that token to reject stale sets. That 10 second interval is their configuration in the paper, not a memcached product default. On one susceptible key set for one week, misses peaked at 17,000 database queries per second without leases and 1,300 per second with leases."],
+    takeaway: ["Treat the refill as a write that can be stale", "Update the store before you delete the key. Then decide what a reader who already fetched the old value is allowed to store. Facebook's deployment returned a lease token, by default, only once every 10 seconds per key, and used that token to reject stale sets. That 10 second interval is their configuration in the paper, not a memcached product default. On one susceptible key set for one week, the peak database query rate from those cache misses was 17,000 per second without leases and 1,300 per second with leases."],
     refs: ["cache", "facebookMemcache"],
     quiz: [
       ["Why does Azure say to update the data store before deleting the cache key?", ["A miss in between can reload the old store value", "The cache rejects every delete", "The store cannot be read while a key exists"], 0, "Deleting first opens a window where a miss caches the pre-update value.", "cache"],
@@ -66,7 +66,7 @@ const cachingLessons = {
       "With one refresh in flight, and that refresh succeeding, the database is read once. The other 99 wait for the stored result.",
       "If that refresh does not succeed, this lab sends all 100 to the database. That failure rule is the lab's model, not the Facebook lease default."
     ]],
-    takeaway: ["Count the database reads, not just the cache misses", "Coalesce misses on a hot key so one fetch fills the cache for the waiters. A lease or a lock is useless if a failure makes every waiter query the database anyway. Facebook's 10 second token interval and the 17,000 and 1,300 query rates are measurements from that paper's deployment. This lab's 100 requests are a separate teaching input."],
+    takeaway: ["Count the database reads, not just the cache misses", "Coalesce misses on a hot key so one fetch fills the cache for the waiters. A lease or a lock is useless if a failure makes every waiter query the database anyway. Facebook's 10 second token interval is their configured default in that paper's deployment; the 17,000 and 1,300 figures are that deployment's peak database query rates. This lab's 100 requests are a separate teaching input."],
     refs: ["facebookMemcache", "awsFallback"],
     quiz: [
       ["In this lab, 100 requests miss and nobody is waiting on a shared refresh. How many database reads are there?", ["1", "99", "100"], 2, "Each caller reads the database.", "facebookMemcache"],
