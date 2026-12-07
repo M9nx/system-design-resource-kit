@@ -3,6 +3,9 @@ import { readFileSync, statSync } from "node:fs";
 import { Script, createContext, runInContext } from "node:vm";
 import { selfTest as fingerprintSelfTest } from "./fingerprint-site.mjs";
 import { prepareCurriculum, probeBrokenEntry } from "./curriculum-model.mjs";
+import { contentSecurityPolicyFor } from "./content-security-policy.mjs";
+import { emailConfigSource } from "./email-config.mjs";
+import { runEmailFunctionTests } from "../supabase/tests/run-tests.js";
 
 fingerprintSelfTest();
 const { data: curriculum } = prepareCurriculum();
@@ -66,7 +69,31 @@ assert.ok(pkg.dependencies.react);
 const cspSource = repoFile("scripts/content-security-policy.mjs");
 assert.match(cspSource, /https:\/\/api\.github\.com/);
 assert.match(cspSource, /worker-src 'self' blob:/);
-assert.match(cspSource, /script-src 'self'/);
+assert.match(cspSource, /script-src \$\{script\.join/);
+const openPolicy = contentSecurityPolicyFor({});
+assert.match(openPolicy, /script-src 'self'/);
+assert.match(openPolicy, /https:\/\/api\.github\.com/);
+assert.doesNotMatch(openPolicy, /supabase\.co|challenges\.cloudflare\.com/);
+const configuredPolicy = contentSecurityPolicyFor({
+  PUBLIC_SUPABASE_FUNCTIONS_URL: "https://abcdefghijklmnopqrst.supabase.co/functions/v1",
+  PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA"
+});
+assert.match(configuredPolicy, /connect-src 'self' https:\/\/api\.github\.com https:\/\/abcdefghijklmnopqrst\.supabase\.co https:\/\/challenges\.cloudflare\.com/);
+assert.match(configuredPolicy, /script-src 'self' 'unsafe-inline' 'unsafe-eval' https:\/\/challenges\.cloudflare\.com/);
+assert.match(configuredPolicy, /frame-src 'self' blob: https:\/\/challenges\.cloudflare\.com/);
+assert.doesNotMatch(contentSecurityPolicyFor({
+  PUBLIC_SUPABASE_FUNCTIONS_URL: "https://evil.example/functions/v1",
+  PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA"
+}), /evil\.example/);
+assert.match(emailConfigSource({}), /"enabled": false/);
+assert.match(emailConfigSource({
+  PUBLIC_SUPABASE_FUNCTIONS_URL: "https://abcdefghijklmnopqrst.supabase.co/functions/v1/",
+  PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA"
+}), /"enabled": true/);
+assert.match(file("email-config.js"), /"enabled": false/);
+assert.doesNotMatch(file("email-ui.js"), /data-newsletter[^>\n]*\bchecked\b/);
+assert.match(file("email-ui.js"), /Send to this address\?/);
+assert.match(file("email-ui.js"), /Try again tomorrow or download the file|prepared\.message/);
 const scripts = [...html.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(match => match[1]);
 for (const name of scripts) {
   const script = new Script(file(name), { filename: name });
@@ -279,4 +306,12 @@ await runInContext(`(async () => {
     "Progress was unavailable to export after a storage error");
 })()`, context);
 
-console.log("Checked phase coverage, 177 study entries, 35 blog links, the Fundamentals and Networking lessons, and progress backups.");
+await runEmailFunctionTests(async (name, fn) => {
+  try {
+    await fn();
+  } catch (error) {
+    throw new Error(`${name}: ${error.message}`);
+  }
+});
+
+console.log("Checked phase coverage, 177 study entries, 35 blog links, the Fundamentals and Networking lessons, progress backups, and email functions.");

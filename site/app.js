@@ -648,6 +648,7 @@ function attachSkillPack(record) {
 function skillPage(row) {
   const index = catalog.skills.findIndex(item => item[0] === row);
   if (index < 0) return collectionPage("skills");
+  content.dataset.labSkill = String(row);
   const [, category, title, level] = catalog.skills[index];
   const [phase, ref, explanation, example] = skillsByRow.get(row);
   const scalability = row === 5;
@@ -890,6 +891,7 @@ function progressPage() {
           </form>
         </dialog>
       </section>
+      ${emailPanelHtml()}
     </div>
   </section>`;
   const phaseCount = main.querySelector("[data-progress-phases]");
@@ -1010,6 +1012,12 @@ function progressPage() {
     }
   });
   updateSummary();
+  connectEmailPanel(main, studyProgress);
+}
+
+function privacyPage() {
+  main.innerHTML = privacyPageHtml();
+  connectPrivacyForm(main);
 }
 
 function locationRoute() {
@@ -1041,6 +1049,7 @@ function render(focus = false) {
     roadmapTarget.scrollIntoView();
     return;
   }
+  delete content.dataset.labSkill;
   studyProgress.refresh();
   stopSkillPack();
   stopSkillPack = () => {};
@@ -1076,6 +1085,9 @@ function render(focus = false) {
   } else if (page === "progress") {
     active = page;
     progressPage();
+  } else if (page === "privacy") {
+    active = page;
+    privacyPage();
   } else {
     roadmap();
   }

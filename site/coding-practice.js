@@ -198,6 +198,7 @@ function connectCodingTests(form, language, check, editor, paste) {
     const passed = cases.filter(result => result.passed).length;
     status.dataset.result = passed === cases.length ? "correct" : "retry";
     status.textContent = `${passed} of ${cases.length} tests passed.`;
+    if (typeof reportLabCount === "function") reportLabCount(passed === cases.length);
     results.replaceChildren(...cases.map((result, index) => {
       const [expression, expected, name] = check.tests[index];
       const item = document.createElement("li");

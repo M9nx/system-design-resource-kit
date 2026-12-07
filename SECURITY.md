@@ -1,6 +1,6 @@
 # Security policy
 
-The System Design Resource Kit is a **static study site** (HTML, CSS, and client-side JavaScript). There is no hosted backend, user accounts, or server-side API in this repository.
+The System Design Resource Kit is a **static study site** (HTML, CSS, and client-side JavaScript). There is no sign-up and no account. Study progress stays in the browser. An optional email path can be switched on later: it stores only a newsletter row (never progress or answers) and stays off until its configuration is present. See [the email setup](./docs/r4-setup.md).
 
 ## Supported versions
 

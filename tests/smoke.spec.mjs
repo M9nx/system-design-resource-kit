@@ -18,7 +18,8 @@ const routes = [
   ["/#cases/5", "Design a URL shortener"],
   ["/#reading", "Engineering blogs"],
   ["/#sources", "Source library"],
-  ["/#progress", "Study progress"]
+  ["/#progress", "Study progress"],
+  ["/#privacy", "Privacy"]
 ];
 
 let cspViolations = [];
@@ -210,4 +211,33 @@ test("a saved study progress blob loads unchanged", async ({ page }) => {
   await page.getByRole("button", { name: "Download progress" }).click();
   const download = await downloadPromise;
   expect(JSON.parse(readFileSync(await download.path(), "utf8"))).toEqual(saved);
+});
+
+test("privacy page lists stored newsletter fields without an account prompt", async ({ page }) => {
+  await page.goto("/#privacy");
+  const article = page.locator("#content");
+  await expect(article.getByRole("heading", { level: 1 })).toContainText("Privacy");
+  await expect(article).toContainText("There is no sign-up and no account");
+  for (const field of [
+    "email",
+    "consent text version",
+    "consent time",
+    "purpose (newsletter)",
+    "created time",
+    "confirm token hash",
+    "confirmed time",
+    "unsubscribed time"
+  ]) {
+    await expect(article).toContainText(field);
+  }
+  await expect(article).toContainText("EU region");
+  await expect(article).toContainText("hashed IP");
+  await expect(article).toContainText("24 to 48 hours");
+  await expect(article).toContainText("Resend");
+  await expect(article).toContainText("United States");
+  await expect(article).toContainText("localStorage");
+  await expect(article).toContainText("do not store an IP address");
+  await expect(page.getByRole("button", { name: /sign up|create an account/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Email me my progress" })).toHaveCount(0);
+  await expect(page.locator("script[src*='turnstile']")).toHaveCount(0);
 });

@@ -517,6 +517,11 @@ figcaption { font-size: .94rem; font-weight: 740; }
 .progress-dialog::backdrop { background: rgb(22 21 20 / 48%); }
 .progress-dialog p { margin-top: .55rem; }
 .progress-dialog .controls { margin-top: 1rem; }
+.email-check { display: flex; gap: .55rem; align-items: flex-start; font-weight: 680; }
+.email-check input { flex: 0 0 auto; margin-top: .2rem; }
+.hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.privacy-list { margin: .4rem 0 0; padding-inline-start: 1.2rem; }
+.privacy-list li + li { margin-top: .35rem; }
 .phase-skills { list-style: none; display: grid; gap: .75rem; margin: 1.2rem 0; padding: 0; }
 .phase-skill { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; border-top: 1px solid var(--ink); padding-top: .7rem; }
 .phase-skill a { font-weight: 750; }
