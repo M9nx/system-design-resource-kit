@@ -79,6 +79,7 @@ function normalizeWorkerData(data, request) {
 function createRun(timeoutMs, start) {
   let finished = false;
   let cleanup = () => {};
+  let timer;
   let settle;
   const result = new Promise(resolve => { settle = resolve; });
   const started = runnerNow();
@@ -92,11 +93,14 @@ function createRun(timeoutMs, start) {
     stop(fatal);
     settle(emptyResult({ ...value, durationMs: Math.round(runnerNow() - started) }));
   }
-  const timer = setTimeout(() => {
-    finish({ status: "timeout", errorType: "Timeout", stderr: TIMEOUT_MESSAGE, stdout: "", tests: [] });
-  }, timeoutMs);
+  function arm() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      finish({ status: "timeout", errorType: "Timeout", stderr: TIMEOUT_MESSAGE, stdout: "", tests: [] });
+    }, timeoutMs);
+  }
   try {
-    cleanup = start(finish) || (() => {});
+    cleanup = start(finish, arm) || (() => {});
   } catch {
     finish({ status: "error", errorType: "RunnerError", stderr: "The code runner could not start. Reload the page and try again.", tests: [] });
   }
@@ -109,7 +113,8 @@ function createRun(timeoutMs, start) {
 }
 
 function runJavaScript(request, timeoutMs) {
-  return createRun(timeoutMs, finish => {
+  return createRun(timeoutMs, (finish, arm) => {
+    arm();
     const jobId = `js-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const iframe = document.createElement("iframe");
     iframe.hidden = true;
@@ -145,26 +150,53 @@ function workerPayload(request) {
 }
 
 function runTrustedWorker(url, request, timeoutMs) {
-  return createRun(timeoutMs, finish => {
-    let worker = workerPool.get(url);
-    if (!worker) {
-      worker = new Worker(url, WORKER_OPTIONS[request.language] || {});
-      workerPool.set(url, worker);
+  return createRun(timeoutMs, (finish, arm) => {
+    let entry = workerPool.get(url);
+    if (!entry) {
+      const worker = new Worker(url, WORKER_OPTIONS[request.language] || {});
+      let markReady;
+      const ready = new Promise(resolve => { markReady = resolve; });
+      const onReady = event => {
+        if (event.data?.type !== "ready") return;
+        worker.removeEventListener("message", onReady);
+        markReady();
+      };
+      worker.addEventListener("message", onReady);
+      entry = { worker, ready };
+      workerPool.set(url, entry);
     }
-    const onMessage = event => finish(normalizeWorkerData(event.data, request));
+    let listening = false;
+    let cancelled = false;
+    const onMessage = event => {
+      if (event.data?.type === "ready") return;
+      finish(normalizeWorkerData(event.data, request));
+    };
     const onError = event => {
       event.preventDefault();
       finish({ status: "error", errorType: "RunnerError", stderr: "The code runner could not start. Reload the page and try again.", tests: [] });
     };
-    worker.addEventListener("message", onMessage);
-    worker.addEventListener("error", onError);
-    worker.postMessage(workerPayload(request));
+    const bootTimer = setTimeout(() => {
+      finish({ status: "error", errorType: "RunnerError", stderr: "The code runner could not start. Reload the page and try again.", tests: [] });
+    }, 20000);
+    entry.ready.then(() => {
+      clearTimeout(bootTimer);
+      if (cancelled) return;
+      entry.worker.addEventListener("message", onMessage);
+      entry.worker.addEventListener("error", onError);
+      listening = true;
+      entry.worker.postMessage(workerPayload(request));
+      arm();
+    });
     return fatal => {
-      worker.removeEventListener("message", onMessage);
-      worker.removeEventListener("error", onError);
+      cancelled = true;
+      clearTimeout(bootTimer);
+      if (listening) {
+        entry.worker.removeEventListener("message", onMessage);
+        entry.worker.removeEventListener("error", onError);
+      }
       if (!fatal) return;
-      worker.terminate();
-      if (workerPool.get(url) === worker) workerPool.delete(url);
+      entry.worker.terminate();
+      if (workerPool.get(url)?.worker === entry.worker) workerPool.delete(url);
     };
   });
 }

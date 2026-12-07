@@ -67,6 +67,10 @@ json.dumps({
 })
 `;
 
+boot().then(() => self.postMessage({ type: "ready" })).catch(error => {
+  self.postMessage({ status: "error", errorType: "RunnerError", stderr: String(error?.message || error).slice(0, 500), stdout: "", tests: [] });
+});
+
 self.onmessage = async event => {
   const request = event.data?.request || {};
   const tests = Array.isArray(request.tests) ? request.tests : [];

@@ -26,6 +26,10 @@ function formatRows(result) {
   return table.values.map(row => row.map(value => (value == null ? "" : String(value))).join("|")).join("\n");
 }
 
+boot().then(() => self.postMessage({ type: "ready" })).catch(error => {
+  self.postMessage({ status: "error", errorType: "RunnerError", stderr: String(error?.message || error).slice(0, 500), stdout: "", tests: [] });
+});
+
 self.onmessage = async event => {
   const request = event.data?.request || {};
   const code = typeof request.code === "string" ? request.code : "";
