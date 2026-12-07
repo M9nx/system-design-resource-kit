@@ -1,0 +1,26 @@
+# Deploy with `supabase functions deploy <name> --no-verify-jwt`.
+# These functions are public on purpose: there are no accounts. Each one checks
+# Turnstile or a signed token. The anon key is not granted table access.
+
+project_id = "system-design-resource-kit"
+
+[functions.subscribe]
+verify_jwt = false
+
+[functions.confirm]
+verify_jwt = false
+
+[functions.unsubscribe]
+verify_jwt = false
+
+[functions.erase]
+verify_jwt = false
+
+[functions.export-progress]
+verify_jwt = false
+
+[functions.lab-count]
+verify_jwt = false
+
+[functions.keepalive]
+verify_jwt = false

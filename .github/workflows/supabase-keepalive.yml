@@ -1,0 +1,34 @@
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Ping Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the keep-alive function
+        env:
+          SUPABASE_KEEPALIVE_URL: ${{ secrets.SUPABASE_KEEPALIVE_URL }}
+          SUPABASE_KEEPALIVE_TOKEN: ${{ secrets.SUPABASE_KEEPALIVE_TOKEN }}
+        run: |
+          set -eu
+          url="${SUPABASE_KEEPALIVE_URL:-}"
+          token="${SUPABASE_KEEPALIVE_TOKEN:-}"
+          if [ -z "$url" ] || [ -z "$token" ]; then
+            echo "Keep-alive secret is missing. Skipping. This is a no-op until SUPABASE_KEEPALIVE_URL and SUPABASE_KEEPALIVE_TOKEN are set."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 30 \
+            -X POST \
+            -H "Authorization: Bearer ${token}" \
+            -H "Content-Type: application/json" \
+            --data '{}' \
+            "$url"

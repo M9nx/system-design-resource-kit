@@ -47,7 +47,7 @@ npm ci
 npm run dev
 ```
 
-Once the dev server starts, [open the local roadmap](http://127.0.0.1:8771/#roadmap). The app is Astro. The lessons, labs, and simulations still load as classic scripts from `site/`, and study progress stays in the same browser storage keys.
+Once the dev server starts, [open the local roadmap](http://127.0.0.1:8771/#roadmap). The app is Astro. The lessons, labs, and simulations still load as classic scripts from `site/`, and study progress stays in the same browser storage keys. The [progress page](https://system-design.site/#progress) can download that record or copy a progress code. Optional newsletter email stays switched off until the configuration in [the email setup](./docs/r4-setup.md) is present. [Privacy](https://system-design.site/#privacy) lists what would be stored.
 
 Run the curriculum and script checks from the repository root before opening a pull request.
 

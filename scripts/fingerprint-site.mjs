@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { injectContentSecurityPolicy } from "./content-security-policy.mjs";
+import { emailConfigSource } from "./email-config.mjs";
 import { loadCollections } from "./curriculum-model.mjs";
 
 const ORIGIN = "https://system-design.site/";
@@ -290,6 +291,7 @@ export function publishClassicSite(distDir) {
   }
   writeFileSync(join(output, "request-lab.html"), injectContentSecurityPolicy(readFileSync(join(siteDir, "request-lab.html"), "utf8")));
   copySite(output);
+  writeFileSync(join(output, "email-config.js"), emailConfigSource(process.env));
   writeEntryPages(output);
   const files = walk(output).filter(file => !file.startsWith("_astro/")).sort();
   const finalPath = new Map(files.filter(file => isStablePath(file)).map(file => [file, file]));
