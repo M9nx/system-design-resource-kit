@@ -852,7 +852,7 @@ function sourcesPage() {
 
 function progressPage() {
   main.innerHTML = `<section class="shell content-section">
-    ${pageHeading("Study progress", "Your browser saves your place as you study.")}
+    ${pageHeading("Study progress", "Your browser saves your place as you study. A download or progress code stays on this device until you import it somewhere else.")}
     <div class="phase-grid">
       <section class="panel" aria-labelledby="progress-summary-title">
         <h2 id="progress-summary-title">Your activity</h2>
@@ -864,23 +864,44 @@ function progressPage() {
       </section>
       <section class="panel" aria-labelledby="progress-backup-title">
         <h2 id="progress-backup-title">Progress backup</h2>
-        <p>Move progress between browsers with a JSON backup. Importing adds completed phases and studied skills and uses the backup’s last opened skill when available.</p>
+        <p>Download a JSON file or copy a short progress code. Neither one is uploaded. Import reads a file or a pasted code, then asks you to merge with the progress in this browser or replace it.</p>
         <div class="controls">
-          <button class="button primary" type="button" data-progress-export>Export progress</button>
+          <button class="button primary" type="button" data-progress-download>Download progress</button>
+          <button class="button" type="button" data-progress-copy>Copy progress code</button>
+        </div>
+        <div class="progress-transfer">
+          <label class="progress-file">Choose a progress file
+            <input type="file" accept=".json,application/json,text/plain,.txt" data-progress-file>
+          </label>
+          <label for="progress-code">Or paste a progress code</label>
+          <textarea id="progress-code" data-progress-code spellcheck="false" autocapitalize="off" autocomplete="off" rows="5"></textarea>
           <button class="button" type="button" data-progress-import>Import progress</button>
-          <input type="file" accept=".json,application/json" aria-label="Choose a progress backup" data-progress-file hidden>
         </div>
         <p class="feedback" data-progress-status role="status"></p>
+        <dialog class="progress-dialog" data-progress-confirm aria-labelledby="progress-confirm-title">
+          <form method="dialog">
+            <h2 id="progress-confirm-title">Merge or replace progress?</h2>
+            <p data-progress-confirm-summary></p>
+            <div class="controls">
+              <button class="button primary" type="submit" value="merge">Merge</button>
+              <button class="button" type="submit" value="replace">Replace</button>
+              <button class="button" type="submit" value="cancel">Cancel</button>
+            </div>
+          </form>
+        </dialog>
       </section>
     </div>
   </section>`;
   const phaseCount = main.querySelector("[data-progress-phases]");
   const skillCount = main.querySelector("[data-progress-skills]");
   const resume = main.querySelector("[data-progress-resume]");
-  const exportButton = main.querySelector("[data-progress-export]");
+  const downloadButton = main.querySelector("[data-progress-download]");
+  const copyButton = main.querySelector("[data-progress-copy]");
   const importButton = main.querySelector("[data-progress-import]");
   const fileInput = main.querySelector("[data-progress-file]");
+  const codeBox = main.querySelector("[data-progress-code]");
   const status = main.querySelector("[data-progress-status]");
+  const confirmDialog = main.querySelector("[data-progress-confirm]");
 
   function updateSummary() {
     phaseCount.textContent = `${study.phases.size} of ${studyPhaseCount}`;
@@ -889,7 +910,19 @@ function progressPage() {
     resume.innerHTML = last ? `Resume <a href="#skills/${last[0]}">${escapeHtml(last[2])}</a>` : "Open a skill to save your place.";
   }
 
-  exportButton.addEventListener("click", () => {
+  function chooseImportMode(summary) {
+    confirmDialog.querySelector("[data-progress-confirm-summary]").textContent = summary;
+    return new Promise(resolve => {
+      const finish = () => {
+        confirmDialog.removeEventListener("close", finish);
+        resolve(confirmDialog.returnValue || "cancel");
+      };
+      confirmDialog.addEventListener("close", finish);
+      confirmDialog.showModal();
+    });
+  }
+
+  downloadButton.addEventListener("click", () => {
     const file = new Blob([studyProgress.exportBackup()], { type: "application/json" });
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
@@ -901,27 +934,77 @@ function progressPage() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     updateSummary();
     delete status.dataset.result;
-    status.textContent = "Backup download started.";
+    status.textContent = "Progress file downloaded.";
   });
 
-  importButton.addEventListener("click", () => {
-    if (importButton.getAttribute("aria-disabled") !== "true") fileInput.click();
+  copyButton.addEventListener("click", async () => {
+    const code = studyProgress.exportProgressCode();
+    delete status.dataset.result;
+    try {
+      await navigator.clipboard.writeText(code);
+      status.textContent = "Progress code copied.";
+    } catch {
+      codeBox.value = code;
+      codeBox.focus();
+      codeBox.select();
+      status.textContent = "Progress code is in the box. Copy it from there.";
+    }
   });
+
   fileInput.addEventListener("change", async () => {
     const [file] = fileInput.files;
-    if (!file) return;
     fileInput.value = "";
+    if (!file) return;
+    delete status.dataset.result;
+    if (file.size > 1024 * 1024) {
+      status.dataset.result = "retry";
+      status.textContent = "Choose a progress backup smaller than 1 MB.";
+      return;
+    }
+    try {
+      codeBox.value = await file.text();
+      status.textContent = "File ready. Choose Import progress, then merge or replace.";
+    } catch {
+      status.dataset.result = "retry";
+      status.textContent = "That file could not be read. Paste the progress code instead.";
+    }
+  });
+
+  importButton.addEventListener("click", async () => {
+    if (importButton.getAttribute("aria-disabled") === "true") return;
+    let backup;
+    try {
+      backup = studyProgress.parseProgressTransfer(codeBox.value);
+    } catch (error) {
+      status.dataset.result = "retry";
+      status.textContent = error.message || "Try the progress file or code again.";
+      return;
+    }
+    const phases = new Set(backup.completedPhases).size;
+    const skills = new Set(backup.studiedSkills).size;
+    const phaseLabel = phases === 1 ? "phase" : "phases";
+    const skillLabel = skills === 1 ? "skill" : "skills";
+    const summary = `This backup lists ${phases} completed ${phaseLabel} and ${skills} studied ${skillLabel}. Merge keeps progress already saved in this browser and adds these. Replace removes progress saved in this browser and keeps only this backup.`;
+    const mode = await chooseImportMode(summary);
+    importButton.focus();
+    if (mode !== "merge" && mode !== "replace") {
+      delete status.dataset.result;
+      status.textContent = "Import cancelled.";
+      return;
+    }
     importButton.setAttribute("aria-disabled", "true");
     delete status.dataset.result;
     status.textContent = "Importing progress…";
     try {
-      if (file.size > 1024 * 1024) throw new Error("Choose a progress backup smaller than 1 MB.");
-      const saved = await studyProgress.importBackup(await file.text());
+      const saved = await studyProgress.importBackup(codeBox.value, mode);
       updateSummary();
-      status.textContent = saved ? "Progress imported." : "Progress imported for this tab. Export a backup before closing it.";
+      const verb = mode === "replace" ? "replaced" : "merged";
+      status.textContent = saved
+        ? `Progress ${verb}.`
+        : `Progress ${verb} for this tab. Download a backup before closing it.`;
     } catch (error) {
       status.dataset.result = "retry";
-      status.textContent = error.message || "Try choosing the backup file again.";
+      status.textContent = error.message || "Try the progress file or code again.";
     } finally {
       importButton.removeAttribute("aria-disabled");
     }

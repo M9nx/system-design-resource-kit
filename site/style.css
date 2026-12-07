@@ -503,6 +503,20 @@ figcaption { font-size: .94rem; font-weight: 740; }
   .reader-content .pack-transport button { flex: 1 1 7.5rem; }
 }
 
+.progress-transfer { display: grid; gap: .55rem; margin-top: .9rem; }
+.progress-transfer textarea { min-height: 7rem; font: .92rem/1.45 var(--mono); }
+.progress-file { display: grid; gap: .3rem; font-weight: 680; }
+.progress-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  border: var(--edge);
+  padding: 1.1rem 1.15rem 1.2rem;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.progress-dialog::backdrop { background: rgb(22 21 20 / 48%); }
+.progress-dialog p { margin-top: .55rem; }
+.progress-dialog .controls { margin-top: 1rem; }
 .phase-skills { list-style: none; display: grid; gap: .75rem; margin: 1.2rem 0; padding: 0; }
 .phase-skill { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; border-top: 1px solid var(--ink); padding-top: .7rem; }
 .phase-skill a { font-weight: 750; }

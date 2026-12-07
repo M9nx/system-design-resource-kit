@@ -207,7 +207,7 @@ test("a saved study progress blob loads unchanged", async ({ page }) => {
   const stored = await page.evaluate(() => localStorage.getItem("system-design-study-progress-v1"));
   expect(stored).toBe(serialized);
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export progress" }).click();
+  await page.getByRole("button", { name: "Download progress" }).click();
   const download = await downloadPromise;
   expect(JSON.parse(readFileSync(await download.path(), "utf8"))).toEqual(saved);
 });
