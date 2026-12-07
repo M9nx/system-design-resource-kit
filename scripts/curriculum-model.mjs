@@ -3,62 +3,88 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Script, createContext, runInContext } from "node:vm";
-import { z } from "zod";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const contentDir = join(root, "src/content");
 const generatedPath = join(root, "site/generated/curriculum.js");
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export const skillSchema = z.object({
-  row: z.number().int().positive(),
-  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  title: z.string().min(1),
-  category: z.string().min(1),
-  level: z.string().min(1),
-  phase: z.number().int().min(0).max(6),
-  reference: z.string().min(1),
-  explanation: z.string().min(1),
-  example: z.string(),
-  lessonId: z.string().nullable(),
-  features: z.object({
-    lesson: z.boolean(),
-    quiz: z.boolean(),
-    coding: z.boolean(),
-    lab: z.boolean()
-  })
-});
+function requiredText(value, label) {
+  if (typeof value !== "string" || value.length === 0) throw new Error(`Invalid ${label}`);
+  return value;
+}
 
-const blockSchema = z.object({
-  row: z.number().int().positive(),
-  title: z.string().min(1),
-  category: z.string().min(1),
-  phase: z.number().int().min(0).max(6),
-  reference: z.string().min(1),
-  explanation: z.string().min(1),
-  limit: z.string().min(1),
-  example: z.string().min(1)
-});
+function wholeNumber(value, label, min, max) {
+  if (!Number.isInteger(value) || value < min || value > max) throw new Error(`Invalid ${label}`);
+  return value;
+}
 
-const caseSchema = z.object({
-  row: z.number().int().positive(),
-  title: z.string().min(1),
-  level: z.string().min(1),
-  reference: z.string().min(1),
-  requirements: z.string().min(1),
-  stages: z.string().min(1),
-  tradeoff: z.string().min(1),
-  question: z.string().min(1),
-  answer: z.string().min(1)
-});
+export function parseSkill(skill) {
+  const features = skill?.features;
+  if (!features || !["lesson", "quiz", "coding", "lab"].every(name => typeof features[name] === "boolean")) {
+    throw new Error("Invalid skill features");
+  }
+  if (typeof skill.example !== "string") throw new Error("Invalid skill example");
+  if (!(skill.lessonId === null || (typeof skill.lessonId === "string" && skill.lessonId.length > 0))) {
+    throw new Error("Invalid lesson id");
+  }
+  if (typeof skill.slug !== "string" || !slugPattern.test(skill.slug)) throw new Error("Invalid skill slug");
+  return {
+    row: wholeNumber(skill.row, "skill row", 1, Number.MAX_SAFE_INTEGER),
+    slug: skill.slug,
+    title: requiredText(skill.title, "skill title"),
+    category: requiredText(skill.category, "skill category"),
+    level: requiredText(skill.level, "skill level"),
+    phase: wholeNumber(skill.phase, "skill phase", 0, 6),
+    reference: requiredText(skill.reference, "skill reference"),
+    explanation: requiredText(skill.explanation, "skill explanation"),
+    example: skill.example,
+    lessonId: skill.lessonId,
+    features: { lesson: features.lesson, quiz: features.quiz, coding: features.coding, lab: features.lab }
+  };
+}
 
-const workshopSchema = z.object({
-  phase: z.number().int().min(0).max(5),
-  goal: z.string().min(1),
-  sections: z.array(z.tuple([z.string(), z.string(), z.array(z.string())])).min(1),
-  trace: z.tuple([z.string(), z.string(), z.string()]),
-  quiz: z.array(z.tuple([z.string(), z.array(z.string()).min(2), z.number().int().nonnegative(), z.string(), z.string()])).min(1),
-  code: z.tuple([z.string(), z.string(), z.string(), z.string(), z.string(), z.string()])
-});
+function parseBlock(block) {
+  return {
+    row: wholeNumber(block.row, "block row", 1, Number.MAX_SAFE_INTEGER),
+    title: requiredText(block.title, "block title"),
+    category: requiredText(block.category, "block category"),
+    phase: wholeNumber(block.phase, "block phase", 0, 6),
+    reference: requiredText(block.reference, "block reference"),
+    explanation: requiredText(block.explanation, "block explanation"),
+    limit: requiredText(block.limit, "block limit"),
+    example: requiredText(block.example, "block example")
+  };
+}
+
+function parseCase(item) {
+  return {
+    row: wholeNumber(item.row, "case row", 1, Number.MAX_SAFE_INTEGER),
+    title: requiredText(item.title, "case title"),
+    level: requiredText(item.level, "case level"),
+    reference: requiredText(item.reference, "case reference"),
+    requirements: requiredText(item.requirements, "case requirements"),
+    stages: requiredText(item.stages, "case stages"),
+    tradeoff: requiredText(item.tradeoff, "case tradeoff"),
+    question: requiredText(item.question, "case question"),
+    answer: requiredText(item.answer, "case answer")
+  };
+}
+
+function parseWorkshop(item) {
+  if (!Array.isArray(item.sections) || item.sections.length === 0) throw new Error("Invalid workshop sections");
+  if (!Array.isArray(item.trace) || item.trace.length !== 3) throw new Error("Invalid workshop trace");
+  if (!Array.isArray(item.quiz) || item.quiz.length === 0) throw new Error("Invalid workshop quiz");
+  if (!Array.isArray(item.code) || item.code.length !== 6) throw new Error("Invalid workshop code");
+  return {
+    phase: wholeNumber(item.phase, "workshop phase", 0, 5),
+    goal: requiredText(item.goal, "workshop goal"),
+    sections: item.sections,
+    trace: item.trace,
+    quiz: item.quiz,
+    code: item.code
+  };
+}
 
 export function skillStatus(skill) {
   const { lesson, quiz, coding, lab } = skill.features;
@@ -78,10 +104,10 @@ function readJsonDir(dir) {
 export function loadCollections(dir = contentDir) {
   return {
     meta: JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")),
-    skills: readJsonDir(join(dir, "skills")).map(skill => skillSchema.parse(skill)),
-    blocks: readJsonDir(join(dir, "blocks")).map(block => blockSchema.parse(block)),
-    cases: readJsonDir(join(dir, "cases")).map(item => caseSchema.parse(item)),
-    workshops: readJsonDir(join(dir, "workshops")).map(item => workshopSchema.parse(item)).sort((a, b) => a.phase - b.phase)
+    skills: readJsonDir(join(dir, "skills")).map(parseSkill),
+    blocks: readJsonDir(join(dir, "blocks")).map(parseBlock),
+    cases: readJsonDir(join(dir, "cases")).map(parseCase),
+    workshops: readJsonDir(join(dir, "workshops")).map(parseWorkshop).sort((a, b) => a.phase - b.phase)
   };
 }
 
@@ -203,8 +229,8 @@ export function probeBrokenEntry() {
     lessonId: null,
     features: { lesson: true, quiz: false, coding: false, lab: false }
   };
-  assert.throws(() => skillSchema.parse(broken), "A broken skill entry was accepted");
-  const almost = skillSchema.parse({
+  assert.throws(() => parseSkill(broken), "A broken skill entry was accepted");
+  const almost = parseSkill({
     ...broken,
     slug: "broken-skill",
     title: "Broken",
