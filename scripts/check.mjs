@@ -135,11 +135,11 @@ runInContext(String.raw`
   expect(scalingOutcome(600, 4, 350, false).horizontal.excess === 250, "Wrong database bottleneck");
   expect(scalingOutcome(0, 1, 0, true).horizontal.served === 0, "Wrong zero-demand outcome");
   const deeperSkills = catalog.skills.filter(([row, category]) => row > 5 && ["Fundamentals", "Networking"].includes(category) && skillMeta.find(skill => skill.row === row).status !== "upcoming");
-  const illustrated = deeperSkills.concat([21, 23, 24].map(row => [row, catalog.skills.find(([id]) => id === row)[1]]));
+  const illustrated = deeperSkills.concat([21, 23, 24, 26, 28, 31].map(row => [row, catalog.skills.find(([id]) => id === row)[1]]));
   expect(skillLessons.size === illustrated.length, "Missing illustrated lesson");
   for (const [row, category] of illustrated) {
     const { lesson, lab, artwork } = skillLessons.get(row) ?? {};
-    const expectedArt = category === "Load Balancing" ? "networking" : category.toLowerCase();
+    const expectedArt = category === "Load Balancing" || category === "Caching" ? "networking" : category.toLowerCase();
     expect(lesson && lab && artwork === expectedArt, "Missing illustrated lesson or lab " + row);
     expect(lesson.art.length === 2 && lesson.example[1].length >= 3 && lesson.refs.every(hasRef), "Incomplete lesson " + row);
     expect(lesson.quiz.every(q => q[1][q[2]] && hasRef(q[4])) && hasRef(lesson.code[5]), "Invalid lesson practice " + row);
@@ -193,6 +193,16 @@ runInContext(String.raw`
   const kept = rotationShare(1, 2, 0, 2, 12);
   expect(kept.accepting === true && kept.a === 6 && kept.b === 6 && rotationShare(3, 2, 2, 2, 12).accepting === true, "Recovered or healthy server was left out");
   expect(rotationShare(2, 2, 0, 2, 1).b === 0 && rotationShare(0, 2, 0, 2, 1).a === 1, "Wrong single-request rotation");
+  const aside = strategyOutcome("aside", false);
+  expect(aside.durable === 80 && aside.nextRead === 80 && aside.lost === false && strategyOutcome("through", false).lost === false, "Cache-aside or write-through lost a stored price");
+  const pending = strategyOutcome("back", false);
+  expect(pending.durable === 100 && pending.nextRead === 80 && pending.lost === true && strategyOutcome("back", true).durable === 80, "Wrong write-behind flush");
+  const stale = refillOutcome(false, 1, 2);
+  expect(stale.loaded === 100 && stale.stored === 100, "Unguarded refill did not store the old price");
+  const guarded = refillOutcome(true, 1, 2);
+  expect(guarded.stored === null && refillOutcome(true, 2, 2).stored === 80 && refillOutcome(false, 2, 2).stored === 80, "Wrong guarded refill");
+  expect(stampedeLoad(100, false, true).reads === 100 && stampedeLoad(100, true, true).reads === 1 && stampedeLoad(100, true, true).waiting === 99, "Wrong stampede reads");
+  expect(stampedeLoad(100, true, false).reads === 100 && stampedeLoad(0, true, true).reads === 0 && stampedeLoad(1, true, true).waiting === 0, "Wrong stampede boundary");
   expect(typeof RequestFlow?.drawScene === "function" && typeof RequestFlow?.mountFlowStep === "function", "Request Flow module not loaded");
   const dbWait = RequestFlow.dbArrivalWaiting;
   expect(typeof dbWait === "function", "Request Flow dbArrivalWaiting not exported");

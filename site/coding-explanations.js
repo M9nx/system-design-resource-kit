@@ -184,6 +184,34 @@ const skillCodingExplanations = {
     "Checks that 3 failures and 1 success stay out when both thresholds are 2.",
     "Checks that 1 failure never removes the server.",
     "Checks that 2 successes return a server that already failed 3 times."
+  ],
+  26: [
+    "Takes the write strategy and whether a write-behind flush has reached the store.",
+    "Returns true only for write-back that has not flushed. Every other case already stored 80.",
+    "Closes the loss check.",
+    null,
+    "Checks that an unflushed write-back can lose the new price.",
+    "Checks that a finished flush keeps the new price.",
+    "Checks that write-through does not lose the price when the flush flag is false."
+  ],
+  28: [
+    "Takes the version the reader loaded and the generation now in effect.",
+    "Accepts the refill only when those two numbers are equal.",
+    "Closes the refill check.",
+    null,
+    "Checks that version 1 is rejected after the generation moves to 2.",
+    "Checks that a reader who loaded version 2 may store it.",
+    "Checks that a refill is accepted when both numbers are still 1."
+  ],
+  31: [
+    "Takes the burst size and whether one shared refresh covers the burst.",
+    "Returns zero when the burst is empty, before looking at the refresh flag.",
+    "Returns one read for a shared refresh, or one read per request when each caller fetches.",
+    "Closes the read count.",
+    null,
+    "Checks that 100 independent misses make 100 database reads.",
+    "Checks that a successful shared refresh makes one database read.",
+    "Checks that an empty burst makes no database reads."
   ]
 };
 

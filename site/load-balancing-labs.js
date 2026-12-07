@@ -76,7 +76,7 @@ const loadBalancingLabs = {
     measure: ({ failures, successes, requests }) => {
       const result = rotationShare(failures, 2, successes, 2, requests);
       const status = result.accepting
-        ? "B stays in rotation. The " + requests + " new " + (requests === 1 ? "request splits " : "requests split ") + result.a + " to A and " + result.b + " to B."
+        ? "B " + (failures >= 2 ? "rejoins" : "stays in") + " rotation. The " + requests + " new " + (requests === 1 ? "request splits " : "requests split ") + result.a + " to A and " + result.b + " to B."
         : "B is out after " + failures + " failures and " + successes + " " + (successes === 1 ? "success" : "successes") + ". All " + requests + " new requests go to A.";
       return {
         chart: "New requests accepted by each server",
