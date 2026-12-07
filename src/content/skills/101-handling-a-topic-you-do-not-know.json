@@ -1,0 +1,18 @@
+{
+  "row": 101,
+  "slug": "handling-a-topic-you-do-not-know",
+  "title": "Handling a topic you do not know",
+  "category": "Practice",
+  "level": "Core",
+  "phase": 5,
+  "reference": "primer",
+  "explanation": "When a topic is new, ask what behavior is needed and reason from small examples.",
+  "example": "If you have never built an elevator system, start with one cabin, a request button and rules for safe movement.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

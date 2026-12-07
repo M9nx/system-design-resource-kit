@@ -1,0 +1,10 @@
+{
+  "row": 12,
+  "title": "Database read replica",
+  "category": "Database",
+  "phase": 1,
+  "reference": "ddia",
+  "explanation": "Serve eligible reads from a copy of the main database.",
+  "limit": "An asynchronous replica can lag behind the leader.",
+  "example": "A user saves a name on the leader while analytics reads can go to the replica."
+}

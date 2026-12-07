@@ -1,0 +1,11 @@
+{
+  "row": 38,
+  "title": "Design a URL shortener at Twitter scale (deep dive)",
+  "level": "Advanced",
+  "reference": "primer",
+  "requirements": "Handle read-heavy redirects and bursts on highly shared links. Decide how analytics and edits work.",
+  "stages": "Create and store an alias with a unique constraint. ~ A post goes viral. Many redirect requests are served by edge or local caches. ~ Click events go to a separate pipeline so a reporting delay does not block redirects.",
+  "tradeoff": "Caching absorbs read bursts. Changing an alias destination needs an invalidation plan.",
+  "question": "When analytics is too slow, which path should stay fast?",
+  "answer": "Redirect lookup should keep working. Buffer, sample or delay analytics according to requirements."
+}

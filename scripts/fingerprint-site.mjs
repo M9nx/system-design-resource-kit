@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { injectContentSecurityPolicy } from "./content-security-policy.mjs";
+import { loadCollections } from "./curriculum-model.mjs";
 
 const ORIGIN = "https://system-design.site/";
 const TEXT_EXT = new Set([".html", ".css", ".js", ".mjs", ".json", ".webmanifest", ".txt", ".md", ".xml"]);
@@ -142,6 +143,10 @@ function isText(file) {
   return !OPAQUE.has(file) && TEXT_EXT.has(extname(file).toLowerCase());
 }
 
+function isStablePath(file) {
+  return STABLE.has(file) || file.endsWith(".html");
+}
+
 function referencesIn(content, file, files) {
   const found = [];
   for (const other of files) {
@@ -260,17 +265,33 @@ function assertPublished(distDir, finalPath) {
   }
 }
 
+function writeEntryPages(output) {
+  const index = readFileSync(join(output, "index.html"), "utf8");
+  const { skills } = loadCollections();
+  const write = (relative, boot) => {
+    const html = index.replace("</head>", `<script>window.__boot = ${JSON.stringify(boot)};</script>\n</head>`);
+    const target = join(output, relative);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, html);
+  };
+  for (const skill of skills) write(join("skills", `${skill.slug}.html`), { kind: "skill", row: skill.row, slug: skill.slug });
+  for (let phase = 0; phase <= 6; phase += 1) write(join("phases", `${phase}.html`), { kind: "phase", phase });
+}
+
 export function publishClassicSite(distDir) {
   selfTest();
   const output = resolve(distDir);
   mkdirSync(output, { recursive: true });
-  for (const page of ["index.html", "request-lab.html"]) {
-    const html = injectContentSecurityPolicy(readFileSync(join(siteDir, page), "utf8"));
-    writeFileSync(join(output, page), html);
+  const indexPath = join(output, "index.html");
+  if (existsSync(indexPath)) {
+    const html = injectContentSecurityPolicy(readFileSync(indexPath, "utf8"));
+    writeFileSync(indexPath, html);
   }
+  writeFileSync(join(output, "request-lab.html"), injectContentSecurityPolicy(readFileSync(join(siteDir, "request-lab.html"), "utf8")));
   copySite(output);
-  const files = walk(output).sort();
-  const finalPath = new Map(files.filter(file => STABLE.has(file)).map(file => [file, file]));
+  writeEntryPages(output);
+  const files = walk(output).filter(file => !file.startsWith("_astro/")).sort();
+  const finalPath = new Map(files.filter(file => isStablePath(file)).map(file => [file, file]));
   const originals = new Map();
 
   for (const file of files) {
@@ -278,7 +299,7 @@ export function publishClassicSite(distDir) {
       originals.set(file, readFileSync(join(output, file), "utf8"));
       continue;
     }
-    if (STABLE.has(file)) continue;
+    if (isStablePath(file)) continue;
     const bytes = readFileSync(join(output, file));
     const finalName = fingerprintedName(file, digest(bytes));
     finalPath.set(file, finalName);
@@ -305,7 +326,7 @@ export function publishClassicSite(distDir) {
     for (const file of ready) {
       const extras = siblingExtras(file, files, finalPath);
       const rewritten = rewriteReferences(originals.get(file), replacementMap(finalPath, extras));
-      if (STABLE.has(file)) {
+      if (isStablePath(file)) {
         written.set(file, rewritten);
       } else {
         const finalName = fingerprintedName(file, digest(rewritten));
@@ -323,7 +344,7 @@ export function publishClassicSite(distDir) {
     writeFileSync(target, contents);
   }
   for (const file of files) {
-    if (!isText(file) || STABLE.has(file)) continue;
+    if (!isText(file) || isStablePath(file)) continue;
     const source = join(output, file);
     if (existsSync(source) && finalPath.get(file) !== file) rmSync(source);
   }
@@ -331,7 +352,7 @@ export function publishClassicSite(distDir) {
   const cname = readFileSync(join(output, "CNAME"), "utf8").trim();
   writeFileSync(join(output, "CNAME"), `${cname}\n`);
   assertPublished(output, finalPath);
-  const fingerprinted = [...finalPath.values()].filter((name, index, all) => all.indexOf(name) === index && !STABLE.has(name));
+  const fingerprinted = [...finalPath.values()].filter((name, index, all) => all.indexOf(name) === index && !isStablePath(name));
   console.log(`Fingerprinted ${fingerprinted.length} study-kit assets into ${output}`);
 }
 

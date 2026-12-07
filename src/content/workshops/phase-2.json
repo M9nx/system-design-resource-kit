@@ -1,0 +1,69 @@
+{
+  "phase": 2,
+  "goal": "Explain what copies of data can observe, and handle retries without repeating an important side effect.",
+  "sections": [
+    [
+      "Decide what the user may see",
+      "A replica can be behind the writer. Read from the leader or carry a minimum version when a user needs to see their own write. During a network partition, state what a healthy node is allowed to return.",
+      [
+        "cap",
+        "pacelc",
+        "consistency"
+      ]
+    ],
+    [
+      "Give each message a stable ID",
+      "A worker may finish a write and crash before acknowledging the message. A retry can then run the same event again. Save a unique event ID and its effect atomically when the effect lives in your own database.",
+      [
+        "kafka",
+        "stripe",
+        "transactions"
+      ]
+    ],
+    [
+      "Plan the cache under load",
+      "Decide when a value expires and how a write removes the old value. If a popular key expires, group overlapping reads for that key to reduce the load on storage.",
+      [
+        "cache",
+        "discord"
+      ]
+    ]
+  ],
+  "trace": [
+    "Replica lag trace",
+    "The leader stores a new name and confirms the write. ~ A follower has not applied the change yet. A read there returns the old name. ~ A read-your-writes policy sends this user's next read to the leader until the replica catches up.",
+    "ddia"
+  ],
+  "quiz": [
+    [
+      "A worker finishes a write, then crashes before it acknowledges the message. What can happen with at-least-once delivery?",
+      [
+        "The message can be delivered again",
+        "The broker reverses the database write",
+        "The retry automatically uses a new event ID"
+      ],
+      0,
+      "The broker can retry the unacknowledged event. Design the effect to tolerate it.",
+      "queues"
+    ],
+    [
+      "Three overlapping requests miss the same cache key. What cuts identical database work?",
+      [
+        "Give every request a separate retry loop",
+        "Let one request fetch and share its result",
+        "Remove the cache key again"
+      ],
+      1,
+      "All three requests can wait for the same read when they need the same value.",
+      "discord"
+    ]
+  ],
+  "code": [
+    "JavaScript",
+    "Count unique event IDs in arrival order. Return the count after ignoring repeated IDs.",
+    "countUnique(['A', 'B', 'A']) → 2\ncountUnique([]) → 0",
+    "A Set keeps one copy of each ID. Production deduplication often needs durable state.",
+    "function countUnique(ids) {\n  return new Set(ids).size;\n}\nconsole.assert(countUnique(['A', 'B', 'A']) === 2);\nconsole.assert(countUnique([]) === 0);",
+    "kafka"
+  ]
+}

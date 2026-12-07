@@ -1,0 +1,18 @@
+{
+  "row": 25,
+  "slug": "sticky-sessions-and-why-to-avoid-them",
+  "title": "Sticky sessions and why to avoid them",
+  "category": "Load Balancing",
+  "level": "Core",
+  "phase": 1,
+  "reference": "nginx",
+  "explanation": "Sticky sessions keep a client on the same server. Shared session state makes it easier for another server to take over.",
+  "example": "If cart state is only in server A's memory, a failover to B loses the cart. A shared store lets B load it.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

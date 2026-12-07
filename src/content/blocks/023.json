@@ -1,0 +1,10 @@
+{
+  "row": 23,
+  "title": "Message queue",
+  "category": "Messaging",
+  "phase": 2,
+  "reference": "queues",
+  "explanation": "Buffer jobs until workers are ready.",
+  "limit": "A growing queue means users wait longer for results.",
+  "example": "Three image jobs arrive while one worker is free. It finishes them in turn."
+}

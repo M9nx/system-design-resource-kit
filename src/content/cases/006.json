@@ -1,0 +1,11 @@
+{
+  "row": 6,
+  "title": "Design a rate limiter",
+  "level": "Warm-up",
+  "reference": "rate",
+  "requirements": "Limit each user, decide the burst size and define what happens when a limit is reached.",
+  "stages": "Start user A with 2 tokens. ~ Requests 1 and 2 each take a token in one atomic update. ~ Request 3 arrives before a refill and gets HTTP 429.",
+  "tradeoff": "A shared limiter can keep a global count. Calls to that store add latency and it needs a failure policy.",
+  "question": "Why must checking and taking a token be atomic?",
+  "answer": "Two requests could both see one token and both be allowed if the steps are separate."
+}

@@ -1,0 +1,18 @@
+{
+  "row": 96,
+  "slug": "concurrency-in-object-design",
+  "title": "Concurrency in object design",
+  "category": "Low Level Design",
+  "level": "Advanced",
+  "phase": 5,
+  "reference": "threads",
+  "explanation": "Shared state needs coordination when two operations can update it at the same time.",
+  "example": "Two gates see the last spot as empty. Protect the check and assignment together so only one gate assigns it.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

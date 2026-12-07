@@ -1,0 +1,18 @@
+{
+  "row": 87,
+  "slug": "connection-management-and-keep-alive",
+  "title": "Connection management and keep-alive",
+  "category": "Performance",
+  "level": "Advanced",
+  "phase": 0,
+  "reference": "http",
+  "explanation": "A persistent connection can carry more than one request, saving repeated setup work.",
+  "example": "A browser requests HTML, CSS and an image from one origin. Reusing a connection can avoid two extra setups.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

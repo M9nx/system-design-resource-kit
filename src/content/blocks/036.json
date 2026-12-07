@@ -1,0 +1,10 @@
+{
+  "row": 36,
+  "title": "Distributed lock",
+  "category": "Coordination",
+  "phase": 2,
+  "reference": "locks",
+  "explanation": "Coordinate who may act on a shared resource across processes.",
+  "limit": "A lock lease can expire while a paused worker still thinks it owns it. Use fencing when needed.",
+  "example": "A storage service rejects an older writer token after a new worker receives the lock."
+}

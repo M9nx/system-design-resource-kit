@@ -1,0 +1,10 @@
+{
+  "row": 31,
+  "title": "Batch processor",
+  "category": "Processing",
+  "phase": 2,
+  "reference": "streaming",
+  "explanation": "Process a bounded collection in one run.",
+  "limit": "Users see results only after the run completes.",
+  "example": "At midnight, build yesterday's sales report from completed orders."
+}

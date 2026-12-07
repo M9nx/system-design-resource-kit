@@ -1,0 +1,68 @@
+{
+  "phase": 1,
+  "goal": "Place the pieces of an application and explain how its database can stay correct while it gets busier.",
+  "sections": [
+    [
+      "Follow reads and writes",
+      "A load balancer spreads eligible requests across servers. A reverse proxy can route by path. Read replicas can handle reads that tolerate a delay. A write with strict correctness needs the primary or the database's chosen write protocol.",
+      [
+        "nginx",
+        "ddia"
+      ]
+    ],
+    [
+      "Design around access patterns",
+      "List the queries first. An index helps a query find matching rows. A partition key decides which group stores each row. Check how a common query and a busy customer behave before choosing either.",
+      [
+        "indexes",
+        "primer",
+        "discord"
+      ]
+    ],
+    [
+      "Protect data with constraints",
+      "A primary key gives each row an identity. A unique constraint can protect an email or alias against duplicates. Wrap related changes in one transaction so a partial update can roll back.",
+      [
+        "postgres",
+        "transactions"
+      ]
+    ]
+  ],
+  "trace": [
+    "Database transaction trace",
+    "Seat B7 starts as AVAILABLE. ~ Buyer A runs an update allowed only when state is AVAILABLE. One row changes to HELD. ~ Buyer B retries the same condition after A commits. Zero rows change, so B does not own the seat.",
+    "transactions"
+  ],
+  "quiz": [
+    [
+      "Server B fails a health check. Where should new eligible requests go?",
+      [
+        "Only B",
+        "Healthy backends",
+        "Every backend including B"
+      ],
+      1,
+      "The balancer removes B from the eligible set until it recovers.",
+      "nginx"
+    ],
+    [
+      "Which field is a useful first index for frequent equality lookups by email?",
+      [
+        "The email field",
+        "Every field",
+        "A field the query never reads"
+      ],
+      0,
+      "An email index can speed up email lookups. Measure the plan and write cost.",
+      "indexes"
+    ]
+  ],
+  "code": [
+    "SQL",
+    "Create a links table that rejects duplicate short codes. Insert Z7 once, then try inserting Z7 for a different URL.",
+    "Short code Z7 → https://example.org/a\nShort code Z7 → https://example.org/b",
+    "Put the uniqueness rule in the database so concurrent writers share the rule.",
+    "CREATE TABLE links (\n  code TEXT PRIMARY KEY NOT NULL,\n  url TEXT NOT NULL\n);\nINSERT INTO links VALUES ('Z7', 'https://example.org/a');\nINSERT INTO links VALUES ('Z7', 'https://example.org/b');\n-- First insert succeeds. Second insert fails its uniqueness check.",
+    "sqlite"
+  ]
+}

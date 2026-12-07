@@ -1,0 +1,10 @@
+{
+  "row": 24,
+  "title": "Event log / stream",
+  "category": "Messaging",
+  "phase": 2,
+  "reference": "kafka",
+  "explanation": "Keep a replayable ordered log of events within each partition.",
+  "limit": "Ordering across different partitions needs its own rules.",
+  "example": "A new consumer reads events from an earlier offset to rebuild daily totals."
+}

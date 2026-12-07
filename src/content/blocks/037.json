@@ -1,0 +1,10 @@
+{
+  "row": 37,
+  "title": "Consensus / coordination service",
+  "category": "Coordination",
+  "phase": 2,
+  "reference": "raft",
+  "explanation": "Agree on shared decisions such as a leader or ordered configuration updates.",
+  "limit": "A quorum must be reachable to make many kinds of progress.",
+  "example": "In a 3-node cluster, two nodes can elect a leader after one fails."
+}

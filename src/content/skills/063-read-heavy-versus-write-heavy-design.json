@@ -1,0 +1,18 @@
+{
+  "row": 63,
+  "slug": "read-heavy-versus-write-heavy-design",
+  "title": "Read-heavy versus write-heavy design",
+  "category": "Architecture",
+  "level": "Core",
+  "phase": 0,
+  "reference": "primer",
+  "explanation": "Read-heavy systems spend more work on reads. Write-heavy systems need to accept and store many changes quickly.",
+  "example": "A catalog may read a title 100 times for each edit. Sensor ingestion may write thousands of new readings before anyone asks for a report.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

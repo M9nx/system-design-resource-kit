@@ -1,0 +1,18 @@
+{
+  "row": 55,
+  "slug": "dead-letter-queues-and-poison-messages",
+  "title": "Dead letter queues and poison messages",
+  "category": "Messaging",
+  "level": "Core",
+  "phase": 2,
+  "reference": "dlq",
+  "explanation": "A poison message keeps failing. A dead-letter queue holds failed messages for inspection after a retry limit.",
+  "example": "A malformed order fails three times. Move it aside so a worker can continue with valid orders.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

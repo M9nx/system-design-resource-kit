@@ -1,0 +1,10 @@
+{
+  "row": 42,
+  "title": "Centralised logging",
+  "category": "Observability",
+  "phase": 4,
+  "reference": "otel",
+  "explanation": "Send logs from many services to a searchable store.",
+  "limit": "Storage, access controls and retention need deliberate settings.",
+  "example": "Filter logs by one trace ID to see checkout and payment events together."
+}

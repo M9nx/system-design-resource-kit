@@ -1,0 +1,10 @@
+{
+  "row": 17,
+  "title": "Graph database",
+  "category": "Database",
+  "phase": 1,
+  "reference": "neo4j",
+  "explanation": "Store nodes and their relationships to answer connected-data questions.",
+  "limit": "Large traversals and cross-partition relationships still cost time.",
+  "example": "Find friends of a friend up to two links from a person."
+}

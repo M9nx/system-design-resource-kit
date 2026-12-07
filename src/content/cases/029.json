@@ -1,0 +1,11 @@
+{
+  "row": 29,
+  "title": "Design a distributed job scheduler",
+  "level": "Advanced",
+  "reference": "cron",
+  "requirements": "Run jobs at set times and recover safely from worker failure.",
+  "stages": "The scheduler writes a job for 02:00 with a unique run ID. ~ A worker takes a lease and begins the task. ~ Its lease expires after a crash. Another worker retries using the same run ID.",
+  "tradeoff": "A short lease makes retry faster and can trigger overlapping work unless the task is protected.",
+  "question": "A worker completes its effect just before crashing. What helps the retry?",
+  "answer": "Record the run ID with the effect so a duplicate execution can recognize the completed work."
+}

@@ -1,0 +1,11 @@
+{
+  "row": 10,
+  "title": "Design a notification system",
+  "level": "Core",
+  "reference": "queues",
+  "requirements": "Send notifications by chosen channels. Honor opt-outs and handle provider downtime.",
+  "stages": "An order event creates an email task with a stable message ID. ~ An email worker checks preferences and calls the provider. The provider times out. ~ The worker retries with the same ID when supported, then records success or moves the task to a failed queue.",
+  "tradeoff": "Retries improve delivery for temporary problems. A timeout can hide a successful send, so a provider's deduplication support matters.",
+  "question": "Why keep a stable message ID after a provider timeout?",
+  "answer": "It lets a worker or provider recognize the task and reduce duplicate sends."
+}

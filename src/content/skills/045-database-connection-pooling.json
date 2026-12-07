@@ -1,0 +1,18 @@
+{
+  "row": 45,
+  "slug": "database-connection-pooling",
+  "title": "Database connection pooling",
+  "category": "Databases",
+  "level": "Core",
+  "phase": 1,
+  "reference": "postgres",
+  "explanation": "A connection pool reuses a fixed number of database connections. It can also limit how much work reaches the database at once.",
+  "example": "If 60 requests arrive and the pool has 20 available connections, 20 can borrow one while the others wait or time out.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

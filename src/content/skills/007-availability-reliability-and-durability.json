@@ -1,0 +1,18 @@
+{
+  "row": 7,
+  "slug": "availability-reliability-and-durability",
+  "title": "Availability, reliability and durability",
+  "category": "Fundamentals",
+  "level": "Foundation",
+  "phase": 4,
+  "reference": "slo",
+  "explanation": "Availability is whether the service is usable. Reliability is whether the system keeps behaving correctly. Durability is whether saved data survives failures.",
+  "example": "The upload page loads, a retry saves the file twice, and both copies survive a disk failure. Those events tell you different things about the three guarantees.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

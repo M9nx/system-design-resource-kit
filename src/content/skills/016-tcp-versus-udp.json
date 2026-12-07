@@ -1,0 +1,18 @@
+{
+  "row": 16,
+  "slug": "tcp-versus-udp",
+  "title": "TCP versus UDP",
+  "category": "Networking",
+  "level": "Core",
+  "phase": 1,
+  "reference": "primer",
+  "explanation": "TCP provides a reliable, ordered byte stream. UDP sends separate datagrams with no built-in delivery or ordering guarantee.",
+  "example": "For a live position update, an older lost packet may be less useful than a newer one. An application using UDP decides what to resend.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

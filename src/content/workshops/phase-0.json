@@ -1,0 +1,69 @@
+{
+  "phase": 0,
+  "goal": "Trace a web request, describe an API, and estimate how much traffic your first design must handle.",
+  "sections": [
+    [
+      "Read a request",
+      "A URL names a place and a resource. The browser uses DNS to locate the server, connects securely, and sends an HTTP request. Start with the request lab, then explain where a DNS error, TLS error, and HTTP 404 each happen.",
+      [
+        "web",
+        "tls",
+        "http"
+      ]
+    ],
+    [
+      "Design a small REST API",
+      "Use a resource name such as /books/7. GET asks for its representation. POST to /books can create a new record. A stateless API can use data kept in a database, while each request carries the information the server needs to understand it.",
+      [
+        "rest",
+        "http",
+        "postgres"
+      ]
+    ],
+    [
+      "Write a measurable target",
+      "Start with a feature and a number. For example, readers can open a saved list and 99% of successful reads should return within 300 ms during a 30-day window. Decide which requests count before you measure.",
+      [
+        "slo",
+        "napkin"
+      ]
+    ]
+  ],
+  "trace": [
+    "REST response trace",
+    "GET /books/7 arrives at the API with a resource ID. ~ The API asks the database for row 7. It finds a title and author. ~ The server sends HTTP 200 and a JSON representation. A missing row would lead to HTTP 404 in this design.",
+    "http"
+  ],
+  "quiz": [
+    [
+      "A service handled 432,000 requests in a day. What was its average request rate?",
+      [
+        "5 requests per second",
+        "50 requests per second",
+        "432 requests per second"
+      ],
+      0,
+      "Divide 432,000 by 86,400 seconds per day.",
+      "napkin"
+    ],
+    [
+      "Which requirement is measurable?",
+      [
+        "The page should feel smooth",
+        "95% of book reads finish within 200 ms over one day",
+        "The system uses a database"
+      ],
+      1,
+      "This choice defines the operation, the target, and the time window.",
+      "slo"
+    ]
+  ],
+  "code": [
+    "Python",
+    "Write find_book(book_id, books). Return (200, title) if the ID exists, or (404, None) for a missing ID.",
+    "books = {7: 'System design', 9: ''}",
+    "A title can be an empty string. Check whether the key is present.",
+    "def find_book(book_id, books):\n    if book_id in books:\n        return 200, books[book_id]\n    return 404, None\n\nbooks = {7: 'System design', 9: ''}\nassert find_book(7, books) == (200, 'System design')\nassert find_book(9, books) == (200, '')\nassert find_book(10, books) == (404, None)",
+    "python"
+  ]
+}

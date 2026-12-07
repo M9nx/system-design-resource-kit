@@ -1,0 +1,18 @@
+{
+  "row": 65,
+  "slug": "multi-region-and-geo-distribution",
+  "title": "Multi-region and geo-distribution",
+  "category": "Architecture",
+  "level": "Advanced",
+  "phase": 4,
+  "reference": "ddia",
+  "explanation": "Multi-region design spreads services and data across locations. Latency, failover, and conflicting updates depend on how writes are coordinated.",
+  "example": "A reader reaches a nearby replica in Europe. A payment still goes to its home region to avoid concurrent conflicting writes.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

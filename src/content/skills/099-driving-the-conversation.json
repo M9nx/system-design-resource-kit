@@ -1,0 +1,18 @@
+{
+  "row": 99,
+  "slug": "driving-the-conversation",
+  "title": "Driving the conversation",
+  "category": "Practice",
+  "level": "Core",
+  "phase": 5,
+  "reference": "primer",
+  "explanation": "Ask a few focused questions and explain your assumptions. Guide the conversation toward choices that matter.",
+  "example": "Ask whether losing a draft is acceptable before choosing how the editor saves and syncs changes.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

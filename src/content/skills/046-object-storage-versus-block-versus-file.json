@@ -1,0 +1,18 @@
+{
+  "row": 46,
+  "slug": "object-storage-versus-block-versus-file",
+  "title": "Object storage versus block versus file",
+  "category": "Storage",
+  "level": "Core",
+  "phase": 1,
+  "reference": "storage",
+  "explanation": "Object storage uses named objects. Block storage exposes a disk-like volume. File storage exposes shared files and directories.",
+  "example": "Put videos in object storage, use a volume for a database engine, and use a shared file system for an application that needs paths.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

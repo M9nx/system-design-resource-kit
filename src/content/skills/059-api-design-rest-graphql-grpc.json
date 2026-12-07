@@ -1,0 +1,18 @@
+{
+  "row": 59,
+  "slug": "api-design-rest-graphql-grpc",
+  "title": "API design (REST, GraphQL, gRPC)",
+  "category": "Architecture",
+  "level": "Core",
+  "phase": 0,
+  "reference": "rest",
+  "explanation": "REST uses resources and a uniform interface. GraphQL lets clients ask for fields from a schema. gRPC describes remote methods with typed contracts.",
+  "example": "A browser calls GET /books/7, a mobile GraphQL client asks for title only, and internal code calls GetBook through gRPC.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

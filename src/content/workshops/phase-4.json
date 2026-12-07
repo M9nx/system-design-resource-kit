@@ -1,0 +1,71 @@
+{
+  "phase": 4,
+  "goal": "Explain how you notice a failure, how the service responds, and how you measure recovery.",
+  "sections": [
+    [
+      "Decide what users get during a failure",
+      "Set a time limit on calls and bound the retry count. Keep essential routes usable when optional work fails. Choose how to release queued work only as fast as the downstream service can handle it.",
+      [
+        "retry",
+        "overload",
+        "breaker"
+      ]
+    ],
+    [
+      "Measure the service from the user's side",
+      "Use success and latency for key operations like checkout. Look at metrics to spot movement, traces to locate slow hops, and related logs to understand the event.",
+      [
+        "slo",
+        "otel",
+        "alerts"
+      ]
+    ],
+    [
+      "Put access checks at the resource",
+      "Verify the caller and check which resources they can use. Rotate secrets and protect connections and saved data. Plan how to remove data when the retention rule says it should go.",
+      [
+        "auth",
+        "secrets",
+        "tls",
+        "lifecycle"
+      ]
+    ]
+  ],
+  "trace": [
+    "Circuit breaker trace",
+    "In the closed state, traffic reaches the dependency. Three calls time out. ~ The breaker opens for a cooldown, so new calls fail fast or use the allowed fallback. ~ After the cooldown, allow a probe. Close the breaker after recovery or open it again after another failure.",
+    "breaker"
+  ],
+  "quiz": [
+    [
+      "A 99.9% success target covers 10,000 eligible requests. How many may fail?",
+      [
+        "1",
+        "10",
+        "100"
+      ],
+      1,
+      "0.1% of 10,000 is 10 requests.",
+      "slo"
+    ],
+    [
+      "An API has started but config is still loading. Which check should stay false?",
+      [
+        "Readiness",
+        "The database constraint",
+        "The user's session expiry"
+      ],
+      0,
+      "A failed readiness check keeps new requests away until the API can handle them.",
+      "probes"
+    ]
+  ],
+  "code": [
+    "JavaScript",
+    "Write a function that returns the next retry delay for a nonnegative integer step. Start at 100 ms, double each step, and cap the result at 800 ms.",
+    "retryDelay(0) → 100\nretryDelay(2) → 400\nretryDelay(9) → 800",
+    "Use a power of two and clamp the result. The practice function models a cap before adding optional jitter.",
+    "function retryDelay(step) {\n  return Math.min(800, 100 * 2 ** step);\n}\nconsole.assert(retryDelay(0) === 100);\nconsole.assert(retryDelay(2) === 400);\nconsole.assert(retryDelay(9) === 800);",
+    "retry"
+  ]
+}

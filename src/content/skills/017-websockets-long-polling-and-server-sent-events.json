@@ -1,0 +1,18 @@
+{
+  "row": 17,
+  "slug": "websockets-long-polling-and-server-sent-events",
+  "title": "WebSockets, long polling and Server-Sent Events",
+  "category": "Networking",
+  "level": "Core",
+  "phase": 1,
+  "reference": "websocket",
+  "explanation": "WebSockets support two-way messages. Server-sent events stream from server to browser. Long polling returns when data arrives or the request times out.",
+  "example": "A live score board can receive SSE updates. A chat app can send and receive through the same WebSocket connection.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

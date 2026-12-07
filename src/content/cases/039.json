@@ -1,0 +1,11 @@
+{
+  "row": 39,
+  "title": "Design an online judge / coding platform",
+  "level": "Advanced",
+  "reference": "judge",
+  "requirements": "Grade submissions within bounded time and show consistent results.",
+  "stages": "The API records one submission and queues it. ~ An isolated runner checks it against inputs under fixed resource limits. ~ The service saves a verdict and the client polls for it.",
+  "tradeoff": "More runners cut waiting time and cost more. Isolation and limits protect other submissions.",
+  "question": "One submission keeps running past the limit. What is the expected outcome?",
+  "answer": "Stop the run, save a time-limit verdict and free the worker for another job."
+}

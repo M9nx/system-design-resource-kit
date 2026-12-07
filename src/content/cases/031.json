@@ -1,0 +1,11 @@
+{
+  "row": 31,
+  "title": "Design an API rate-limited public API platform",
+  "level": "Advanced",
+  "reference": "rate",
+  "requirements": "Expose a public API with per-tenant limits and predictable errors.",
+  "stages": "A signed-in tenant sends a request. The gateway finds its plan and current quota. ~ A request within budget reaches the service. ~ An extra request gets 429 with retry guidance when available.",
+  "tradeoff": "A shared tenant limit is more consistent. A local fallback may permit extra requests across servers.",
+  "question": "Why key a commercial quota by tenant instead of just source IP?",
+  "answer": "Several customers can share an IP and one customer can use several IPs. The tenant ID matches the plan."
+}

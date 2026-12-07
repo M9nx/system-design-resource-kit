@@ -1,0 +1,10 @@
+{
+  "row": 29,
+  "title": "Container orchestrator",
+  "category": "Compute",
+  "phase": 1,
+  "reference": "kubernetes",
+  "explanation": "Schedule and manage container workloads across machines.",
+  "limit": "It adds operational work for a small application.",
+  "example": "When a node stops, a controller starts a replacement pod elsewhere if capacity allows."
+}

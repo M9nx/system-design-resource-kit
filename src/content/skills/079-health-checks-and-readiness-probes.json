@@ -1,0 +1,18 @@
+{
+  "row": 79,
+  "slug": "health-checks-and-readiness-probes",
+  "title": "Health checks and readiness probes",
+  "category": "Observability",
+  "level": "Core",
+  "phase": 4,
+  "reference": "probes",
+  "explanation": "Readiness checks if a service can handle traffic. Liveness checks if it needs a restart. Startup probes can give a slow start time to finish.",
+  "example": "An API starts but cannot read its config yet. Readiness stays false so traffic waits while the process keeps running.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

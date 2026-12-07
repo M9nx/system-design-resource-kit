@@ -1,0 +1,10 @@
+{
+  "row": 15,
+  "title": "Document database",
+  "category": "Database",
+  "phase": 1,
+  "reference": "mongodb",
+  "explanation": "Store structured records with nested fields that you often read together.",
+  "limit": "Duplicated fields or multi-document updates need consistency rules.",
+  "example": "Store a book and its tags in one document when both are always shown together."
+}

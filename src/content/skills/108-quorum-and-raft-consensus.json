@@ -1,0 +1,13 @@
+{
+  "row": 108,
+  "slug": "quorum-and-raft-consensus",
+  "title": "Quorum and Raft consensus",
+  "category": "Fundamentals",
+  "level": "Core",
+  "phase": 2,
+  "reference": "planned",
+  "explanation": "A quorum agrees before a write counts. Raft elects a leader so replicas apply the same log in the same order.",
+  "example": "",
+  "lessonId": null,
+  "features": { "lesson": false, "quiz": false, "coding": false, "lab": false }
+}

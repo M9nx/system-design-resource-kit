@@ -1,0 +1,18 @@
+{
+  "row": 19,
+  "slug": "content-delivery-networks",
+  "title": "Content Delivery Networks",
+  "category": "Networking",
+  "level": "Core",
+  "phase": 1,
+  "reference": "cdn",
+  "explanation": "A CDN brings cacheable content closer to users through servers in different locations.",
+  "example": "A viewer in Cairo asks for a video segment. A nearby edge copy can serve it and spare the origin server a trip.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

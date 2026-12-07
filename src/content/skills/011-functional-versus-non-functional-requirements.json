@@ -1,0 +1,18 @@
+{
+  "row": 11,
+  "slug": "functional-versus-non-functional-requirements",
+  "title": "Functional versus non-functional requirements",
+  "category": "Fundamentals",
+  "level": "Foundation",
+  "phase": 0,
+  "reference": "primer",
+  "explanation": "Functional requirements say what the user can do. Non-functional requirements say how well the system should do it.",
+  "example": "“A reader can save a book” describes a feature. “99% of saves finish within 300 ms over 30 days” gives a measurable target.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

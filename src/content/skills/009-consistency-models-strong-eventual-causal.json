@@ -1,0 +1,18 @@
+{
+  "row": 9,
+  "slug": "consistency-models-strong-eventual-causal",
+  "title": "Consistency models (strong, eventual, causal)",
+  "category": "Fundamentals",
+  "level": "Core",
+  "phase": 2,
+  "reference": "consistency",
+  "explanation": "A strong model such as linearizability makes a read see the latest completed write. Eventual consistency allows stale reads while replicas converge. Causal consistency preserves the order of related events.",
+  "example": "A reply should appear after its parent post. Two unrelated posts can arrive in different orders for different users under causal consistency.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

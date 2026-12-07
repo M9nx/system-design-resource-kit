@@ -1,0 +1,18 @@
+{
+  "row": 86,
+  "slug": "capacity-planning-and-load-testing",
+  "title": "Capacity planning and load testing",
+  "category": "Performance",
+  "level": "Core",
+  "phase": 4,
+  "reference": "load",
+  "explanation": "Capacity planning estimates the resources needed for expected demand. A load test measures behavior as demand increases.",
+  "example": "Test 100, 200, then 300 requests per second. Watch latency and errors to find a useful operating limit.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

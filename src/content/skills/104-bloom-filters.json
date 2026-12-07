@@ -1,0 +1,13 @@
+{
+  "row": 104,
+  "slug": "bloom-filters",
+  "title": "Bloom filters",
+  "category": "Fundamentals",
+  "level": "Core",
+  "phase": 1,
+  "reference": "planned",
+  "explanation": "A Bloom filter says whether a key might be present while using much less memory than storing every key.",
+  "example": "",
+  "lessonId": null,
+  "features": { "lesson": false, "quiz": false, "coding": false, "lab": false }
+}

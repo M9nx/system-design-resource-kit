@@ -1,0 +1,10 @@
+{
+  "row": 38,
+  "title": "Configuration service",
+  "category": "Coordination",
+  "phase": 4,
+  "reference": "config",
+  "explanation": "Store runtime settings so services can read a versioned configuration.",
+  "limit": "Bad settings can spread quickly without validation and staged rollout.",
+  "example": "Canary one server with a new timeout and keep its previous version for rollback."
+}

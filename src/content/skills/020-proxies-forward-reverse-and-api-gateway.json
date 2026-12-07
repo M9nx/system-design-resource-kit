@@ -1,0 +1,18 @@
+{
+  "row": 20,
+  "slug": "proxies-forward-reverse-and-api-gateway",
+  "title": "Proxies: forward, reverse and API gateway",
+  "category": "Networking",
+  "level": "Core",
+  "phase": 1,
+  "reference": "primer",
+  "explanation": "A forward proxy acts for a client. A reverse proxy receives traffic for servers. A gateway can apply shared API policies.",
+  "example": "A company sends employee traffic through a forward proxy. The book app directs incoming requests through a gateway that checks tokens.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

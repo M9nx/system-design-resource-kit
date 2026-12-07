@@ -1,0 +1,10 @@
+{
+  "row": 19,
+  "title": "Search index",
+  "category": "Database",
+  "phase": 1,
+  "reference": "search",
+  "explanation": "Build an index for fast text search, filtering, and ranking.",
+  "limit": "An index copy can lag behind the system of record.",
+  "example": "After an edit, the API returns the new title before search finds it."
+}

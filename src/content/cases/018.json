@@ -1,0 +1,11 @@
+{
+  "row": 18,
+  "title": "Design a ticket booking system (BookMyShow)",
+  "level": "Advanced",
+  "reference": "transactions",
+  "requirements": "Hold a seat briefly, confirm payment, and prevent double booking.",
+  "stages": "User A holds seat B7 for five minutes with an atomic update. ~ User B tries B7 and sees that it is held. ~ A pays before expiry and confirms using the current hold ID.",
+  "tradeoff": "Holds give buyers time but briefly hide seats that may return to sale.",
+  "question": "Payment confirms after the hold expired and B now holds the seat. What should happen?",
+  "answer": "Reject confirmation for the old hold. Handle late money with reconciliation or a refund under the booking rules."
+}

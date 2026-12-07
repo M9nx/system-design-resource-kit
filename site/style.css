@@ -501,3 +501,9 @@ figcaption { font-size: .94rem; font-weight: 740; }
   .reader-content .pack-transport { gap: .45rem; }
   .reader-content .pack-transport button { flex: 1 1 7.5rem; }
 }
+
+.phase-skills { list-style: none; display: grid; gap: .75rem; margin: 1.2rem 0; padding: 0; }
+.phase-skill { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; border-top: 1px solid var(--ink); padding-top: .7rem; }
+.phase-skill a { font-weight: 750; }
+.phase-skill [data-skill-status="complete"] { background: var(--mint); }
+.phase-skill [data-skill-status="upcoming"] { background: var(--yellow); }

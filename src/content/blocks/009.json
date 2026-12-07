@@ -1,0 +1,10 @@
+{
+  "row": 9,
+  "title": "DNS load balancing",
+  "category": "Traffic",
+  "phase": 1,
+  "reference": "dnsroute",
+  "explanation": "Return DNS answers based on a routing policy, such as region or health.",
+  "limit": "Clients or resolvers can keep an old answer until the cached record expires.",
+  "example": "When region A fails, new lookups go to B. Clients with a cached answer may reach A for longer."
+}

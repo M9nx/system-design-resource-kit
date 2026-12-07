@@ -1,0 +1,18 @@
+{
+  "row": 44,
+  "slug": "time-series-and-analytical-databases",
+  "title": "Time-series and analytical databases",
+  "category": "Databases",
+  "level": "Advanced",
+  "phase": 1,
+  "reference": "timeseries",
+  "explanation": "Time-series storage is designed for timestamped measurements. Analytical storage is designed for large scans and group calculations.",
+  "example": "Store CPU readings by minute. A warehouse can later group a year of readings by region and day.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

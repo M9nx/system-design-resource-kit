@@ -1,0 +1,11 @@
+{
+  "row": 11,
+  "title": "Design a news feed (Facebook, Twitter)",
+  "level": "Core",
+  "reference": "primer",
+  "requirements": "Build a feed with recent posts. Agree on ranking, freshness and how to handle large accounts.",
+  "stages": "A normal account posts. The service adds the item to small follower timelines. ~ A celebrity posts. The system records the post once in the author's timeline. ~ A reader opens the feed and merges prepared items with recent posts from large accounts.",
+  "tradeoff": "Pushing every item makes reads fast but one popular account can create millions of writes.",
+  "question": "Why merge celebrity posts at read time in this design?",
+  "answer": "It saves the burst of writes to millions of timelines. Feed reads now do extra work."
+}

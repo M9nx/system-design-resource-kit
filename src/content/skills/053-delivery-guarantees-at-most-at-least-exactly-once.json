@@ -1,0 +1,18 @@
+{
+  "row": 53,
+  "slug": "delivery-guarantees-at-most-at-least-exactly-once",
+  "title": "Delivery guarantees (at-most, at-least, exactly-once)",
+  "category": "Messaging",
+  "level": "Advanced",
+  "phase": 2,
+  "reference": "kafka",
+  "explanation": "At-most-once can lose a message. At-least-once can deliver duplicates. Exactly-once guarantees apply within a defined boundary.",
+  "example": "A broker may repeat a payment event. The consumer needs a saved idempotency key before calling payment an exactly-once effect.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

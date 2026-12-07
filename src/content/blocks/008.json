@@ -1,0 +1,10 @@
+{
+  "row": 8,
+  "title": "CDN",
+  "category": "Traffic",
+  "phase": 1,
+  "reference": "cdn",
+  "explanation": "Cache content at edge locations when many users ask for the same files.",
+  "limit": "Personalized data needs safe cache rules, and stale entries need expiry or invalidation.",
+  "example": "A CDN miss loads cover.png from the origin. The next nearby request hits the edge cache."
+}

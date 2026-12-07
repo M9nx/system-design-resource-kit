@@ -1,0 +1,18 @@
+{
+  "row": 14,
+  "slug": "dns-and-how-requests-are-routed",
+  "title": "DNS and how requests are routed",
+  "category": "Networking",
+  "level": "Foundation",
+  "phase": 0,
+  "reference": "web",
+  "explanation": "DNS helps a client look up an IP address for a name.",
+  "example": "Resolve books.example to 192.0.2.10 in the lab, then use that address to start connecting.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

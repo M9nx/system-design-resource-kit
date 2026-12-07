@@ -1,0 +1,10 @@
+{
+  "row": 10,
+  "title": "Application cache",
+  "category": "Caching",
+  "phase": 2,
+  "reference": "cache",
+  "explanation": "Store popular results close to the application for faster reads.",
+  "limit": "Cached data can go stale and uses memory.",
+  "example": "Request 1 misses book 7 and stores it in cache. Request 2 reads it from cache."
+}

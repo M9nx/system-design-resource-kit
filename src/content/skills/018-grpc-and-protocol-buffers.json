@@ -1,0 +1,18 @@
+{
+  "row": 18,
+  "slug": "grpc-and-protocol-buffers",
+  "title": "gRPC and protocol buffers",
+  "category": "Networking",
+  "level": "Core",
+  "phase": 1,
+  "reference": "grpc",
+  "explanation": "gRPC defines remote calls, often with Protocol Buffers describing the messages and generating client and server code.",
+  "example": "A service defines GetBook(id). Both teams generate code from the same schema, and the response can add a new field without renumbering previous fields.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

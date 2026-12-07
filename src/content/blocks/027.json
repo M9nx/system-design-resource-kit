@@ -1,0 +1,10 @@
+{
+  "row": 27,
+  "title": "Worker pool",
+  "category": "Compute",
+  "phase": 2,
+  "reference": "queues",
+  "explanation": "Limit concurrent jobs with a set of workers that share a queue.",
+  "limit": "Too few workers cause lag. Too many can overload a dependency.",
+  "example": "Four workers resize four photos while the fifth job waits."
+}

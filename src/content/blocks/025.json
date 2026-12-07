@@ -1,0 +1,10 @@
+{
+  "row": 25,
+  "title": "Pub/sub",
+  "category": "Messaging",
+  "phase": 2,
+  "reference": "pubsub",
+  "explanation": "Deliver an event to separate subscribers that act on it independently.",
+  "limit": "Each subscription needs its own retry and lag handling.",
+  "example": "An order event goes to both shipping and analytics subscriptions."
+}

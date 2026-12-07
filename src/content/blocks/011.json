@@ -1,0 +1,10 @@
+{
+  "row": 11,
+  "title": "Local/in-process cache",
+  "category": "Caching",
+  "phase": 2,
+  "reference": "cache",
+  "explanation": "Keep small data in the same process so reads avoid a network call.",
+  "limit": "Each instance has its own copy and loses it on restart.",
+  "example": "Server A updates its in-memory setting. Server B keeps the old value until it refreshes."
+}

@@ -1,0 +1,11 @@
+{
+  "row": 32,
+  "title": "Design a URL/content moderation system",
+  "level": "Advanced",
+  "reference": "moderation",
+  "requirements": "Review flagged content and make appeal or correction possible.",
+  "stages": "A user reports post P. The service stores evidence and priority. ~ A rule or human reviewer proposes a decision and records the reason. ~ The post is restricted or allowed, and an appeal can reference the decision ID.",
+  "tradeoff": "Faster automatic decisions may increase wrong removals. Human review takes time.",
+  "question": "What should a reviewer see when an appeal arrives?",
+  "answer": "The original content under access rules, the reason, the policy version and the earlier decision."
+}

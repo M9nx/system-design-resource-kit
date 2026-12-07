@@ -1,0 +1,11 @@
+{
+  "row": 35,
+  "title": "Design a social media platform (Instagram)",
+  "level": "Advanced",
+  "reference": "cdn",
+  "requirements": "Upload media, show a feed, and respect visibility changes.",
+  "stages": "A user uploads a photo to object storage. A worker creates smaller versions. ~ The app adds the post to a feed only after required versions are ready. ~ A viewer loads an allowed image through the CDN according to its access policy.",
+  "tradeoff": "Multiple image sizes help slow devices and cost more storage. Privacy changes need an access and cache plan.",
+  "question": "A user makes a photo private. What else needs updating beyond the post row?",
+  "answer": "Enforce the new permissions on future views and invalidate or expire cached copies according to policy."
+}

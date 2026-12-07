@@ -1,0 +1,10 @@
+{
+  "row": 18,
+  "title": "Time-series database",
+  "category": "Database",
+  "phase": 1,
+  "reference": "timeseries",
+  "explanation": "Store timestamped measurements and retrieve ranges by time.",
+  "limit": "High-cardinality tags can make indexing expensive.",
+  "example": "Record CPU every minute and ask for the last hour's average."
+}

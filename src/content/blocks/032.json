@@ -1,0 +1,10 @@
+{
+  "row": 32,
+  "title": "Rate limiter",
+  "category": "Reliability",
+  "phase": 4,
+  "reference": "rate",
+  "explanation": "Limit how much work a client or tenant can send.",
+  "limit": "A shared counter can add latency, and a local counter may only enforce a per-node limit.",
+  "example": "At a 3-request burst limit, the fourth request receives 429."
+}

@@ -1,0 +1,18 @@
+{
+  "row": 98,
+  "slug": "structuring-the-45-minute-interview",
+  "title": "Structuring the 45-minute interview",
+  "category": "Practice",
+  "level": "Core",
+  "phase": 5,
+  "reference": "primer",
+  "explanation": "Give a timed answer a clear order. Clarify, estimate, design, then work through the hardest part and its failures.",
+  "example": "Try 5 minutes for requirements, 5 for estimates, 15 for design, 15 for a deep dive and 5 for a recap.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

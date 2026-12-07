@@ -1,0 +1,18 @@
+{
+  "row": 28,
+  "slug": "cache-invalidation",
+  "title": "Cache invalidation",
+  "category": "Caching",
+  "level": "Advanced",
+  "phase": 2,
+  "reference": "cache",
+  "explanation": "Invalidation removes or updates an old cached value when the main data changes.",
+  "example": "After a price changes from 100 to 80, invalidate the old key. Design for a racing read that may try to put 100 back.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

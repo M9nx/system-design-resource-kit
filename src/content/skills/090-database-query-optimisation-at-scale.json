@@ -1,0 +1,18 @@
+{
+  "row": 90,
+  "slug": "database-query-optimisation-at-scale",
+  "title": "Database query optimisation at scale",
+  "category": "Performance",
+  "level": "Core",
+  "phase": 1,
+  "reference": "indexes",
+  "explanation": "Database tuning starts by measuring the slow query and inspecting its execution plan.",
+  "example": "A report scans 1 million rows to find today's orders. Check an index on the time column and compare the plan and time again.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

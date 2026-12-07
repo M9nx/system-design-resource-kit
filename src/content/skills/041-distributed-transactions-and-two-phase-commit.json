@@ -1,0 +1,18 @@
+{
+  "row": 41,
+  "slug": "distributed-transactions-and-two-phase-commit",
+  "title": "Distributed transactions and two-phase commit",
+  "category": "Databases",
+  "level": "Advanced",
+  "phase": 2,
+  "reference": "transactions",
+  "explanation": "Two-phase commit first asks participants to prepare and then tells them to commit or abort. Prepared participants may block while waiting for the decision.",
+  "example": "Inventory and billing both prepare. If billing votes no, the coordinator tells inventory to abort instead of keeping the stock change.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

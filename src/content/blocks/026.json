@@ -1,0 +1,10 @@
+{
+  "row": 26,
+  "title": "Task scheduler",
+  "category": "Compute",
+  "phase": 2,
+  "reference": "cron",
+  "explanation": "Start work based on a schedule.",
+  "limit": "Downtime or overlapping runs need an explicit policy.",
+  "example": "Run a report at 02:00 and check whether yesterday's report finished first."
+}

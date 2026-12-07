@@ -1,0 +1,11 @@
+{
+  "row": 13,
+  "title": "Design a search autocomplete system",
+  "level": "Core",
+  "reference": "trie",
+  "requirements": "Return a few suggestions quickly from a typed prefix. Decide how popularity, freshness and filtering work.",
+  "stages": "A batch job counts frequent searches. ~ It builds an index with top suggestions for each prefix and publishes a new version. ~ The client types sys and receives the top entries for sys.",
+  "tradeoff": "Precomputing speeds up reads but adds storage and makes suggestions update in batches.",
+  "question": "How do you release a new suggestion index while queries are running?",
+  "answer": "Load the new version fully, then swap traffic to it and keep the old version for rollback."
+}

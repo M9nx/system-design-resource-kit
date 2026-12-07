@@ -1,0 +1,11 @@
+{
+  "row": 16,
+  "title": "Design a food delivery system (Swiggy, Zomato)",
+  "level": "Advanced",
+  "reference": "saga",
+  "requirements": "Coordinate the customer, restaurant and courier. Define cancellation and late delivery behavior.",
+  "stages": "The customer submits order O9. The restaurant accepts and estimates the ready time. ~ Dispatch proposes a courier. The courier accepts and the order advances to pickup. ~ If the restaurant cancels before pickup, release the courier and start a refund as needed.",
+  "tradeoff": "Separate services can handle their own work but messages may arrive late or twice.",
+  "question": "A dispatch confirmation arrives after cancellation. How should order state handle it?",
+  "answer": "Reject invalid transitions based on the current order state and release any courier assignment if needed."
+}

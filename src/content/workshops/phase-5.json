@@ -1,0 +1,69 @@
+{
+  "phase": 5,
+  "goal": "Turn requirements into objects with clear responsibilities, and learn what changes when a design reaches production.",
+  "sections": [
+    [
+      "Give classes one clear job",
+      "Draw the objects behind a parking lot. A Lot assigns a Spot and issues a Ticket. A pricing strategy computes the fee. A gate can call those objects without knowing how the fee is calculated.",
+      [
+        "solid",
+        "patterns",
+        "uml"
+      ]
+    ],
+    [
+      "Write the invariant first",
+      "An invariant is a rule that must always hold. Two clients must never own one spot at the same time. In one process, use the same lock for every read-and-assign operation on the shared state.",
+      [
+        "threads",
+        "lld"
+      ]
+    ],
+    [
+      "Read for the engineering decision",
+      "Start with what broke or what became expensive. Find the team's new design, its measured result, and what the article does not measure. The field notes group posts so you can compare related choices.",
+      [
+        "discord",
+        "slack",
+        "cloudflare"
+      ]
+    ]
+  ],
+  "trace": [
+    "Parking allocation trace",
+    "Two gates see spot S1 as available. ~ Gate A enters the locked section, marks S1 occupied and gets the spot. ~ Gate B enters after A, reads the latest state and receives no spot.",
+    "threads"
+  ],
+  "quiz": [
+    [
+      "Which pattern lets you choose hourly or daily parking fees through the same interface?",
+      [
+        "Strategy",
+        "Singleton",
+        "Adapter"
+      ],
+      0,
+      "Strategy makes the fee algorithm replaceable.",
+      "patterns"
+    ],
+    [
+      "Which action needs one protected section when two gates share a spot?",
+      [
+        "Writing a welcome message",
+        "Checking and marking the spot as occupied",
+        "Reading the printed price list"
+      ],
+      1,
+      "The availability check and the assignment must happen together.",
+      "threads"
+    ]
+  ],
+  "code": [
+    "Java",
+    "Write a Spot class with tryOccupy(). The first call on a free spot returns true. Later calls return false. Make the operation safe for two threads that share one Spot.",
+    "new Spot().tryOccupy() → true\nSecond call on the same Spot → false",
+    "Synchronize the method so both threads use the same object's lock.",
+    "class Spot {\n    private boolean occupied;\n\n    synchronized boolean tryOccupy() {\n        if (occupied) return false;\n        occupied = true;\n        return true;\n    }\n}",
+    "threads"
+  ]
+}

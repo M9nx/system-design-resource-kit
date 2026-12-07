@@ -1,0 +1,18 @@
+{
+  "row": 10,
+  "slug": "back-of-the-envelope-estimation",
+  "title": "Back-of-the-envelope estimation",
+  "category": "Fundamentals",
+  "level": "Foundation",
+  "phase": 0,
+  "reference": "napkin",
+  "explanation": "Estimate demand with round numbers and state the unit and assumptions for each number.",
+  "example": "864,000 requests per day ÷ 86,400 seconds per day gives 10 average requests per second. A 3× peak assumption gives 30 requests per second.",
+  "lessonId": "illustrated",
+  "features": {
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
+  }
+}

@@ -24,7 +24,7 @@
 
 The site covers phases **0–5** of the curriculum and saves your roadmap and skill progress in your browser. Phase 6 is listed in the source spreadsheet.
 
-The lesson map follows [Avinash Singh's System Design Resource KIT](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit). Sheet snapshot: links compiled July 2026. The site covers 99 skills.
+The lesson map follows [Avinash Singh's System Design Resource KIT](https://docs.google.com/spreadsheets/d/1NZwVMIcHsPWlDIgpoXDC3Nzj7cUC5WjZ2fRnJD1PGaY/edit). Sheet snapshot: links compiled July 2026. The spreadsheet lists 99 skills. The site covers 104 skills, including five upcoming topics.
 
 ## Inside the kit
 

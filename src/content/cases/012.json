@@ -1,0 +1,11 @@
+{
+  "row": 12,
+  "title": "Design a chat system (WhatsApp, Messenger)",
+  "level": "Core",
+  "reference": "slack",
+  "requirements": "Deliver one-to-one and group messages. Decide how history, reconnection and ordering work.",
+  "stages": "The client sends M7 to the server, which stores it with a room sequence. ~ The server sends M7 to online room members. ~ A user reconnects after missing messages and asks for every sequence after the last one saved.",
+  "tradeoff": "Persisting before delivery helps recovery. Maintaining room order can limit a single room's peak rate.",
+  "question": "A client retries a message after disconnecting. How can you keep one copy?",
+  "answer": "Use a client message ID and enforce uniqueness within the sender or conversation."
+}

@@ -34,9 +34,12 @@ Manual: `#skills/5` — store launch, interactive flow pair, step-through, capac
 | `site/app.js` | Hash routing, `skillPage`, pack mount |
 | `site/study-progress.js` | `localStorage` progress format and legacy keys |
 | `astro.config.mjs` | Astro, React, and the classic-site integration |
-| `src/pages/index.astro` | Placeholder route. The build replaces it with `site/index.html` |
+| `src/content/` | Skills, blocks, cases, and workshops. Status is derived from lesson, quiz, coding, and lab |
+| `src/pages/index.astro` | Homepage shell plus the Request Flow island |
+| `src/components/RequestFlowIsland.tsx` | `client:visible` wrapper around `connectHomeArchitecture` |
 | `scripts/classic-site.mjs` | Dev server for `site/`, then fingerprint on `astro build` |
-| `scripts/check.mjs` | Curriculum + VM load checks |
+| `scripts/curriculum-model.mjs` | Validates collections, derives status, writes `site/generated/curriculum.js` |
+| `scripts/check.mjs` | Collection validation, quiz and lab checks, and the broken-entry probe |
 | `scripts/build-pages.mjs` | Astro build into a chosen directory |
 | `scripts/fingerprint-site.mjs` | Content hashes for scripts, styles, skill-pack, simulations, coding, and brand |
 

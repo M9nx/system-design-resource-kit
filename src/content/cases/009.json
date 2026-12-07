@@ -1,0 +1,11 @@
+{
+  "row": 9,
+  "title": "Design a web crawler",
+  "level": "Core",
+  "reference": "robots",
+  "requirements": "Index public pages while respecting site rules and limiting request frequency.",
+  "stages": "The scheduler adds a page to the host queue and reads the site's robots policy. ~ A worker fetches the eligible page when that host's delay has passed. ~ The parser normalizes links, skips visited URLs and queues new ones.",
+  "tradeoff": "More fetchers make global progress faster, but each host still needs its own traffic limit.",
+  "question": "A page links back to itself with changed tracking parameters. How can you prevent a loop?",
+  "answer": "Normalize known tracking parameters and store a visited URL key before scheduling the next fetch."
+}

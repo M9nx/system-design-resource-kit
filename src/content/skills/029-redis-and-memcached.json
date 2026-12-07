@@ -1,0 +1,18 @@
+{
+  "row": 29,
+  "slug": "redis-and-memcached",
+  "title": "Redis and Memcached",
+  "category": "Caching",
+  "level": "Core",
+  "phase": 2,
+  "reference": "cache",
+  "explanation": "Redis and Memcached can both store fast cache entries. Redis also offers structures such as sorted sets and has optional persistence.",
+  "example": "A rendered page can be plain cached bytes. A ranking feature can use a Redis sorted set to update scores and read ordered results.",
+  "lessonId": null,
+  "features": {
+    "lesson": false,
+    "quiz": false,
+    "coding": false,
+    "lab": false
+  }
+}

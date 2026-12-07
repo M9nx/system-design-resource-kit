@@ -1,0 +1,11 @@
+{
+  "row": 14,
+  "title": "Design a video streaming service (YouTube, Netflix)",
+  "level": "Advanced",
+  "reference": "netflix",
+  "requirements": "Stream videos at several quality levels. Set start time and buffering goals.",
+  "stages": "Upload the source and convert it into segments at several qualities. ~ The player reads a manifest and starts with a supported stream. ~ Network speed drops. The player requests a lower-quality next segment from an edge server.",
+  "tradeoff": "More versions improve adaptation and require extra encoding and storage.",
+  "question": "Why does the player change quality instead of restarting the entire video?",
+  "answer": "It can request upcoming segments in a different stream while keeping playback position."
+}

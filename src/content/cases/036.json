@@ -1,0 +1,11 @@
+{
+  "row": 36,
+  "title": "Design a URL-based analytics system (Google Analytics)",
+  "level": "Advanced",
+  "reference": "beam",
+  "requirements": "Record page views and return useful traffic summaries without blocking the site.",
+  "stages": "The page emits a view event with an event ID and site key. ~ A consumer removes duplicates and groups by page and time window. ~ A dashboard reads the prepared counts and labels recent windows as provisional.",
+  "tradeoff": "Preparing counts makes dashboards fast. Late events and privacy rules still affect accuracy and detail.",
+  "question": "Refresh retries send the same event twice. How should the system count it?",
+  "answer": "Deduplicate by event ID inside the agreed time window and then apply one increment."
+}
