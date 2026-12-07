@@ -153,6 +153,37 @@ const skillCodingExplanations = {
     "Checks that a book detail path reaches the catalog.",
     "Checks that a cover path reaches the image service.",
     "Checks that bookstore is a different segment from books."
+  ],
+  21: [
+    "Takes the served API rate, inventory calls per API request, inventory copy count, and each copy's cap.",
+    "Multiplies API requests by calls per request to get inventory demand.",
+    "Multiplies the copy count by each copy's cap to get inventory capacity.",
+    "Returns the demand above capacity, or zero when capacity covers the demand.",
+    "Closes the inventory calculation.",
+    null,
+    "Checks that one copy leaves 400 of 600 calls unserved.",
+    "Checks that three copies cover all 600 calls.",
+    "Checks that no API traffic produces no unserved inventory calls."
+  ],
+  23: [
+    "Takes the routing layer and the two request rates.",
+    "Returns only the order rate when the balancer can split by path.",
+    "Otherwise returns both rates, because they share the connection choice.",
+    "Closes the pool calculation.",
+    null,
+    "Checks that a connection-level rule delivers 80 + 40 to the orders pool.",
+    "Checks that a path rule delivers only the 80 order requests.",
+    "Checks that two zero rates stay at zero."
+  ],
+  24: [
+    "Takes the observed failures, the removal threshold, the later successes, and the return threshold.",
+    "Keeps the server in rotation while the failure count is still below the removal threshold.",
+    "After removal, returns it only when the success count reaches the return threshold.",
+    "Closes the rotation decision.",
+    null,
+    "Checks that 3 failures and 1 success stay out when both thresholds are 2.",
+    "Checks that 1 failure never removes the server.",
+    "Checks that 2 successes return a server that already failed 3 times."
   ]
 };
 

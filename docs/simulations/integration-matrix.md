@@ -47,6 +47,16 @@ How the site chooses among visual and numeric teaching layers. **Do not merge te
 
 Copy links to `#skills/5` and `request-lab.html`. Uses `site/simulations/home-architecture.js`.
 
+## Load-balancing labs (rows 21, 23, 24)
+
+Tier B only. These rates are not the row 5 or networking-lesson rates. The networking sprite has no empty cell, so each lesson reuses that sheet's gateway cell (`artTile: 6`). The skill-pack figures carry the comparison drawing.
+
+| Skill | Illustrative rates |
+|-------|--------------------|
+| 21 Placement | API 120 requests/s per copy. Inventory 200 calls/s per copy. Default 300 API requests/s, 3 API copies, 1 inventory copy, 2 inventory calls per API request. |
+| 23 Path routing | Orders cap 100 requests/s. Media cap 50 requests/s. Default 80 orders/s and 40 images/s. |
+| 24 Rotation | Lab thresholds are 2 consecutive failures and 2 consecutive successes. Default inputs are 3 failures, 1 later success, and 12 new requests. |
+
 ## Teaching-number isolation (row 5)
 
 | Section | Rates (illustrative) |
