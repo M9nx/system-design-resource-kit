@@ -15,7 +15,7 @@
 
 - [ ] `node scripts/check.mjs` passes
 - [ ] Request Flow / `#skills/5`: smoke **Static** and **Dynamic** (if touched)
-- [ ] `node scripts/build-pages.mjs /tmp/sdrk-build` (if touched pack, build, or asset paths)
+- [ ] `npm run build` (if touched pack, build, Astro, or asset paths)
 - [ ] Teaching numbers unchanged or called out in copy and docs
 
 ## Screenshots / hashes

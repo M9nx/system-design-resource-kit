@@ -9,6 +9,6 @@ alwaysApply: true
 - Run `node scripts/check.mjs` before claiming a task is complete.
 - Do not create git commits unless the user explicitly asks.
 - Do not change git config or force-push default branch.
-- Keep diffs minimal; match existing classic-script patterns (no new bundler).
+- Keep diffs minimal. The site builds with Astro; lesson widgets stay classic scripts in `site/`.
 - Separate teaching-number tiers — see `docs/simulations/integration-matrix.md`.
 - Use `.cursor/skills/` when editing request flow or skill pack areas.

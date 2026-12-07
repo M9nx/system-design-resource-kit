@@ -8,7 +8,7 @@ alwaysApply: false
 
 - Follow `docs/skill-pack/integration.md` for routes, script order, and credits.
 - Prefix pack asset URLs with `./skill-pack/`.
-- `build-pages.mjs` must recursively copy `skill-pack/` and `simulations/`.
+- The Astro build must publish `skill-pack/` and `simulations/` with fingerprinted filenames and rewritten references.
 - Keep `request-flow.js` before `scalability.js` and `workbench.js` in `index.html`.
 - Do not duplicate `models.js` / site lab definitions inside the pack.
 - Preserve `PUBLIC_IMAGE_CREDITS.md` and license files when moving figures.

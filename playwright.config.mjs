@@ -1,8 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 8771;
-// SMOKE_ROOT can point at a Pages build. The default serves site/.
-const root = process.env.SMOKE_ROOT || "site";
+const port = 8772;
 
 export default defineConfig({
   testDir: "./tests",
@@ -18,10 +16,10 @@ export default defineConfig({
     trace: "on-first-retry"
   },
   webServer: {
-    command: `python3 -m http.server ${port} --bind 127.0.0.1 --directory ${JSON.stringify(root)}`,
+    command: "npm run build && npm run preview",
     url: `http://127.0.0.1:${port}/`,
     reuseExistingServer: !process.env.CI,
-    timeout: 20_000
+    timeout: 180_000
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } }

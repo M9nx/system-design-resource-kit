@@ -16,7 +16,7 @@ For conduct concerns, see the [Code of Conduct](./CODE_OF_CONDUCT.md). For suspe
 
 ## Set up a local preview
 
-Use Git, Python 3 for the local server, and Node.js to run checks. The GitHub Pages workflow uses Node.js 24. The site runs directly from `site/` with classic scripts and vendored dependencies.
+Use Git and Node.js 22.23.4 or newer. The GitHub Pages workflow uses Node.js 24. The site is an Astro app: `npm run dev` serves the current lesson pages, and `npm run build` writes the Pages output. Lesson widgets stay classic scripts in `site/` with vendored GSAP and Skulpt. React is installed so a later change can add an island without another toolchain.
 
 Fork the repository, replace `YOUR-USERNAME` in the clone URL, and start a branch for your change.
 
@@ -24,11 +24,12 @@ Fork the repository, replace `YOUR-USERNAME` in the clone URL, and start a branc
 git clone https://github.com/YOUR-USERNAME/system-design-resource-kit.git
 cd system-design-resource-kit
 git switch -c docs/fix-scaling-example
+npm ci
 node scripts/check.mjs
-python3 -m http.server 8771 --bind 127.0.0.1 --directory site
+npm run dev
 ```
 
-Keep the server running while you edit and refresh the page after each change. Start with the page your change affects. [Local roadmap](http://127.0.0.1:8771/#roadmap) · [Local scalability lesson](http://127.0.0.1:8771/#skills/5)
+Keep the dev server running while you edit and refresh the page after each change. Start with the page your change affects. [Local roadmap](http://127.0.0.1:8771/#roadmap) · [Local scalability lesson](http://127.0.0.1:8771/#skills/5)
 
 ## Find the right file
 
@@ -54,7 +55,7 @@ Choose the smallest teaching tool that fits the change. Use Request Flow to trac
 - Reuse `globalThis.RequestFlow` and the `flow-*` conventions. Pass the wires, nodes, tokens, and bursts groups to `drawScene`. Always pass `measureScene` (e.g. `launchState`) on custom mounts so DB bursts follow capacity math: `+riders` at APIs, `+1 · N waiting` at the database when **`measured.api > scene.db`**, otherwise `+1`. Keep `holdMotion` cleanup on navigation and respect reduced-motion preferences. [Request Flow guide](./docs/simulations/request-flow.md)
 - Keep skill pack assets under `site/skill-pack/` and use relative `./skill-pack/` paths in rendered HTML. Preserve image attribution and license files when replacing or adding a figure. [Skill pack integration](./docs/skill-pack/integration.md) · [Image credits](./site/skill-pack/PUBLIC_IMAGE_CREDITS.md)
 - Match the site's colors, borders, and shadows. Make controls reachable by keyboard, retain visible focus and status announcements, and preview narrow layouts for the affected panels. [Site styles](./site/style.css)
-- Keep scripts as classic scripts. For dependency or load-order changes, update the script order where needed and verify that scripts still load in the check script's VM. [Script entry point](./site/index.html) · [Check script](./scripts/check.mjs)
+- Keep lesson scripts as classic scripts in `site/`. The production build publishes `site/index.html` and `site/request-lab.html`. For dependency or load-order changes, update the script order in `site/index.html` and verify that scripts still load in the check script's VM. [Script entry point](./site/index.html) · [Check script](./scripts/check.mjs)
 
 ## Verify the change
 
@@ -67,17 +68,16 @@ Run `node scripts/check.mjs` from the repository root for every pull request. It
 | A numeric lab | Test the defaults and a boundary relevant to the change, such as zero demand or a failed server. Compare inputs and outputs with the lesson's stated units. |
 | Skill pack, build, or asset paths | Build and serve the Pages output. Open the changed lesson and verify its images, viewer controls, and links in the built copy. |
 | Visual layout or navigation | Try a narrow viewport and keyboard-only navigation. Check focus, the affected links and controls, and any changing status text. |
-| Browser smoke coverage | Run `npm test` after `npm ci` and `npx playwright install chromium`. It serves `site/` and checks the homepage, Request Flow, the scalability lab, and one in-browser coding result. |
+| Browser smoke coverage | Run `npm test` after `npm ci` and `npx playwright install chromium`. It builds the Astro site and checks the homepage, hash routes, Request Flow, the scalability lab, a skill lab with a coding check, request-lab, saved progress, and Content Security Policy console errors. |
 
-To preview the built site, use a fresh output directory and a port separate from the source preview.
+To preview the built site, use the Astro preview server. It listens on port 8772 so it can run beside `npm run dev`.
 
 ```bash
-build_dir=$(mktemp -d)
-node scripts/build-pages.mjs "$build_dir"
-python3 -m http.server 8772 --bind 127.0.0.1 --directory "$build_dir"
+npm run build
+npm run preview
 ```
 
-The build fingerprints top-level script and style assets and copies `skill-pack/`, `simulations/`, `coding/`, and `brand/` recursively. Favicons, social images, and crawler files keep stable URLs. Open the route you changed in the built copy. [Local Pages preview](http://127.0.0.1:8772/) · [Pages workflow](./.github/workflows/pages.yml)
+`node scripts/build-pages.mjs /tmp/sdrk-build` runs the same Astro build into another directory. The build fingerprints scripts, styles, and files under `skill-pack/`, `simulations/`, `coding/`, and `brand/`, then rewrites references to those names. `favicon.ico`, `robots.txt`, `sitemap.xml`, `llms.txt`, `site.webmanifest`, and `CNAME` keep their URLs. Icon paths inside the manifest, and social image URLs, use the fingerprinted files. Open the route you changed in the built copy. [Local Pages preview](http://127.0.0.1:8772/) · [Pages workflow](./.github/workflows/pages.yml)
 
 ## Open a pull request
 

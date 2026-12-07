@@ -18,7 +18,7 @@ Read [docs/skill-pack/integration.md](../../docs/skill-pack/integration.md) and 
 - Image paths `./skill-pack/...` for Pages subpath builds.
 - `request-flow.js` before `scalability.js` and `workbench.js` in `index.html`.
 - Credits: creator, source, license on every public figure; keep `PUBLIC_IMAGE_CREDITS.md`.
-- `scripts/build-pages.mjs` recursive copy for `skill-pack/` and `simulations/`.
+- Astro build fingerprints `skill-pack/` and `simulations/` and rewrites `./skill-pack/` references.
 - Reuse site `models.js` / fundamentals / networking labs — do not duplicate top-level constants from the archive.
 
 ## `app.js`
@@ -34,4 +34,4 @@ Read [docs/skill-pack/integration.md](../../docs/skill-pack/integration.md) and 
 
 - `node scripts/check.mjs` passes.
 - Spot-check skills with pack content (5, 21, 103) after asset or path changes.
-- `build-pages.mjs` output includes pack and simulations trees.
+- `npm run build` output includes fingerprinted pack and simulations files.
