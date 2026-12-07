@@ -1,6 +1,6 @@
 # Shared code runner
 
-Coding checks call one browser runner. The page does not send code, answers, or progress to a server. Skill rows 21, 23, and 24 (R3 wave 1) should use this contract as-is.
+Coding checks call one browser runner. The page does not send code, answers, or progress to a server. Skills 21, 23, and 24 are JavaScript checks on this contract: `inventoryUnserved`, `ordersPool`, and `inRotation`. Add later checks the same way. Do not change `system-design-study-progress-v1`.
 
 ## Call
 

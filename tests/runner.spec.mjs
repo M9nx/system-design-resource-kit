@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { baselineCodingChecks } from "../scripts/coding-runner-audit.mjs";
+import { baselineCodingChecks, r3Wave1CodingChecks } from "../scripts/coding-runner-audit.mjs";
 import { fillCode, runSolution } from "./code-editor.mjs";
 
 const timeoutCopy = "The run timed out. An infinite loop was stopped. You can edit the code and run tests again.";
@@ -13,7 +13,8 @@ async function expectGrade(page, result) {
 test("every baseline coding check grades a right answer through the runner", async ({ page }) => {
   test.setTimeout(180_000);
   expect(baselineCodingChecks).toHaveLength(21);
-  for (const item of baselineCodingChecks) {
+  expect(r3Wave1CodingChecks).toHaveLength(3);
+  for (const item of [...baselineCodingChecks, ...r3Wave1CodingChecks]) {
     await page.goto(item.path);
     await runSolution(page);
     await page.getByRole("button", { name: "Run tests" }).click();

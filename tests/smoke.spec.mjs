@@ -128,7 +128,7 @@ test("load balancer placement lesson runs its lab, quiz, and coding check", asyn
   const quiz = page.getByRole("group", { name: /300 served API requests each make 2 inventory calls/ });
   await quiz.getByRole("radio", { name: "400", exact: true }).check();
   await expect(quiz.locator(".feedback")).toContainText("Correct");
-  await page.getByRole("textbox", { name: "Your code" }).fill("function inventoryUnserved(apiRequests, callsEach, copies, perCopy) {\n  const demand = apiRequests * callsEach;\n  const capacity = copies * perCopy;\n  return Math.max(0, demand - capacity);\n}\n");
+  await fillCode(page, "function inventoryUnserved(apiRequests, callsEach, copies, perCopy) {\n  const demand = apiRequests * callsEach;\n  const capacity = copies * perCopy;\n  return Math.max(0, demand - capacity);\n}\n");
   await page.getByRole("button", { name: "Run tests" }).click();
   const result = page.locator("[data-code-status]");
   await expect(result).toHaveText("3 of 3 tests passed.");

@@ -26,6 +26,14 @@ export const baselineCodingChecks = [
   { id: "request-lab", language: "python", signature: "def get_status(path, pages):", path: "/request-lab.html" }
 ];
 
+// R3 wave 1 landed on main while R2 was in review. These are not part of the
+// frozen pre-R2 21, and they must still grade through runCode.
+export const r3Wave1CodingChecks = [
+  { id: "skill:21", language: "javascript", signature: "function inventoryUnserved(apiRequests, callsEach, copies, perCopy)", path: "/#skills/21" },
+  { id: "skill:23", language: "javascript", signature: "function ordersPool(layer, orders, images)", path: "/#skills/23" },
+  { id: "skill:24", language: "javascript", signature: "function inRotation(failures, failureLimit, successes, successLimit)", path: "/#skills/24" }
+];
+
 export function assertRunnerSources({ indexHtml, requestLabHtml, practiceSource, runnerSource }) {
   const errors = [];
   const fail = (message) => errors.push(message);
