@@ -164,9 +164,17 @@ test("cache stampede lesson runs its lab, quiz, and coding check", async ({ page
   await page.goto("/#skills/26");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cache strategies (cache-aside, write-through, write-back)");
   await expect(page.locator("[data-lesson-lab-status]")).toContainText("The next read loads 80");
+  await fillCode(page, "function lostUpdate(strategy, flushed) {\n  return strategy === \"back\" && flushed === false;\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expect(result).toHaveText("3 of 3 tests passed.");
+  await expect(result).toHaveAttribute("data-result", "correct");
   await page.goto("/#skills/28");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cache invalidation");
   await expect(page.locator("[data-lesson-lab-status]")).toContainText("That price is stored again");
+  await fillCode(page, "function acceptsRefill(readVersion, currentGeneration) {\n  return readVersion === currentGeneration;\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expect(result).toHaveText("3 of 3 tests passed.");
+  await expect(result).toHaveAttribute("data-result", "correct");
 });
 
 test("phase pages list only that phase's skills", async ({ page }) => {
