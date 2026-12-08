@@ -249,9 +249,9 @@ function assertPublished(distDir, finalPath) {
   const cover = skills.match(/assets\/covers\/skill-001\.[0-9a-f]{12}\.webp/);
   assert.ok(cover, "Skill pack manifest did not point at a fingerprinted cover");
   assert.equal(existsSync(join(distDir, "skill-pack", cover[0])), true);
-  const practiceName = finalPath.get("coding-practice.js");
-  const practice = readFileSync(join(distDir, practiceName), "utf8");
-  const workerMatch = practice.match(/new Worker\("\.\/([^"]+)"\)/);
+  const runnerName = finalPath.get("coding/runner.js");
+  const runner = readFileSync(join(distDir, runnerName), "utf8");
+  const workerMatch = runner.match(/"\.\/(coding\/run-python[^"]+)"/);
   assert.ok(workerMatch, "Python worker URL was not rewritten");
   assert.equal(existsSync(join(distDir, workerMatch[1])), true);
   const worker = readFileSync(join(distDir, workerMatch[1]), "utf8");

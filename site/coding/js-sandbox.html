@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; connect-src 'none'">
+<title>JavaScript exercise sandbox</title>
+<script>
+  function javascriptHarness() {
+    self.onmessage = event => {
+      const send = result => self.postMessage(result);
+      const data = event.data || {};
+      const source = typeof data.source === "string" ? data.source : "";
+      const tests = Array.isArray(data.tests) ? data.tests : [];
+      let stdout = "";
+      const print = (...values) => {
+        if (stdout.length >= 2000) return;
+        stdout += (values.map(String).join(" ") + "\n").slice(0, 2000 - stdout.length);
+      };
+      const consoleApi = {
+        log: print,
+        info: print,
+        warn: print,
+        error: print,
+        debug: print,
+        assert(value, ...message) {
+          if (!value) print("Assertion failed.", ...message);
+        }
+      };
+      const shown = value => {
+        try {
+          const encoded = JSON.stringify(value);
+          return String(encoded ?? value).slice(0, 150);
+        } catch {
+          return String(value).slice(0, 150);
+        }
+      };
+      try {
+        const expressions = tests.map(test => `() => [(${test.check}), (${test.expected})]`);
+        const load = new Function("console", `"use strict";\n${source}\nreturn [${expressions.join(",")}];`);
+        const checks = load(consoleApi);
+        const results = checks.map((check, index) => {
+          const spec = tests[index] || {};
+          const name = spec.name || `Test ${index + 1}`;
+          const expected = spec.expected;
+          try {
+            const pair = check();
+            const actual = pair[0];
+            const wanted = pair[1];
+            return {
+              name,
+              passed: actual === wanted,
+              message: `Expected ${expected}. Returned ${shown(actual)}.`
+            };
+          } catch (error) {
+            const type = error && error.name ? error.name : "Error";
+            const detail = error && error.message ? error.message : error;
+            return { name, passed: false, message: `Expected ${expected}. ${type}: ${String(detail).slice(0, 300)}` };
+          }
+        });
+        send({ status: "ok", stdout, stderr: "", errorType: "", tests: results });
+      } catch (error) {
+        const type = error && error.name ? error.name : "Error";
+        send({ status: "error", stdout, stderr: String(error).slice(0, 500), errorType: type, tests: [] });
+      }
+    };
+  }
+
+  addEventListener("message", event => {
+    if (event.source !== parent) return;
+    const data = event.data || {};
+    if (!data.jobId || !data.request) return;
+    const request = data.request;
+    const tests = Array.isArray(request.tests) ? request.tests : [];
+    const url = URL.createObjectURL(new Blob([`(${javascriptHarness.toString()})();`], { type: "text/javascript" }));
+    const worker = new Worker(url);
+    const send = result => parent.postMessage({ jobId: data.jobId, result }, "*");
+    worker.onmessage = message => {
+      send(message.data);
+      worker.terminate();
+      URL.revokeObjectURL(url);
+    };
+    worker.onerror = error => {
+      error.preventDefault();
+      const text = error.message || "The JavaScript runner could not start.";
+      const type = (String(text).match(/[A-Za-z_][A-Za-z0-9_]*(?:Error|Exception)/) || ["Error"])[0];
+      send({ status: "error", stdout: "", stderr: String(text).slice(0, 500), errorType: type, tests: [] });
+      worker.terminate();
+      URL.revokeObjectURL(url);
+    };
+    worker.postMessage({
+      source: typeof request.code === "string" ? request.code : "",
+      tests: tests.map((test, index) => ({
+        name: test.name || `Test ${index + 1}`,
+        check: String(test.check),
+        expected: String(test.expected)
+      }))
+    });
+  });
+</script>

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { Script, createContext, runInContext } from "node:vm";
+import { assertRunnerSources, baselineCodingChecks, r3Wave1CodingChecks } from "./coding-runner-audit.mjs";
 import { selfTest as fingerprintSelfTest } from "./fingerprint-site.mjs";
 import { prepareCurriculum, probeBrokenEntry } from "./curriculum-model.mjs";
 import { contentSecurityPolicyFor } from "./content-security-policy.mjs";
@@ -99,6 +100,45 @@ for (const name of scripts) {
   const script = new Script(file(name), { filename: name });
   if (name !== "app.js") script.runInContext(context);
 }
+assertRunnerSources({
+  indexHtml: html,
+  requestLabHtml: file("request-lab.html"),
+  practiceSource: file("coding-practice.js"),
+  runnerSource: file("coding/runner.js")
+});
+runInContext(`
+  const baseline = ${JSON.stringify(baselineCodingChecks)};
+  const wave1 = ${JSON.stringify(r3Wave1CodingChecks)};
+  const supported = new Set(globalThis.RUNNER_LANGUAGES || []);
+  const live = [];
+  const checkRunner = (result, explanation) => { if (!result) throw new Error(explanation); };
+  for (const [row, check] of Object.entries(skillCodingChecks)) {
+    live.push({ id: "skill:" + row, ...check });
+  }
+  for (const [phase, check] of Object.entries(phaseCodingChecks)) {
+    live.push({ id: "workshop:" + phase, ...check });
+  }
+  live.push({ id: "request-lab", ...requestLabCodingCheck });
+  checkRunner(live.length >= baseline.length, "A baseline coding check is missing from the registry");
+  for (const item of baseline.concat(wave1)) {
+    const found = live.find(entry => entry.id === item.id);
+    checkRunner(Boolean(found), "Missing coding check " + item.id);
+    checkRunner(found.language === item.language && found.signature === item.signature, "Coding check changed: " + item.id);
+    checkRunner(supported.has(found.language), item.id + " is not wired to the shared runner");
+    checkRunner(Array.isArray(found.tests) && found.tests.length > 0, item.id + " has no tests");
+  }
+  checkRunner(live.filter(entry => entry.id.startsWith("skill:")).length === 19, "Expected 16 baseline skill checks plus skills 21, 23, and 24");
+  for (const item of live) {
+    checkRunner(supported.has(item.language), item.id + " language is not registered on the runner: " + item.language);
+    checkRunner(typeof item.signature === "string" && item.signature, item.id + " is missing a signature");
+  }
+  const panelLanguage = { Python: "python", JavaScript: "javascript", SQL: "sql" };
+  workshops.forEach((workshop, phase) => {
+    const check = phaseCodingChecks[phase];
+    if (!check) return;
+    checkRunner(panelLanguage[workshop.code[0]] === check.language, "Workshop " + phase + " chip does not match its runner language");
+  });
+`, context);
 assert.ok(statSync(new URL("style.css", site)).size);
 assert.ok(statSync(new URL("request-lab.html", site)).size);
 assert.ok(statSync(new URL("fundamentals-art.webp", site)).size);
