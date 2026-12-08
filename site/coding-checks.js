@@ -60,13 +60,13 @@ const skillCodingChecks = {
   24: { language: "javascript", signature: "function inRotation(failures, failureLimit, successes, successLimit)", tests: [
     ["inRotation(3, 2, 1, 2)", "false"], ["inRotation(1, 2, 0, 2)", "true"], ["inRotation(3, 2, 2, 2)", "true"]
   ] },
-  26: { signature: "function lostUpdate(strategy, flushed)", tests: [
+  26: { language: "javascript", signature: "function lostUpdate(strategy, flushed)", tests: [
     ["lostUpdate('back', false)", "true"], ["lostUpdate('back', true)", "false"], ["lostUpdate('through', false)", "false"]
   ] },
-  28: { signature: "function acceptsRefill(readVersion, currentGeneration)", tests: [
+  28: { language: "javascript", signature: "function acceptsRefill(readVersion, currentGeneration)", tests: [
     ["acceptsRefill(1, 2)", "false"], ["acceptsRefill(2, 2)", "true"], ["acceptsRefill(1, 1)", "true"]
   ] },
-  31: { signature: "function databaseReads(requests, singleFlight)", tests: [
+  31: { language: "javascript", signature: "function databaseReads(requests, singleFlight)", tests: [
     ["databaseReads(100, false)", "100"], ["databaseReads(100, true)", "1"], ["databaseReads(0, true)", "0"]
   ] }
 };
