@@ -129,7 +129,7 @@ runInContext(`
     checkRunner(supported.has(found.language), item.id + " is not wired to the shared runner");
     checkRunner(Array.isArray(found.tests) && found.tests.length > 0, item.id + " has no tests");
   }
-  checkRunner(live.filter(entry => entry.id.startsWith("skill:")).length === 22, "Expected 16 baseline skill checks plus skills 21, 23, 24, 26, 28, and 31");
+  checkRunner(live.filter(entry => entry.id.startsWith("skill:")).length === 26, "Expected 16 baseline skill checks plus skills 21, 23, 24, 26, 28, 31, 32, 35, 37, and 38");
   for (const item of live) {
     checkRunner(supported.has(item.language), item.id + " language is not registered on the runner: " + item.language);
     checkRunner(typeof item.signature === "string" && item.signature, item.id + " is missing a signature");
@@ -204,11 +204,11 @@ runInContext(String.raw`
   expect(scalingOutcome(600, 4, 350, false).horizontal.excess === 250, "Wrong database bottleneck");
   expect(scalingOutcome(0, 1, 0, true).horizontal.served === 0, "Wrong zero-demand outcome");
   const deeperSkills = catalog.skills.filter(([row, category]) => row > 5 && ["Fundamentals", "Networking"].includes(category) && skillMeta.find(skill => skill.row === row).status !== "upcoming");
-  const illustrated = deeperSkills.concat([21, 23, 24, 26, 28, 31].map(row => [row, catalog.skills.find(([id]) => id === row)[1]]));
+  const illustrated = deeperSkills.concat([21, 23, 24, 26, 28, 31, 32, 35, 37, 38].map(row => [row, catalog.skills.find(([id]) => id === row)[1]]));
   expect(skillLessons.size === illustrated.length, "Missing illustrated lesson");
   for (const [row, category] of illustrated) {
     const { lesson, lab, artwork } = skillLessons.get(row) ?? {};
-    const expectedArt = category === "Load Balancing" || category === "Caching" ? "networking" : category.toLowerCase();
+    const expectedArt = category === "Load Balancing" || category === "Caching" || category === "Databases" ? "networking" : category.toLowerCase();
     expect(lesson && lab && artwork === expectedArt, "Missing illustrated lesson or lab " + row);
     expect(lesson.art.length === 2 && lesson.example[1].length >= 3 && lesson.refs.every(hasRef), "Incomplete lesson " + row);
     expect(lesson.quiz.every(q => q[1][q[2]] && hasRef(q[4])) && hasRef(lesson.code[5]), "Invalid lesson practice " + row);
@@ -272,6 +272,16 @@ runInContext(String.raw`
   expect(guarded.stored === null && refillOutcome(true, 2, 2).stored === 80 && refillOutcome(false, 2, 2).stored === 80, "Wrong guarded refill");
   expect(stampedeLoad(100, false, true).reads === 100 && stampedeLoad(100, true, true).reads === 1 && stampedeLoad(100, true, true).waiting === 99, "Wrong stampede reads");
   expect(stampedeLoad(100, true, false).reads === 100 && stampedeLoad(0, true, true).reads === 0 && stampedeLoad(1, true, true).waiting === 0, "Wrong stampede boundary");
+  const tables = accessRows("tables", 4, 3);
+  expect(tables.one === 4 && tables.all === 16 && accessRows("session", 4, 3).one === 1 && accessRows("session", 4, 3).all === 4, "Wrong SQL and session row counts");
+  expect(accessRows("tables", 1, 0).one === 1 && accessRows("tables", 1, 0).all === 1, "Wrong empty order table count");
+  const leader = replicationPlan("leader", 2);
+  expect(leader.writers === 1 && leader.conflicts === 0 && replicationPlan("multi", 2).writers === 2 && replicationPlan("multi", 2).conflicts === 1, "Wrong replication writers");
+  expect(replicationPlan("leaderless", 2).acks === 2 && replicationPlan("multi", 1).conflicts === 0, "Wrong quorum or single-region conflict");
+  expect(partitionTouch("customer", 4, 12).one === 1 && partitionTouch("customer", 4, 12).all === 4 && partitionTouch("month", 4, 12).one === 12, "Wrong partition touch");
+  const still = ringMove([10, 50], [40, 80], [40, 80]);
+  const added = ringMove([10, 50], [40, 80], [30, 40, 80]);
+  expect(still.moved === 0 && added.moved === 1 && added.stayed === 1 && clockwiseOwner(10, [30, 40, 80]) === 30 && clockwiseOwner(50, [30, 40, 80]) === 80 && clockwiseOwner(90, [40, 80]) === 40, "Wrong consistent-hash owners");
   expect(typeof RequestFlow?.drawScene === "function" && typeof RequestFlow?.mountFlowStep === "function", "Request Flow module not loaded");
   const dbWait = RequestFlow.dbArrivalWaiting;
   expect(typeof dbWait === "function", "Request Flow dbArrivalWaiting not exported");

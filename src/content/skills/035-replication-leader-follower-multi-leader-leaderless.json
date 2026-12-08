@@ -8,11 +8,11 @@
   "reference": "ddia",
   "explanation": "Leader-follower sends writes through a leader. Multi-leader accepts writes at several leaders and needs conflict handling. Leaderless designs coordinate with several replicas.",
   "example": "If two regions both update the same profile while disconnected, a multi-leader system needs a rule for which values survive.",
-  "lessonId": null,
+  "lessonId": "illustrated",
   "features": {
-    "lesson": false,
-    "quiz": false,
-    "coding": false,
-    "lab": false
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
   }
 }

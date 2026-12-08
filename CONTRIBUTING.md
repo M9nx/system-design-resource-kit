@@ -40,7 +40,7 @@ Keep the dev server running while you edit and refresh the page after each chang
 | Curriculum row IDs, labels, and categories | [`src/content/skills/`](./src/content/skills), [`src/content/blocks/`](./src/content/blocks), [`src/content/cases/`](./src/content/cases) |
 | Skill notes, building blocks, and case studies | [`site/skills.js`](./site/skills.js), [`site/blocks.js`](./site/blocks.js), or [`site/cases.js`](./site/cases.js) |
 | Source and reference links | [`site/references.js`](./site/references.js) |
-| Full lessons and their labs | [`site/scalability.js`](./site/scalability.js), [`site/fundamentals.js`](./site/fundamentals.js), [`site/networking.js`](./site/networking.js), [`site/load-balancing.js`](./site/load-balancing.js), [`site/caching.js`](./site/caching.js), and the matching lab or model files |
+| Full lessons and their labs | [`site/scalability.js`](./site/scalability.js), [`site/fundamentals.js`](./site/fundamentals.js), [`site/networking.js`](./site/networking.js), [`site/load-balancing.js`](./site/load-balancing.js), [`site/caching.js`](./site/caching.js), [`site/databases.js`](./site/databases.js), and the matching lab or model files |
 | Routes, lesson rendering, and styling | [`site/app.js`](./site/app.js), [`site/lesson-view.js`](./site/lesson-view.js), and [`site/style.css`](./site/style.css) |
 | In-browser coding checks | [`docs/coding/runner.md`](./docs/coding/runner.md), [`site/coding/runner.js`](./site/coding/runner.js), and [`site/coding-checks.js`](./site/coding-checks.js). Call `runCode`. Do not add another executor. |
 
