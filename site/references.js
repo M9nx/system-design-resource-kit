@@ -63,6 +63,7 @@ const references = {
   postgres: ["PostgreSQL · Tutorial", "https://www.postgresql.org/docs/current/tutorial.html"],
   pgConstraints: ["PostgreSQL · Constraints", "https://www.postgresql.org/docs/current/ddl-constraints.html"],
   pgStandby: ["PostgreSQL · Log-shipping standby servers", "https://www.postgresql.org/docs/current/warm-standby.html"],
+  pgInitdb: ["PostgreSQL · initdb", "https://www.postgresql.org/docs/current/app-initdb.html"],
   pgPartition: ["PostgreSQL · Table partitioning", "https://www.postgresql.org/docs/current/ddl-partitioning.html"],
   indexes: ["PostgreSQL · Indexes", "https://www.postgresql.org/docs/current/indexes.html"],
   transactions: ["PostgreSQL · Transaction isolation", "https://www.postgresql.org/docs/current/transaction-iso.html"],

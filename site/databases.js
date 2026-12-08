@@ -17,7 +17,7 @@ const databaseLessons = {
       "A session lookup for one customer opens 1 key. Reading every customer's session opens 4 keys."
     ]],
     takeaway: ["Start from the read you run most", "Use a relational table with a foreign key when an order must name a real customer and reports combine the two. Use a key-value record when the request already has the id and does not need the related rows. The 4 and 3 in the lab are inputs you can change. They are not PostgreSQL defaults."],
-    refs: ["pgConstraints", "postgres"],
+    refs: ["pgConstraints", "postgres", "dynamo"],
     quiz: [
       ["What does a PostgreSQL foreign key require of the referenced value?", ["It appears in some row of the other table", "It is stored only in the cache", "It is unique inside the referencing table"], 0, "The constraint keeps referential integrity between the two tables.", "pgConstraints"],
       ["In this lab, 4 customers have 3 orders each. How many rows does a relational read of one customer open?", ["1", "4", "16"], 1, "That is the customer row plus that customer's 3 orders.", "postgres"]
@@ -29,9 +29,9 @@ const databaseLessons = {
     art: ["An arch sending browser windows toward several servers", "Copies can follow one writer, or more than one writer can accept a change."],
     artTile: 6,
     heading: "Decide who is allowed to write",
-    intro: "PostgreSQL log shipping has one primary that produces WAL and standby servers that apply it. A hot standby can answer read-only queries. Dynamo is a different design: any coordinator can accept a write, and a common configuration waits for 2 of 3 replicas. Multi-leader, where two regions both accept writes, is this lesson's third model.",
+    intro: "PostgreSQL log shipping has one primary that produces WAL and standby servers that apply it. A hot standby can answer read-only queries. Dynamo is a different design: any node may receive a write, a node in the key's preference list coordinates it, and a common configuration waits for 2 of 3 replicas. Multi-leader, where two regions both accept writes, is this lesson's third model.",
     terms: [
-      ["One primary", "PostgreSQL's warm-standby documentation says the primary operates in continuous archiving mode and each standby reads WAL from the primary. Streaming replication sends WAL as it is generated. It is asynchronous by default. The same page says a standby used for read-only queries is a hot standby. File-based shipping moves WAL in 16 MB files."],
+      ["One primary", "PostgreSQL's warm-standby documentation says the primary operates in continuous archiving mode and each standby reads WAL from the primary. Streaming replication sends WAL as it is generated. It is asynchronous by default. The same page says a standby used for read-only queries is a hot standby. File-based shipping moves WAL one segment at a time. The default segment size is 16 MB, and it can be set at initdb with --wal-segsize."],
       ["Several leaders", "This lab's multi-leader mode lets every region accept a write. If two regions both edit one profile, the lab counts 1 conflict for the application to resolve. That count is the model. It is not a PostgreSQL setting."],
       ["No leader", "The Dynamo paper says the common (N, R, W) configuration used by several instances is (3, 2, 2): replicate to 3 hosts, and wait for 2 acknowledgements on a write and 2 replies on a read. A write can succeed before every replica has it. This lab uses that W of 2 and does not treat the quorum itself as a conflict."]
     ],
@@ -42,7 +42,7 @@ const databaseLessons = {
       "Leaderless: both regions can coordinate, and the write waits for 2 acknowledgements, the W in Dynamo's common (3, 2, 2)."
     ]],
     takeaway: ["Name the writer before you name the copies", "A PostgreSQL standby applies the primary's WAL. It is not a second primary in that log-shipping design. If two places must accept writes while disconnected, you need a conflict rule; the lab only counts that one overlapping edit. Dynamo's (3, 2, 2) is the paper's common configuration, not a value this lab invents, and N, R, and W are set per instance."],
-    refs: ["pgStandby", "dynamo"],
+    refs: ["pgStandby", "pgInitdb", "dynamo"],
     quiz: [
       ["In PostgreSQL log shipping, which server produces the WAL the standby applies?", ["The primary", "Every hot standby", "Whichever region the client picks"], 0, "Standbys read WAL that the primary produced.", "pgStandby"],
       ["What is the common (N, R, W) configuration the Dynamo paper reports?", ["(3, 2, 2)", "(3, 1, 1)", "(2, 2, 2)"], 0, "Several Dynamo instances used three replicas and waited for two on read and write.", "dynamo"]
