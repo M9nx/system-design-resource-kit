@@ -8,11 +8,11 @@
   "reference": "primer",
   "explanation": "Choose storage based on access patterns and guarantees. A relational database supports joins and constraints. Other data models fit different queries.",
   "example": "Use a relational table to connect orders and customers. A simple temporary session lookup can use a key-value store.",
-  "lessonId": null,
+  "lessonId": "illustrated",
   "features": {
-    "lesson": false,
-    "quiz": false,
-    "coding": false,
-    "lab": false
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
   }
 }

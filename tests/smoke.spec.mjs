@@ -167,6 +167,33 @@ test("cache stampede lesson runs its lab, quiz, and coding check", async ({ page
   await expect(page.locator("[data-lesson-lab-status]")).toContainText("That price is stored again");
 });
 
+test("consistent hashing lesson runs its lab, quiz, and coding check", async ({ page }) => {
+  await page.goto("/#skills/38");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Consistent hashing");
+  await expect(page.locator("[data-skill-status='complete']")).toHaveText("complete");
+  const status = page.locator("[data-lesson-lab-status]");
+  await expect(status).toHaveText("Key 10 moves from 40 to 30. Key 50 stays at 80.");
+  await page.getByRole("checkbox", { name: "Add a node at 30" }).uncheck();
+  await expect(status).toHaveText("Key 10 stays at 40. Key 50 stays at 80.");
+  const quiz = page.getByRole("group", { name: /After a node is added at 30/ });
+  await quiz.getByRole("radio", { name: "Only key 10" }).check();
+  await expect(quiz.locator(".feedback")).toContainText("Correct");
+  await page.getByRole("textbox", { name: "Your code" }).fill("function clockwiseOwner(key, first, second) {\n  const low = Math.min(first, second);\n  const high = Math.max(first, second);\n  if (key < low) return low;\n  if (key < high) return high;\n  return low;\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const result = page.locator("[data-code-status]");
+  await expect(result).toHaveText("3 of 3 tests passed.");
+  await expect(result).toHaveAttribute("data-result", "correct");
+  await page.goto("/#skills/32");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("SQL versus NoSQL selection");
+  await expect(page.locator("[data-lesson-lab-status]")).toContainText("One customer reads 4 rows");
+  await page.goto("/#skills/35");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Replication (leader-follower, multi-leader, leaderless)");
+  await expect(page.locator("[data-lesson-lab-status]")).toContainText("Only 1 region accepts writes");
+  await page.goto("/#skills/37");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sharding and partitioning strategies");
+  await expect(page.locator("[data-lesson-lab-status]")).toContainText("One customer touches 1 partition");
+});
+
 test("phase pages list only that phase's skills", async ({ page }) => {
   await page.goto("/#phase-1");
   await expect(page.getByRole("link", { name: "Bloom filters" })).toBeVisible();
