@@ -130,7 +130,7 @@ test("Phase 1 SQL workshop grades right, wrong, broken, and infinite programs lo
   await expect(broken).toHaveAttribute("data-error-type", "SQLITE_ERROR");
   await expect(broken).toContainText("SQLITE_ERROR");
 
-  await fillCode(page, "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c LIMIT 20000000) SELECT sum(x) FROM c;\n");
+  await fillCode(page, "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c LIMIT 50000) SELECT sum(a.x + b.x) FROM c AS a, c AS b;\n");
   await page.getByRole("button", { name: "Run tests" }).click();
   await expect(page.locator("[data-code-status]")).toHaveText(timeoutCopy, { timeout: 15_000 });
   await expect(page.getByRole("button", { name: "Run tests" })).toBeEnabled();
