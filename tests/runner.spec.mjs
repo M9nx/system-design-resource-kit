@@ -3,6 +3,24 @@ import { baselineCodingChecks, r3Wave1CodingChecks } from "../scripts/coding-run
 import { fillCode, runSolution } from "./code-editor.mjs";
 
 const timeoutCopy = "The run timed out. An infinite loop was stopped. You can edit the code and run tests again.";
+let cspViolations = [];
+
+test.beforeEach(async ({ page }) => {
+  cspViolations = [];
+  page.on("console", message => {
+    const text = message.text();
+    if (text.includes("Content Security Policy") || text.includes("CSP_VIOLATION")) cspViolations.push(text);
+  });
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", event => {
+      console.error(`CSP_VIOLATION ${event.violatedDirective} ${event.blockedURI} ${event.sample}`);
+    });
+  });
+});
+
+test.afterEach(() => {
+  expect(cspViolations, cspViolations.join("\n")).toEqual([]);
+});
 
 async function expectGrade(page, result) {
   const status = page.locator("[data-code-status]");
