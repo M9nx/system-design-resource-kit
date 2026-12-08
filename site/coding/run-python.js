@@ -1,49 +1,98 @@
-"use strict";
+import { loadPyodide } from "./vendor/pyodide/pyodide.mjs";
 
-// Skulpt 1.2.0, loaded only when a learner runs a check.
-// https://github.com/skulpt/skulpt (see SKULPT-LICENSE.txt).
-importScripts("./skulpt.min.js");
-importScripts("./skulpt-sys.js");
+// Pyodide 314.0.8 (MPL-2.0). Classic workers are rejected by this release,
+// so the runner starts this file with { type: "module" }.
+const indexURL = new URL("./vendor/pyodide/", import.meta.url).href;
+let ready;
 
-self.onmessage = async ({ data: { source, signature, tests } }) => {
-  let output = "";
-  Sk.configure({
-    __future__: Sk.python3,
-    execLimit: 2000,
-    output: text => { output += text.slice(0, 2000 - output.length); },
-    onBeforeImport: name => name === "sys" || "Use built-in Python features for this exercise.",
-    read: path => path === "src/builtin/sys.js" ? "var $builtinmodule = self.$builtinmodule;" : undefined,
-    inputfun: () => { throw new Sk.builtin.RuntimeError("Use the function arguments for input."); }
+function boot() {
+  ready ??= loadPyodide({
+    indexURL,
+    packageBaseUrl: indexURL,
+    packages: [],
+    stdin: () => "",
+    stdout: () => {},
+    stderr: () => {}
   });
+  return ready;
+}
 
-  const errorText = error => String(error).slice(0, 500);
+const harness = `
+import io, json, sys
+buffer = io.StringIO()
+previous = sys.stdout
+sys.stdout = buffer
+namespace = {"__name__": "exercise"}
+status = "ok"
+error_type = ""
+stderr = ""
+results = []
+tests = json.loads(USER_TESTS)
+try:
+    exec(USER_CODE, namespace)
+except BaseException as error:
+    status = "error"
+    error_type = type(error).__name__
+    stderr = f"{error_type}: {error}"
+else:
+    def same(actual, expected):
+        if isinstance(actual, bool) or isinstance(expected, bool):
+            if isinstance(actual, bool) != isinstance(expected, bool):
+                return False
+        return actual == expected
+    def shown(value):
+        try:
+            return repr(value)[:150]
+        except Exception:
+            return "<unprintable>"
+    for index, test in enumerate(tests):
+        name = test.get("name") or f"Test {index + 1}"
+        expected_src = test.get("expected", "")
+        try:
+            actual = eval(test["check"], namespace)
+            expected = eval(expected_src, namespace)
+            passed = bool(same(actual, expected))
+            message = f"Expected {expected_src}. Returned {shown(actual)}."
+        except BaseException as error:
+            passed = False
+            message = f"Expected {expected_src}. {type(error).__name__}: {error}"
+        results.append({"name": name, "passed": passed, "message": message[:500]})
+sys.stdout = previous
+json.dumps({
+    "status": status,
+    "stdout": buffer.getvalue()[:2000],
+    "stderr": stderr[:500],
+    "errorType": error_type,
+    "tests": results
+})
+`;
+
+boot().then(() => self.postMessage({ type: "ready" })).catch(error => {
+  self.postMessage({ status: "error", errorType: "RunnerError", stderr: String(error?.message || error).slice(0, 500), stdout: "", tests: [] });
+});
+
+self.onmessage = async event => {
+  const request = event.data?.request || {};
+  const tests = Array.isArray(request.tests) ? request.tests : [];
   try {
-    const functionName = signature.slice(4, signature.indexOf("("));
-    const checks = tests.map(([expression, expected], index) =>
-      `def _exercise_test_${index}():\n    return ((${expression}), (${expected}))`).join("\n\n");
-    const module = await Sk.misceval.asyncToPromise(() =>
-      Sk.importMainWithBody("<exercise>", false, `${source}\n\n${checks}`, true));
-    const solve = module.$d[functionName];
-    if (!solve || !Sk.builtin.checkCallable(solve)) {
-      self.postMessage({ error: `Define a function named ${functionName}.`, output });
-      return;
-    }
-
-    const results = [];
-    for (let index = 0; index < tests.length; index += 1) {
-      try {
-        const check = module.$d[`_exercise_test_${index}`];
-        const pair = await Sk.misceval.asyncToPromise(() => Sk.misceval.callsimOrSuspendArray(check, []));
-        const [result, expected] = pair.v;
-        const sameBooleanType = (result instanceof Sk.builtin.bool) === (expected instanceof Sk.builtin.bool);
-        const passed = sameBooleanType && Sk.misceval.richCompareBool(result, expected, "Eq");
-        results.push({ passed, actual: Sk.misceval.objectRepr(result).slice(0, 150) });
-      } catch (error) {
-        results.push({ passed: false, error: errorText(error) });
-      }
-    }
-    self.postMessage({ results, output });
+    const pyodide = await boot();
+    pyodide.globals.set("USER_CODE", typeof request.code === "string" ? request.code : "");
+    pyodide.globals.set("USER_TESTS", JSON.stringify(tests.map((test, index) => ({
+      name: test.name || `Test ${index + 1}`,
+      check: String(test.check),
+      expected: String(test.expected)
+    }))));
+    const encoded = pyodide.runPython(harness);
+    const result = JSON.parse(String(encoded));
+    if (typeof encoded?.destroy === "function") encoded.destroy();
+    self.postMessage(result);
   } catch (error) {
-    self.postMessage({ error: errorText(error), output });
+    self.postMessage({
+      status: "error",
+      stdout: "",
+      stderr: String(error?.message || error).slice(0, 500),
+      errorType: error?.name || "Error",
+      tests: []
+    });
   }
 };

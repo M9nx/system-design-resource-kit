@@ -11,9 +11,7 @@ const ORIGIN = "https://system-design.site/";
 const TEXT_EXT = new Set([".html", ".css", ".js", ".mjs", ".json", ".webmanifest", ".txt", ".md", ".xml"]);
 const OPAQUE = new Set([
   "gsap.min.js",
-  "MotionPathPlugin.min.js",
-  "coding/skulpt.min.js",
-  "coding/skulpt-sys.js"
+  "MotionPathPlugin.min.js"
 ]);
 const STABLE = new Set([
   "index.html",

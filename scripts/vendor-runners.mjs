@@ -10,4 +10,10 @@ for (const file of ["dist/sql-wasm.js", "dist/sql-wasm.wasm", "LICENSE"]) {
   const name = file.startsWith("dist/") ? file.slice("dist/".length) : "LICENSE.txt";
   copyFileSync(join(sqlPackage, file), join(sqlDir, name));
 }
-console.log(`Vendored sql.js into ${sqlDir}`);
+const pyodideDir = join(root, "site/coding/vendor/pyodide");
+const pyodidePackage = join(root, "node_modules/pyodide");
+mkdirSync(pyodideDir, { recursive: true });
+for (const file of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
+  copyFileSync(join(pyodidePackage, file), join(pyodideDir, file));
+}
+console.log(`Vendored sql.js into ${sqlDir} and Pyodide into ${pyodideDir}`);

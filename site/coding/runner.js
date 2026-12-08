@@ -11,6 +11,10 @@ const WORKERS = {
   python: "./coding/run-python.js",
   sql: "./coding/run-sql.js"
 };
+const WORKER_OPTIONS = {
+  python: { type: "module" }
+};
+const workerPool = new Map();
 
 function runnerNow() {
   return typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
@@ -75,6 +79,7 @@ function normalizeWorkerData(data, request) {
 function createRun(timeoutMs, start) {
   let finished = false;
   let cleanup = () => {};
+  let timer;
   let settle;
   const result = new Promise(resolve => { settle = resolve; });
   const started = runnerNow();
@@ -82,14 +87,20 @@ function createRun(timeoutMs, start) {
     if (finished) return;
     finished = true;
     clearTimeout(timer);
-    cleanup();
+    const fatal = !value || value.status === "timeout" || value.status === "killed" || value.errorType === "RunnerError";
+    const stop = cleanup;
+    cleanup = () => {};
+    stop(fatal);
     settle(emptyResult({ ...value, durationMs: Math.round(runnerNow() - started) }));
   }
-  const timer = setTimeout(() => {
-    finish({ status: "timeout", errorType: "Timeout", stderr: TIMEOUT_MESSAGE, stdout: "", tests: [] });
-  }, timeoutMs);
+  function arm() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      finish({ status: "timeout", errorType: "Timeout", stderr: TIMEOUT_MESSAGE, stdout: "", tests: [] });
+    }, timeoutMs);
+  }
   try {
-    cleanup = start(finish) || (() => {});
+    cleanup = start(finish, arm) || (() => {});
   } catch {
     finish({ status: "error", errorType: "RunnerError", stderr: "The code runner could not start. Reload the page and try again.", tests: [] });
   }
@@ -102,7 +113,8 @@ function createRun(timeoutMs, start) {
 }
 
 function runJavaScript(request, timeoutMs) {
-  return createRun(timeoutMs, finish => {
+  return createRun(timeoutMs, (finish, arm) => {
+    arm();
     const jobId = `js-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const iframe = document.createElement("iframe");
     iframe.hidden = true;
@@ -138,15 +150,54 @@ function workerPayload(request) {
 }
 
 function runTrustedWorker(url, request, timeoutMs) {
-  return createRun(timeoutMs, finish => {
-    const worker = new Worker(url);
-    worker.onmessage = event => finish(normalizeWorkerData(event.data, request));
-    worker.onerror = event => {
+  return createRun(timeoutMs, (finish, arm) => {
+    let entry = workerPool.get(url);
+    if (!entry) {
+      const worker = new Worker(url, WORKER_OPTIONS[request.language] || {});
+      let markReady;
+      const ready = new Promise(resolve => { markReady = resolve; });
+      const onReady = event => {
+        if (event.data?.type !== "ready") return;
+        worker.removeEventListener("message", onReady);
+        markReady();
+      };
+      worker.addEventListener("message", onReady);
+      entry = { worker, ready };
+      workerPool.set(url, entry);
+    }
+    let listening = false;
+    let cancelled = false;
+    const onMessage = event => {
+      if (event.data?.type === "ready") return;
+      finish(normalizeWorkerData(event.data, request));
+    };
+    const onError = event => {
       event.preventDefault();
       finish({ status: "error", errorType: "RunnerError", stderr: "The code runner could not start. Reload the page and try again.", tests: [] });
     };
-    worker.postMessage(workerPayload(request));
-    return () => worker.terminate();
+    const bootTimer = setTimeout(() => {
+      finish({ status: "error", errorType: "RunnerError", stderr: "The code runner could not start. Reload the page and try again.", tests: [] });
+    }, 20000);
+    entry.ready.then(() => {
+      clearTimeout(bootTimer);
+      if (cancelled) return;
+      entry.worker.addEventListener("message", onMessage);
+      entry.worker.addEventListener("error", onError);
+      listening = true;
+      entry.worker.postMessage(workerPayload(request));
+      arm();
+    });
+    return fatal => {
+      cancelled = true;
+      clearTimeout(bootTimer);
+      if (listening) {
+        entry.worker.removeEventListener("message", onMessage);
+        entry.worker.removeEventListener("error", onError);
+      }
+      if (!fatal) return;
+      entry.worker.terminate();
+      if (workerPool.get(url)?.worker === entry.worker) workerPool.delete(url);
+    };
   });
 }
 
