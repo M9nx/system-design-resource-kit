@@ -45,6 +45,7 @@ Manual: `#skills/5` — store launch, interactive flow pair, step-through, capac
 | `scripts/build-pages.mjs` | Astro build into a chosen directory |
 | `scripts/fingerprint-site.mjs` | Content hashes for scripts, styles, skill-pack, simulations, coding, and brand |
 | `site/coding/runner.js` | Shared `runCode` contract for every coding check |
+| `site/coding/run-sql.js` | sql.js worker. `npm run dev` and `npm run build` copy its wasm into `site/coding/vendor/` |
 | `site/coding/editor-src.mjs` | CodeMirror 6 editor. Rebuild with `npm run bundle-editor` |
 | `docs/coding/runner.md` | Runner request, result, and how to add a check |
 

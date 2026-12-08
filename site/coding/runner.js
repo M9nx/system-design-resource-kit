@@ -3,12 +3,13 @@
 // Stable runner contract: docs/coding/runner.md
 // R3 wave 1 (skills 21, 23, 24) should call runCode and should not add another executor.
 
-const RUNNER_LANGUAGES = ["javascript", "python"];
+const RUNNER_LANGUAGES = ["javascript", "python", "sql"];
 const DEFAULT_TIMEOUT_MS = 3000;
 const MAX_TIMEOUT_MS = 10000;
 const TIMEOUT_MESSAGE = "The run timed out. An infinite loop was stopped. You can edit the code and run tests again.";
 const WORKERS = {
-  python: "./coding/run-python.js"
+  python: "./coding/run-python.js",
+  sql: "./coding/run-sql.js"
 };
 
 function runnerNow() {
