@@ -57,6 +57,18 @@ Tier B only. These rates are not the row 5 or networking-lesson rates. The netwo
 | 23 Path routing | Orders cap 100 requests/s. Media cap 50 requests/s. Default 80 orders/s and 40 images/s. |
 | 24 Rotation | Lab thresholds are 2 consecutive failures and 2 consecutive successes. Default inputs are 3 failures, 1 later success, and 12 new requests. |
 
+## Caching labs (rows 26, 28, 31)
+
+Tier B only. These rates are not the row 5, networking, or load-balancing rates. The networking sprite has no empty cell, so each lesson reuses that sheet's CDN cell (`artTile: 5`). The skill-pack figures carry the comparison drawing.
+
+| Skill | Illustrative rates |
+|-------|--------------------|
+| 26 Write strategy | Old price 100, new price 80. Default strategy is cache-aside, with the write-behind flush off. |
+| 28 Refill | Version 1 is price 100. A version at or above the current generation is price 80. Default reader version is 1, generation is 2, and the guard is off. |
+| 31 Stampede | Default burst is 100 requests, with no shared refresh. A successful shared refresh is 1 database read and 99 waiters. |
+
+The 300 second and 5 minute sample TTLs, the Facebook 10 second lease interval, and the 17,000 and 1,300 queries per second are cited measurements. They are not inputs to these labs.
+
 ## Teaching-number isolation (row 5)
 
 | Section | Rates (illustrative) |

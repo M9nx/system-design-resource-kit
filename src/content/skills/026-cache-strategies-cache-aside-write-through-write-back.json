@@ -8,11 +8,11 @@
   "reference": "cache",
   "explanation": "Cache-aside loads on a miss. Write-through updates the cache as part of the write path. Write-back saves to cache first and sends changes to storage later.",
   "example": "After updating a book with cache-aside, delete its cache key so the next read loads the updated value.",
-  "lessonId": null,
+  "lessonId": "illustrated",
   "features": {
-    "lesson": false,
-    "quiz": false,
-    "coding": false,
-    "lab": false
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
   }
 }

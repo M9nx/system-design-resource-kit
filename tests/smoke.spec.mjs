@@ -143,6 +143,30 @@ test("load balancer placement lesson runs its lab, quiz, and coding check", asyn
   await expect(page.locator("[data-lesson-lab-status]")).toContainText("All 12 new requests go to A");
 });
 
+test("cache stampede lesson runs its lab, quiz, and coding check", async ({ page }) => {
+  await page.goto("/#skills/31");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thundering herd and cache stampede");
+  await expect(page.locator("[data-skill-status='complete']")).toHaveText("complete");
+  const status = page.locator("[data-lesson-lab-status]");
+  await expect(status).toHaveText("Each of the 100 requests reads the database.");
+  await page.getByRole("checkbox", { name: "One refresh in flight" }).check();
+  await expect(status).toHaveText("One request reads the database. The other 99 wait for that result.");
+  const quiz = page.getByRole("group", { name: /100 requests miss and nobody is waiting/ });
+  await quiz.getByRole("radio", { name: "100", exact: true }).check();
+  await expect(quiz.locator(".feedback")).toContainText("Correct");
+  await page.getByRole("textbox", { name: "Your code" }).fill("function databaseReads(requests, singleFlight) {\n  if (requests <= 0) return 0;\n  return singleFlight ? 1 : requests;\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  const result = page.locator("[data-code-status]");
+  await expect(result).toHaveText("3 of 3 tests passed.");
+  await expect(result).toHaveAttribute("data-result", "correct");
+  await page.goto("/#skills/26");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cache strategies (cache-aside, write-through, write-back)");
+  await expect(page.locator("[data-lesson-lab-status]")).toContainText("The next read loads 80");
+  await page.goto("/#skills/28");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cache invalidation");
+  await expect(page.locator("[data-lesson-lab-status]")).toContainText("That price is stored again");
+});
+
 test("phase pages list only that phase's skills", async ({ page }) => {
   await page.goto("/#phase-1");
   await expect(page.getByRole("link", { name: "Bloom filters" })).toBeVisible();
