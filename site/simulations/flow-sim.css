@@ -158,3 +158,4 @@
 .health-log li { margin: 0; padding: .2rem .5rem; border: var(--edge); font-size: .82rem; font-weight: 680; background: var(--white); }
 .health-log li.is-fail { background: #f6d2cb; }
 .health-log li.is-ok { background: var(--mint); }
+.sd-msg { fill: none; }

@@ -149,14 +149,14 @@
     const r = computeLab(settings, view, rounds);
     const nodes = [
       { id: "client", column: "client", kind: "client", label: "Clients", detail: r.requests + " new requests" },
-      { id: "lb", column: "lb", kind: "balancer", label: "Load balancer", detail: "Probes on its own clock", width: 200 },
+      { id: "lb", column: "lb", kind: "balancer", label: "Load balancer", detail: "Own probe clock", width: 170 },
       { id: "a", column: "servers", kind: "api", label: "Server A", showCount: true, detail: targetDetail("A", r.a, view), downDetail: view.noTargets ? "Not registered" : "Out of rotation" },
       { id: "b", column: "servers", kind: "api", label: "Server B", showCount: true, detail: targetDetail("B", r.b, view), downDetail: view.noTargets ? "Not registered" : "Out of rotation" }
     ];
     const edges = [
       { id: "c-lb", from: "client", to: "lb" },
-      { id: "lb-a", from: "lb", to: "a", label: "probes + requests", labelDx: -6, labelDy: -12 },
-      { id: "lb-b", from: "lb", to: "b", label: "probes + requests", labelDx: -6, labelDy: 24 }
+      { id: "lb-a", from: "lb", to: "a" },
+      { id: "lb-b", from: "lb", to: "b" }
     ];
     return { columns: COLUMNS, nodes, edges, result: r };
   }
@@ -193,8 +193,8 @@
       const bOk = bPasses(round, settings);
       memory.pending = round;
       return [
-        { path: ["lb-a"], kind: "probe", tag: "probe " + round, drop: !aOk },
-        { path: ["lb-b"], kind: "probe", tag: "probe " + round, drop: !bOk }
+        { path: ["lb-a"], kind: "probe", drop: !aOk },
+        { path: ["lb-b"], kind: "probe", drop: !bOk }
       ];
     }
 
@@ -300,17 +300,17 @@
       p.push('<text class="c4-type" x="' + cx + '" y="66" text-anchor="middle">' + type + '</text>');
     });
 
-    const msg = (y, from, to, text, dashed) => {
+    const msg = (y, from, to, text, dashed, dx = 0) => {
       const dir = to > from ? 1 : -1;
       p.push('<line class="sd-msg' + (dashed ? " is-reply" : "") + (dashed ? " hc-probe" : "") + '" x1="' + (x(from) + dir * 7) + '" y1="' + y + '" x2="' + (x(to) - dir * 9) + '" y2="' + y + '" marker-end="url(#hc-head)"></line>');
-      p.push('<text class="sd-msg-label" x="' + ((x(from) + x(to)) / 2) + '" y="' + (y - 10) + '" text-anchor="middle">' + esc(text) + '</text>');
+      p.push('<text class="sd-msg-label" x="' + ((x(from) + x(to)) / 2 + dx) + '" y="' + (y - 10) + '" text-anchor="middle">' + esc(text) + '</text>');
     };
 
-    p.push('<rect class="sd-frame" x="470" y="104" width="470" height="150" rx="3"></rect>');
-    p.push('<path class="sd-frame-tab" d="M470 104 h150 v26 h-138 l-12 -12 z"></path>');
-    p.push('<text class="sd-frame-label" x="480" y="122">loop [probe interval]</text>');
-    msg(166, 1, 2, "1. Probe GET /", true);
-    msg(226, 1, 3, "2. Probe GET /", true);
+    p.push('<rect class="sd-frame" x="384" y="104" width="556" height="176" rx="3"></rect>');
+    p.push('<path class="sd-frame-tab" d="M384 104 h170 v26 h-158 l-12 -12 z"></path>');
+    p.push('<text class="sd-frame-label" x="394" y="122">loop [probe interval]</text>');
+    msg(176, 1, 2, "1. Probe GET /", true);
+    msg(246, 1, 3, "2. Probe GET /", true, 120);
 
     msg(320, 0, 1, "3. New request");
     msg(372, 1, 2, "4. Forward to a target in rotation");
