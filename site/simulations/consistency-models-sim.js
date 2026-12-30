@@ -79,12 +79,170 @@
       "</tbody></table></div></figure>";
   }
 
+  const COLUMNS = [
+    { id: "writers", label: "Writers" },
+    { id: "leader", label: "Leader" },
+    { id: "follower", label: "Follower" },
+    { id: "reader", label: "Reader" }
+  ];
+
+  function readSettings(root) {
+    const form = root.querySelector("[data-lesson-lab-form]");
+    const at = Math.max(0, Number(form?.elements.namedItem("at")?.valueAsNumber) || 0);
+    const parent = Math.max(0, Number(form?.elements.namedItem("parent")?.valueAsNumber) || 0);
+    const reply = Math.max(50, Number(form?.elements.namedItem("reply")?.valueAsNumber) || 50);
+    return { at, parent, reply };
+  }
+
+  function computeState(s, model) {
+    const vis = globalThis.visiblePosts
+      ? globalThis.visiblePosts(s.at, s.parent, s.reply)
+      : {
+          strong: s.at >= 50 ? ["Original post", "Reply"] : ["Original post"],
+          eventual: [...(s.at >= s.parent ? ["Original post"] : []), ...(s.at >= s.reply ? ["Reply"] : [])],
+          causal: [...(s.at >= s.parent ? ["Original post"] : []), ...(s.at >= s.parent && s.at >= s.reply ? ["Reply"] : [])]
+        };
+    const seen = vis[model] || vis.causal;
+    const replyParked = model === "causal" && s.at >= s.reply && s.at < s.parent;
+    const outOfOrder = model === "eventual" && s.at >= s.reply && s.at < s.parent;
+    return { vis, seen, replyParked, outOfOrder };
+  }
+
+  function buildGraph(s, model) {
+    const st = computeState(s, model);
+    const followerDetail = st.replyParked
+      ? "Reply parked (waiting for Post @ " + s.parent + "ms)"
+      : st.outOfOrder
+        ? "Has Reply only (Post @ " + s.parent + "ms)"
+        : s.at >= Math.max(s.parent, s.reply)
+          ? "Has Post + Reply"
+          : s.at >= s.parent
+            ? "Has Post only"
+            : "Waiting for replication";
+    const readerText = st.seen.length ? st.seen.join(" + ") : "No messages yet";
+    const nodes = [
+      { id: "writer", column: "writers", kind: "client", label: "Writer", detail: "Post @ 0 ms" },
+      { id: "replier", column: "writers", kind: "client", label: "Replier", detail: "Reply @ 50 ms" },
+      { id: "leader", column: "leader", kind: "api", label: "Leader", detail: s.at >= 50 ? "Post + Reply" : "Post only" },
+      { id: "follower", column: "follower", kind: "dns", label: "Follower (" + model + ")", detail: followerDetail, pinned: st.replyParked },
+      { id: "reader", column: "reader", kind: "db", label: "Reader @ " + s.at + " ms", detail: readerText }
+    ];
+    const edges = [
+      { id: "w-l", from: "writer", to: "leader" },
+      { id: "r-l", from: "replier", to: "leader" },
+      { id: "l-f", from: "leader", to: "follower" },
+      { id: "f-rd", from: "follower", to: "reader", dashed: model === "strong" },
+      { id: "l-rd", from: "leader", to: "reader", kind: "bypass", quiet: model !== "strong" }
+    ];
+    return { columns: COLUMNS, nodes, edges };
+  }
+
+  function mountConsistencySim(host, root, state) {
+    let sim;
+    const initial = buildGraph(readSettings(root), state.model);
+
+    function route() {
+      const s = readSettings(root);
+      const st = computeState(s, state.model);
+      if (state.model === "strong") {
+        return [
+          { path: ["w-l", "l-rd"], note: "POST" },
+          ...(s.at >= 50 ? [{ path: ["r-l", "l-rd"], note: "REPLY", delay: 220 }] : [])
+        ];
+      }
+      if (st.replyParked) {
+        return [
+          { path: ["r-l", "l-f"], note: "HELD", drop: true },
+          { path: ["w-l"], note: "POST @" + s.parent, delay: 260 }
+        ];
+      }
+      if (st.outOfOrder) {
+        return [
+          { path: ["r-l", "l-f", "f-rd"], note: "REPLY ONLY" },
+          { path: ["w-l"], note: "POST @" + s.parent, delay: 260 }
+        ];
+      }
+      const pkts = [];
+      if (s.at >= s.parent) pkts.push({ path: ["w-l", "l-f", "f-rd"], note: "POST" });
+      if (s.at >= s.reply) pkts.push({ path: ["r-l", "l-f", "f-rd"], note: "REPLY", delay: 220 });
+      return pkts.length ? pkts : [{ path: ["w-l"], note: "0ms" }];
+    }
+
+    sim = globalThis.FlowSim.mount(host, {
+      ...initial,
+      route,
+      label: "Animated consistency simulation showing strong, eventual and causal reads",
+      sentLabel: "Reads stepped",
+      dropLabel: "Parked / held replies",
+      toggleHint: false,
+      legendHint: "In causal mode at 120 ms, the reply is parked on the follower until the original post arrives."
+    });
+
+    function redraw() {
+      sim.update(buildGraph(readSettings(root), state.model));
+    }
+    sim.consistency = { redraw };
+    return sim;
+  }
+
+  function controlsMarkup() {
+    return '<div class="placement-options" role="group" aria-label="Consistency model and read time">' +
+      '<div class="placement-modes" role="group" aria-label="Read model">' +
+        '<button type="button" class="button" data-cm-model="strong" aria-pressed="false">Strong (Leader)</button>' +
+        '<button type="button" class="button" data-cm-model="eventual" aria-pressed="false">Eventual (Follower)</button>' +
+        '<button type="button" class="button" data-cm-model="causal" aria-pressed="true">Causal (Follower)</button>' +
+      "</div>" +
+      '<div class="placement-modes" role="group" aria-label="Read time presets">' +
+        '<button type="button" class="button" data-cm-time="120" aria-pressed="true">Read @ 120 ms</button>' +
+        '<button type="button" class="button" data-cm-time="200" aria-pressed="false">Read @ 200 ms</button>' +
+      "</div>" +
+    "</div>";
+  }
+
   function connect(root, row) {
     if (row !== 9 || !root) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
       walkthrough.insertAdjacentHTML("beforeend", sequenceDiagram() + comparisonTable());
     }
+    const section = root.querySelector("#simulator");
+    const output = section?.querySelector("[data-lesson-lab-output]");
+    const form = section?.querySelector("[data-lesson-lab-form]");
+    if (!section || !output || !form || !globalThis.FlowSim || section.querySelector("[data-cm-sim]")) return;
+
+    const state = { model: "causal" };
+    const holder = document.createElement("div");
+    holder.className = "placement-sim";
+    holder.dataset.cmSim = "";
+    holder.innerHTML = '<h3>Watch the post and reply travel to the follower</h3>' +
+      '<p class="meta">Switch consistency models or read time (120 ms vs 200 ms) to see when the causal follower parks the reply until the post arrives.</p>' +
+      controlsMarkup() +
+      '<div data-cm-host></div>';
+    output.before(holder);
+
+    const sim = mountConsistencySim(holder.querySelector("[data-cm-host]"), root, state);
+    const modelBtns = holder.querySelectorAll("[data-cm-model]");
+    const timeBtns = holder.querySelectorAll("[data-cm-time]");
+
+    function sync() {
+      const s = readSettings(root);
+      modelBtns.forEach(btn => btn.setAttribute("aria-pressed", String(btn.dataset.cmModel === state.model)));
+      timeBtns.forEach(btn => btn.setAttribute("aria-pressed", String(Number(btn.dataset.cmTime) === s.at)));
+      sim.consistency.redraw();
+    }
+
+    modelBtns.forEach(btn => btn.addEventListener("click", () => {
+      state.model = btn.dataset.cmModel;
+      sync();
+    }));
+
+    timeBtns.forEach(btn => btn.addEventListener("click", () => {
+      form.elements.namedItem("at").value = btn.dataset.cmTime;
+      form.dispatchEvent(new Event("input", { bubbles: true }));
+    }));
+
+    form.addEventListener("input", sync);
+    sync();
   }
 
   globalThis.ConsistencyModelsSim = { connect };
