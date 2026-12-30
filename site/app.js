@@ -690,6 +690,7 @@ function skillPage(row) {
     </div></div>`;
   connectCompletion("done", row, "Mark skill studied", "Studied · undo");
   if (scalability) connectScalingLab(main);
+  if (scalability) globalThis.ScalabilitySim?.connect(main, row);
   if (illustrated) connectLessonLab(main, illustrated.lab);
   if (illustrated) globalThis.PlacementSim?.connect(main, row);
   if (illustrated) globalThis.CacheStrategiesSim?.connect(main, row);
@@ -701,6 +702,14 @@ function skillPage(row) {
   if (illustrated) globalThis.ReplicationSim?.connect(main, row);
   if (illustrated) globalThis.PartitionSim?.connect(main, row);
   if (illustrated) globalThis.RingSim?.connect(main, row);
+  if (illustrated) globalThis.TradeoffSim?.connect(main, row);
+  if (illustrated) globalThis.DnsSim?.connect(main, row);
+  if (illustrated) globalThis.TlsSim?.connect(main, row);
+  if (illustrated) globalThis.TransportSim?.connect(main, row);
+  if (illustrated) globalThis.LiveUpdatesSim?.connect(main, row);
+  if (illustrated) globalThis.GrpcSim?.connect(main, row);
+  if (illustrated) globalThis.CdnSim?.connect(main, row);
+  if (illustrated) globalThis.ProxySim?.connect(main, row);
   if (scalability || illustrated) connectQuizzes(main);
   if (packRecord) stopSkillPack = attachSkillPack(packRecord);
   main.querySelectorAll("[data-jump]").forEach(button => button.addEventListener("click", () => {
