@@ -258,6 +258,8 @@
       const target = event.target instanceof Element ? event.target : null;
       if (!target || !target.closest("[data-lesson-lab-reset], [data-fs-reset]")) return;
       resetLabForm = Boolean(target.closest("[data-fs-reset]"));
+      // Reset lab also rewinds the playback so the request counter goes back to 0.
+      if (!resetLabForm) sim?.reset();
       restoreDefaults();
       queueMicrotask(restoreDefaults);
       requestAnimationFrame(() => {
