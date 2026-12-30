@@ -43,3 +43,32 @@ test("skill 8 simulation syncs with link split, round-trip time and CP/AP policy
   await expect(bars.nth(1)).toHaveText("20 ms");
   await expect(stats.nth(1)).toHaveText("2 available seats");
 });
+
+test("skill 8 Reset lab restores the healthy link, CP policy and lab chart", async ({ page }) => {
+  const sim = await openSkill8(page);
+  const bars = page.locator("#simulator .lesson-bars li b");
+  const defaults = async () => {
+    await expect(sim.locator('[data-fs-node="link"]')).not.toHaveClass(/is-down/);
+    await expect(sim.locator('[data-fs-node="link"]')).toContainText("Link Healthy");
+    await expect(sim.locator('[data-fs-node="buyer"]')).toContainText("100 ms");
+    await expect(sim.locator('[data-fs-node="regB"]')).toContainText("1 seat (synced)");
+    await expect(page.locator('[data-cap-policy="cp"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-cap-policy="ap"]')).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("[data-cap-split]")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator('[data-lesson-lab-form] [name="split"]')).not.toBeChecked();
+    await expect(bars.nth(0)).toHaveText("100 ms");
+  };
+  await defaults();
+
+  await page.locator("[data-cap-split]").click();
+  await page.locator('[data-cap-policy="ap"]').click();
+  await expect(sim.locator('[data-fs-node="link"]')).toHaveClass(/is-down/);
+  await expect(sim.locator('[data-fs-node="regB"]')).toContainText("2 seats (conflict risk!)");
+  await page.locator("[data-lesson-lab-reset]").click();
+  await defaults();
+
+  await page.locator('[name="split"]').check();
+  await page.locator('[data-cap-policy="ap"]').click();
+  await sim.locator("[data-fs-reset]").click();
+  await defaults();
+});
