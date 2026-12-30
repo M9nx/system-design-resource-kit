@@ -73,11 +73,27 @@
     return '<figure class="sd-figure" data-skill-diagram="c4-scaling-deployment"><figcaption class="sd-caption"><span class="sd-kind">C4 Deployment</span> Three scaling snapshots: one small API, scale up, and scale out behind a load balancer</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
+
+  function numbersTable() {
+    const rows = [
+      ["Traffic demand", "200 RPS -> 600 RPS", "Store baseline grows to 600 RPS at launch"],
+      ["One small API", "250 RPS", "Fits 200 RPS baseline; drops 350 RPS at 600 RPS launch"],
+      ["Larger API (scale up)", "500 RPS", "Bigger box; changing instance type usually needs a stop"],
+      ["3 small APIs + LB (scale out)", "750 RPS API (650 RPS path)", "Survives one API failure (500 RPS left), bounded by DB"],
+      ["Shared database", "650 RPS", "Stays one node across all three snapshots; extra APIs cannot raise it"]
+    ];
+    return '<figure class="lb-types" data-skill-diagram="scaling-numbers-table">' +
+      '<figcaption class="sd-caption"><span class="sd-kind">Table</span> Lesson capacity numbers: demand, API tier and shared database</figcaption>' +
+      '<div class="sd-scroll"><table><thead><tr><th scope="col">Component / Stage</th><th scope="col">Lesson figure</th><th scope="col">Operational note</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td></tr>").join("") +
+      "</tbody></table></div></figure>";
+  }
+
   function connect(root, row) {
     if (row !== 5 || !root) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
-      walkthrough.insertAdjacentHTML("beforeend", deploymentSnapshotsDiagram());
+      walkthrough.insertAdjacentHTML("beforeend", deploymentSnapshotsDiagram() + numbersTable());
     }
   }
 
