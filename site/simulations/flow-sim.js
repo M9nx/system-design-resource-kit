@@ -154,7 +154,7 @@
         const start = TOP + (baseHeight - TOP - BOTTOM - block) / 2;
         list.forEach((node, ri) => {
           const column = columns[ci];
-          const w = column.nodeWidth || NODE_W;
+          const w = node.width || column.nodeWidth || NODE_W;
           const x = column.nodeX ?? (span * ci + span / 2 - w / 2);
           const cx = x + w / 2;
           const y = start + ri * (NODE_H + ROW_GAP);
@@ -261,6 +261,7 @@
         group.append(label);
         const detail = el("text", { class: "fs-node-detail", x: 12, y: 48, "data-fs-detail": "" }, down ? "Out of rotation" : (node.detail || ""));
         group.append(detail);
+        if (node.detail2) group.append(el("text", { class: "fs-node-detail", x: 12, y: 66, "data-fs-detail2": "" }, node.detail2));
         if (node.toggle) {
           group.setAttribute("role", "button");
           group.setAttribute("tabindex", "0");
