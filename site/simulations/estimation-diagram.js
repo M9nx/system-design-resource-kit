@@ -111,6 +111,18 @@
     }
 
     form.addEventListener("input", sync);
+    // Reset lab (form.reset) fires no input event; recalculate the live unit table from the defaults.
+    function restoreDefaults() {
+      sync();
+    }
+    function afterResetClick(event) {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || !target.closest("[data-lesson-lab-reset]")) return;
+      restoreDefaults();
+      queueMicrotask(restoreDefaults);
+      requestAnimationFrame(restoreDefaults);
+    }
+    section.addEventListener("click", afterResetClick);
     sync();
   }
 
