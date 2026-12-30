@@ -35,9 +35,9 @@
   function activityDiagram() {
     const p = "req11-act";
     const svg = [
-      '<svg class="sd-svg" viewBox="0 0 960 282" role="img" aria-label="UML activity diagram showing the grading steps: define eligible attempts, run functional checks, sample attempts, compute SLIs, and grade against SLOs">',
+      '<svg class="sd-svg" viewBox="0 0 960 322" role="img" aria-label="UML activity diagram showing the grading steps: define eligible attempts, run functional checks, sample attempts, compute SLIs, and grade against SLOs">',
       arrowDefs(p),
-      '<rect class="sd-bg" x="0" y="0" width="960" height="282"/>',
+      '<rect class="sd-bg" x="0" y="0" width="960" height="322"/>',
 
       '<circle cx="30" cy="112" r="10" fill="#18181b"/>',
       '<path class="c4-arrow" d="M 40 112 L 66 112" marker-end="url(#' + p + '-arr)"/>',
@@ -53,8 +53,10 @@
 
       actBox(736, 64, 206, 96, "inventory", "4. Grade SLIs/SLOs", "[98% < 99% FAIL]", "96% >= 95% PASS"),
 
-      '<text class="sd-note" x="20" y="216">&quot;Feel fast&quot; is a vague quality wish, not a functional requirement. An SLO always names eligible requests, a window, and an aggregation.</text>',
-      '<text class="sd-note" x="20" y="242">A passing latency SLI (96% >= 95%) still fails release readiness if availability (98% < 99%) or a functional check (no duplicates) fails.</text>',
+      '<text class="sd-note" x="20" y="216">&quot;Feel fast&quot; is a vague quality wish, not a functional requirement.</text>',
+      '<text class="sd-note" x="20" y="238">An SLO always names eligible requests, a window, and an aggregation.</text>',
+      '<text class="sd-note" x="20" y="270">A passing latency SLI (96% >= 95%) still fails release readiness if availability (98% < 99%)</text>',
+      '<text class="sd-note" x="20" y="292">or a functional check (no duplicates) fails.</text>',
       "</svg>"
     ].join("");
     return '<figure class="sd-figure" data-skill-diagram="uml-requirements-activity"><figcaption class="sd-caption"><span class="sd-kind">UML Activity</span> Grading workflow: define eligible attempts, verify behaviour, sample and grade</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
