@@ -75,7 +75,7 @@
       { from: "reader", to: "cache", y: 278, label: "5. CAS SET 100 if v1 == gen 2 (app/Lua)" },
       { from: "cache", to: "reader", y: 318, label: "6. CAS REJECTED (v1 != gen 2)", reply: true },
       { from: "app", to: "db", y: 362, label: "7. Next reader misses -> loads 80 (v2) -> SET 80" }
-    ], "A delete cannot remove a refill that has not happened yet. The app (or a Lua compare-and-set, or a lease token) checks version == generation and rejects the stale SET.");
+    ], "The app (or a Lua CAS, or a lease token) checks version == generation and rejects the stale SET.");
     return '<figure class="sd-figure" data-skill-diagram="seq-invalidation-guard"><figcaption class="sd-caption"><span class="sd-kind">UML Sequence</span> With version guard: UPDATE then DEL, and reject stale v1 refill</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
