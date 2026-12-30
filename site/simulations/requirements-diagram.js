@@ -120,6 +120,19 @@
 
     dupeChk.addEventListener("change", sync);
     form.addEventListener("input", sync);
+    // Reset lab restores the form but not the extra duplicate-save checkbox; clear it and regrade.
+    function restoreDefaults() {
+      dupeChk.checked = false;
+      sync();
+    }
+    function afterResetClick(event) {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || !target.closest("[data-lesson-lab-reset]")) return;
+      restoreDefaults();
+      queueMicrotask(restoreDefaults);
+      requestAnimationFrame(restoreDefaults);
+    }
+    section.addEventListener("click", afterResetClick);
     sync();
   }
 
