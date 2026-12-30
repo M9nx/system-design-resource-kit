@@ -27,9 +27,9 @@
       { id: "clients", column: "clients", kind: "client", label: "Clients", detail: settings.apiRequests + " requests/s" },
       {
         id: "dns", column: "public", kind: "dns", label: "DNS", quiet: !dns,
-        detail: dns ? (view.pinned === null ? "No answer yet" : "Answer: API " + names(view.pinned) + " · TTL " + view.ttl) : "Not on the request path"
+        detail: dns ? (view.pinned === null ? "No answer yet" : "API " + names(view.pinned) + " · TTL " + view.ttl) : "Unused"
       },
-      { id: "public-lb", column: "public", kind: "balancer", label: "Public LB", detail: dns ? "Bypassed by DNS answer" : "Spreads API calls", quiet: dns }
+      { id: "public-lb", column: "public", kind: "balancer", label: "Public LB", detail: dns ? "Bypassed" : "Spreads API calls", quiet: dns }
     ];
     for (let i = 0; i < settings.apiCopies; i += 1) {
       nodes.push({
@@ -45,18 +45,19 @@
       nodes.push({ id: "inv-" + j, column: "inventory", kind: "inventory", label: "Inventory " + names(j), toggle: true, showCount: true, detail: INVENTORY_CAP + "/s cap" });
     }
 
-    const edges = [
-      { id: "c-dns", from: "clients", to: "dns", dashed: true, quiet: !dns },
-      { id: "dns-c", from: "dns", to: "clients", dashed: true, quiet: !dns },
-      { id: "c-lb", from: "clients", to: "public-lb", quiet: dns }
+    const edges = dns ? [
+      { id: "c-dns", from: "clients", to: "dns", dashed: true, offset: -12 },
+      { id: "dns-c", from: "dns", to: "clients", dashed: true, offset: 12 }
+    ] : [
+      { id: "c-lb", from: "clients", to: "public-lb" }
     ];
     for (let i = 0; i < settings.apiCopies; i += 1) {
-      edges.push({ id: "lb-api-" + i, from: "public-lb", to: "api-" + i, quiet: dns });
-      edges.push({ id: "c-api-" + i, from: "clients", to: "api-" + i, quiet: !dns });
+      if (dns) edges.push({ id: "c-api-" + i, from: "clients", to: "api-" + i, kind: "bypass", exit: "bottom" });
+      else edges.push({ id: "lb-api-" + i, from: "public-lb", to: "api-" + i });
       if (view.internalLb) {
         edges.push({ id: "api-int-" + i, from: "api-" + i, to: "internal-lb" });
       } else {
-        edges.push({ id: "api-inv0-" + i, from: "api-" + i, to: "inv-0" });
+        edges.push({ id: "api-inv0-" + i, from: "api-" + i, to: "inv-0", kind: "bypass" });
       }
     }
     if (view.internalLb) {
@@ -133,9 +134,11 @@
     return parts.join(" ");
   }
 
-  function rejectByShare(index, served, total) {
+  function rejectByShare(index, served, total, serveFirst = false) {
     if (served >= total) return false;
     if (served <= 0) return true;
+    // DNS mode serves its first resolved request, keeping the same overall share.
+    if (serveFirst) return Math.ceil(index * served / total) === Math.ceil((index - 1) * served / total);
     return Math.floor(index * served / total) === Math.floor((index - 1) * served / total);
   }
 
@@ -147,7 +150,7 @@
     function refreshDnsDetail() {
       const detail = host.querySelector('[data-fs-node="dns"] [data-fs-detail]');
       if (!detail || view.mode !== "dns") return;
-      detail.textContent = view.pinned === null ? "No answer yet" : "Answer: API " + names(view.pinned) + " · TTL " + view.ttl;
+      detail.textContent = view.pinned === null ? "No answer yet" : "API " + names(view.pinned) + " · TTL " + view.ttl;
     }
 
     function route(tick, state) {
@@ -177,8 +180,8 @@
       const entry = api => dns ? ["c-api-" + api] : ["c-lb", "lb-api-" + api];
       let api = null;
       if (dns) {
-        if (view.pinned === null || down.has("api-" + view.pinned) || (settings.apiRequests > 0 && rejectByShare(tick, r.apiServed, settings.apiRequests))) {
-          routes.push({ path: view.pinned === null ? ["c-dns"] : ["c-api-" + view.pinned], drop: true });
+        if (view.pinned === null || down.has("api-" + view.pinned) || (settings.apiRequests > 0 && rejectByShare(tick, r.apiServed, settings.apiRequests, true))) {
+          routes.push({ path: view.pinned === null ? ["c-dns"] : ["c-api-" + view.pinned], drop: true, delay: 140 });
           refreshDnsDetail();
           return routes;
         }
@@ -193,6 +196,7 @@
         memory.apiCursor += 1;
       }
       const base = entry(api);
+      let firstCall = 0;
       const invUp = upList("inv-", settings.inventoryCopies, down);
       for (let call = 0; call < CALLS_EACH; call += 1) {
         memory.lookupCursor += 1;
@@ -205,14 +209,21 @@
           } else {
             const inv = invUp[memory.invCursor % invUp.length];
             memory.invCursor += 1;
-            path = call === 0 ? base.concat(["api-int-" + api, "int-inv-" + inv]) : ["int-inv-" + inv];
+            path = call === 0 ? base.concat(["api-int-" + api, "int-inv-" + inv]) : ["api-int-" + api, "int-inv-" + inv];
           }
         } else {
           path = call === 0 ? base.concat(["api-inv0-" + api]) : ["api-inv0-" + api];
           targetDown = down.has("inv-0");
         }
         const over = r.inventoryDemand > 0 && rejectByShare(memory.lookupCursor, r.inventoryServed, r.inventoryDemand);
-        routes.push({ path, drop: targetDown || over });
+        const packet = { path, drop: targetDown || over };
+        if (call === 0) {
+          firstCall = routes.length;
+          if (dns) packet.delay = 140;
+        } else {
+          packet.after = { index: firstCall, node: "api-" + api };
+        }
+        routes.push(packet);
       }
       refreshDnsDetail();
       return routes;
@@ -317,7 +328,8 @@
     const heading = document.createElement("h3");
     heading.textContent = "Watch where each request goes";
     holder.append(heading);
-    
+    holder.insertAdjacentHTML("beforeend", controlsMarkup());
+    holder.querySelector("[data-placement-internal]").closest("label").hidden = true;
     const mount = document.createElement("div");
     holder.append(mount);
     output.before(holder);
