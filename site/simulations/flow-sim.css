@@ -140,6 +140,37 @@
 @media (max-width: 40rem) {
   .placement-cache { grid-template-columns: 1fr; }
 }
+.fs-wire-label { fill: var(--ink); font: 700 13px var(--mono); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.fs-packet-tag rect { fill: var(--white); stroke: var(--ink); stroke-width: 1.6; }
+.fs-packet-tag text { fill: var(--ink); font: 750 12px var(--mono); }
+.fs-packet.is-image circle:not(.fs-packet-core) { fill: #2f5fd0; }
+.fs-key-image { background: #2f5fd0; }
+.fs-key-probe { background: #6250ba; border-radius: 2px; }
+.fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
+.fs-node.is-full .fs-node-box { stroke: #8d2527; }
+.l23-head { font-size: 16px; }
+.l23-msg { font-size: 14px; }
+.l23-note { font-size: 14px; }
+.l23-panel { fill: var(--ink); font-size: 18px; font-weight: 820; }
+.l23-split { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 7; opacity: .35; }
+.layer-options label.is-disabled { opacity: .5; }
+
+.sm-state { fill: var(--mint); stroke: var(--ink); stroke-width: 2.5; }
+.sm-start { fill: var(--ink); }
+.sm-label { font-size: 15px; }
+.hc-probe { stroke: #6250ba; }
+.health-round { font: 700 .86rem/1.4 var(--mono); padding: .3rem .55rem; border: var(--edge); background: var(--yellow); }
+.health-log { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .6rem; padding: 0; list-style: none; }
+.health-log[hidden] { display: none; }
+.health-log li { margin: 0; padding: .2rem .5rem; border: var(--edge); font-size: .82rem; font-weight: 680; background: var(--white); }
+.health-log li.is-fail { background: #f6d2cb; }
+.health-log li.is-ok { background: var(--mint); }
+.sd-msg { fill: none; }
+
+/* Skill 24: fail-open keeps unhealthy servers receiving traffic */
+.fs-node.is-failopen .fs-node-box { stroke: #8d2527; stroke-width: 3.5; }
+.fs-node.is-failopen .fs-node-detail { fill: #8d2527; font-weight: 760; }
+.fs-key-failopen { border-radius: 2px; background: var(--blue); border-color: #8d2527; border-width: 3px; }
 
 /* Skill 32: SQL versus NoSQL selection */
 .er-box { stroke: var(--ink); stroke-width: 2.5; fill: var(--white); }
