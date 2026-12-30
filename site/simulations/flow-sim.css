@@ -131,3 +131,5 @@
 .lb-types tbody tr:nth-child(even) th { background: var(--mint); }
 .sd-figure + .sd-figure, .sd-figure + .lb-types { margin-top: 1.1rem; }
 .sd-head.is-inventory { fill: var(--mint); }
+.fs-wire.is-hidden { visibility: hidden; }
+[data-fs-node^="resolver-"] .fs-node-label { font-size: 15px; }

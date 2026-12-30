@@ -153,12 +153,25 @@
         const block = list.length * NODE_H + (list.length - 1) * ROW_GAP;
         const start = TOP + (baseHeight - TOP - BOTTOM - block) / 2;
         list.forEach((node, ri) => {
-          const cx = span * ci + span / 2;
+          const column = columns[ci];
+          const w = column.nodeWidth || NODE_W;
+          const x = column.nodeX ?? (span * ci + span / 2 - w / 2);
+          const cx = x + w / 2;
           const y = start + ri * (NODE_H + ROW_GAP);
-          layout.set(node.id, { x: cx - NODE_W / 2, y, cx, cy: y + NODE_H / 2, w: NODE_W, h: NODE_H });
+          layout.set(node.id, { x, y, cx, cy: y + NODE_H / 2, w, h: NODE_H });
         });
       });
       return { height, span };
+    }
+
+    function columnEdge(ci) {
+      if (ci === 0) return 0;
+      const column = columns[ci];
+      const previous = columns[ci - 1];
+      if (column.nodeX !== undefined && previous.nodeX !== undefined) {
+        return (previous.nodeX + (previous.nodeWidth || NODE_W) + column.nodeX) / 2;
+      }
+      return WIDTH / columns.length * ci;
     }
 
     function edgePath(edge) {
@@ -167,12 +180,21 @@
       if (!a || !b) return "";
       if (edge.kind === "bypass") {
         const halfGap = (WIDTH / columns.length - NODE_W) / 2;
-        const exitX = a.x + a.w + halfGap;
-        const entryX = b.x - halfGap;
+        const fromIndex = columnIndex(nodes.find(node => node.id === edge.from).column);
+        const toIndex = columnIndex(nodes.find(node => node.id === edge.to).column);
+        const next = columns[fromIndex + 1];
+        const previous = columns[toIndex - 1];
+        const exitX = next && next.nodeX !== undefined ? (a.x + a.w + next.nodeX) / 2 : a.x + a.w + halfGap;
+        const entryX = previous && previous.nodeX !== undefined
+          ? (previous.nodeX + (previous.nodeWidth || NODE_W) + b.x) / 2
+          : b.x - halfGap;
         const busY = svgHeight - 24;
+        const leftX = a.x / 2;
         const start = edge.exit === "bottom"
           ? [[a.cx, a.y + a.h + 5], [a.cx, busY]]
-          : [[a.x + a.w + 5, a.cy], [exitX, a.cy], [exitX, busY]];
+          : edge.exit === "left"
+            ? [[a.x - 3, a.cy], [leftX, a.cy], [leftX, busY]]
+            : [[a.x + a.w + 5, a.cy], [exitX, a.cy], [exitX, busY]];
         const points = start.concat([
           [entryX, busY],
           [entryX, b.cy],
@@ -206,15 +228,17 @@
       background.setAttribute("height", height);
       lanes.replaceChildren();
       columns.forEach((column, ci) => {
-        if (ci > 0) lanes.append(el("line", { class: "fs-lane-divider", x1: span * ci, y1: 14, x2: span * ci, y2: height - 12 }));
-        lanes.append(el("text", { class: "fs-lane-label", x: span * ci + span / 2, y: 34, "text-anchor": "middle" }, column.label));
+        const left = columnEdge(ci);
+        const right = ci + 1 < columns.length ? columnEdge(ci + 1) : WIDTH;
+        if (ci > 0) lanes.append(el("line", { class: "fs-lane-divider", x1: left, y1: 14, x2: left, y2: height - 12 }));
+        lanes.append(el("text", { class: "fs-lane-label", x: column.nodeX !== undefined ? column.nodeX + (column.nodeWidth || NODE_W) / 2 : (left + right) / 2, y: 34, "text-anchor": "middle" }, column.label));
       });
 
       wireLayer.replaceChildren();
       edgeEls.clear();
       edges.forEach(edge => {
         const down = state.down.has(edge.from) || state.down.has(edge.to);
-        const path = el("path", { class: "fs-wire" + (down ? " is-down" : "") + (edge.quiet ? " is-quiet" : "") + (edge.dashed ? " is-dashed" : ""), d: edgePath(edge), "data-fs-edge": edge.id });
+        const path = el("path", { class: "fs-wire" + (down ? " is-down" : "") + (edge.quiet ? " is-quiet" : "") + (edge.dashed ? " is-dashed" : "") + (edge.hidden ? " is-hidden" : ""), d: edgePath(edge), "data-fs-edge": edge.id });
         if (!down) path.setAttribute("marker-end", "url(#fs-arrow)");
         wireLayer.append(path);
         edgeEls.set(edge.id, path);

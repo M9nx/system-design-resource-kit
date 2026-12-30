@@ -3,13 +3,23 @@
  * C4 Dynamic view and the load balancer types table.
  * Uses the same placementLoad model and rates as the numeric lab:
  * 120 requests/s per API copy, 2 inventory calls per served API request, 200 calls/s per inventory copy.
- * The DNS cache length (4 requests) is a teaching value for this simulation only.
+ * The DNS cache length (3 requests per resolver group) is a teaching value for this simulation only.
  */
 (() => {
   const API_CAP = 120;
   const CALLS_EACH = 2;
   const INVENTORY_CAP = 200;
-  const DNS_TTL = 4;
+  const DNS_TTL = 3;
+  const RESOLVERS = 3;
+  const num = value => Math.round(value * 100) / 100;
+
+  const DNS_COLUMNS = [
+    { id: "clients", label: "Resolver groups", nodeX: 27, nodeWidth: 170 },
+    { id: "public", label: "Public entry", nodeX: 234 },
+    { id: "api", label: "API tier", nodeX: 421 },
+    { id: "internal", label: "Internal entry", nodeX: 608 },
+    { id: "inventory", label: "Inventory tier", nodeX: 795 }
+  ];
   const names = index => String.fromCharCode(65 + index);
   const esc = text => String(text).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 
@@ -23,18 +33,22 @@
 
   function buildGraph(settings, view) {
     const dns = view.mode === "dns";
+    const groups = dns ? (view.resolvers || []) : [];
     const nodes = [
-      { id: "clients", column: "clients", kind: "client", label: "Clients", detail: settings.apiRequests + " requests/s" },
+      ...(dns ? groups.map((group, g) => ({
+        id: "resolver-" + g, column: "clients", kind: "client", label: "Resolver group " + (g + 1),
+        detail: resolverDetail(settings, group)
+      })) : [{ id: "clients", column: "clients", kind: "client", label: "Clients", detail: settings.apiRequests + " requests/s" }]),
       {
         id: "dns", column: "public", kind: "dns", label: "DNS", quiet: !dns,
-        detail: dns ? (view.pinned === null ? "No answer yet" : "API " + names(view.pinned) + " · TTL " + view.ttl) : "Unused"
+        detail: dns ? "Per resolver" : "Unused"
       },
       { id: "public-lb", column: "public", kind: "balancer", label: "Public LB", detail: dns ? "Bypassed" : "Spreads API calls", quiet: dns }
     ];
     for (let i = 0; i < settings.apiCopies; i += 1) {
       nodes.push({
         id: "api-" + i, column: "api", kind: "api", label: "API " + names(i), toggle: true, showCount: true,
-        detail: API_CAP + "/s cap", pinned: dns && view.pinned === i
+        detail: API_CAP + "/s cap", pinned: dns && groups.some(group => group.api === i)
       });
     }
     nodes.push({
@@ -45,15 +59,21 @@
       nodes.push({ id: "inv-" + j, column: "inventory", kind: "inventory", label: "Inventory " + names(j), toggle: true, showCount: true, detail: INVENTORY_CAP + "/s cap" });
     }
 
-    const edges = dns ? [
-      { id: "c-dns", from: "clients", to: "dns", dashed: true, offset: -12 },
-      { id: "dns-c", from: "dns", to: "clients", dashed: true, offset: 12 }
-    ] : [
-      { id: "c-lb", from: "clients", to: "public-lb" }
-    ];
+    const edges = [];
+    if (dns) {
+      groups.forEach((group, g) => {
+        const hidden = g !== (view.lookupGroup || 0);
+        edges.push({ id: "resolver-dns-" + g, from: "resolver-" + g, to: "dns", dashed: true, offset: -12, hidden });
+        edges.push({ id: "dns-resolver-" + g, from: "dns", to: "resolver-" + g, dashed: true, offset: 12, hidden });
+        if (group.api !== null) {
+          edges.push({ id: "resolver-api-" + g, from: "resolver-" + g, to: "api-" + group.api, kind: "bypass", exit: "left" });
+        }
+      });
+    } else {
+      edges.push({ id: "c-lb", from: "clients", to: "public-lb" });
+    }
     for (let i = 0; i < settings.apiCopies; i += 1) {
-      if (dns) edges.push({ id: "c-api-" + i, from: "clients", to: "api-" + i, kind: "bypass", exit: "bottom" });
-      else edges.push({ id: "lb-api-" + i, from: "public-lb", to: "api-" + i });
+      if (!dns) edges.push({ id: "lb-api-" + i, from: "public-lb", to: "api-" + i });
       if (view.internalLb) {
         edges.push({ id: "api-int-" + i, from: "api-" + i, to: "internal-lb" });
       } else {
@@ -65,7 +85,7 @@
         edges.push({ id: "int-inv-" + j, from: "internal-lb", to: "inv-" + j });
       }
     }
-    return { columns: COLUMNS, nodes, edges };
+    return { columns: dns ? DNS_COLUMNS : COLUMNS, nodes, edges };
   }
 
   function upList(prefix, count, down) {
@@ -74,18 +94,63 @@
     return list;
   }
 
-  // Same model as placementLoad, with copies that are out of rotation removed,
-  // DNS pinning every request to one API address, and no internal LB sending
-  // every inventory call to one inventory address.
+  function initialResolvers(settings, down) {
+    const up = upList("api-", settings.apiCopies, down);
+    return Array.from({ length: RESOLVERS }, (_, g) => ({
+      api: up.length ? up[g % up.length] : null,
+      remaining: DNS_TTL,
+      lookupShown: false,
+      sent: 0
+    }));
+  }
+
+  // On expiry, choose the healthy copy with the fewest other resolver groups.
+  // Keep the previous answer when it is still healthy and ties for best.
+  function resolveDns(g, settings, view, down) {
+    const up = upList("api-", settings.apiCopies, down);
+    if (!up.length) return null;
+    const groups = view.resolvers;
+    const count = api => groups.filter((group, j) => j !== g && group.api === api).length;
+    let best = up[0];
+    up.forEach(api => { if (count(api) < count(best)) best = api; });
+    const previous = groups[g].api;
+    if (up.includes(previous) && count(previous) === count(best)) return previous;
+    return best;
+  }
+
+  function resolverDetail(settings, group) {
+    const rate = num(settings.apiRequests / RESOLVERS);
+    return group.api === null ? "No healthy API" : rate + "/s · API " + names(group.api);
+  }
+
+  function dnsLoad(settings, view, api) {
+    return (view.resolvers || []).filter(group => group.api === api).length * (settings.apiRequests / RESOLVERS);
+  }
+
+  // Same model as placementLoad, with copies that are out of rotation removed.
+  // Each DNS resolver group sends its share to its own cached address.
+  // With no internal LB, every inventory call goes to one inventory address.
   function computeLab(settings, view, down) {
     const dns = view.mode === "dns";
     const apiUp = upList("api-", settings.apiCopies, down);
     const invUp = upList("inv-", settings.inventoryCopies, down);
     let apiCapacity;
-    if (dns) apiCapacity = view.pinned !== null && !down.has("api-" + view.pinned) ? API_CAP : 0;
-    else apiCapacity = apiUp.length * API_CAP;
-    const apiServed = Math.min(settings.apiRequests, apiCapacity);
-    const inventoryDemand = apiServed * CALLS_EACH;
+    let apiServed;
+    if (dns) {
+      apiCapacity = 0;
+      apiServed = 0;
+      apiUp.forEach(i => {
+        if ((view.resolvers || []).some(group => group.api === i)) {
+          apiCapacity += API_CAP;
+          apiServed += Math.min(dnsLoad(settings, view, i), API_CAP);
+        }
+      });
+      apiServed = num(apiServed);
+    } else {
+      apiCapacity = apiUp.length * API_CAP;
+      apiServed = Math.min(settings.apiRequests, apiCapacity);
+    }
+    const inventoryDemand = num(apiServed * CALLS_EACH);
     let inventoryCapacity;
     if (view.internalLb) inventoryCapacity = invUp.length * INVENTORY_CAP;
     else inventoryCapacity = down.has("inv-0") ? 0 : INVENTORY_CAP;
@@ -98,7 +163,7 @@
       inventoryDemand,
       inventoryCapacity,
       inventoryServed,
-      inventoryUnserved: inventoryDemand - inventoryServed
+      inventoryUnserved: num(inventoryDemand - inventoryServed)
     };
   }
 
@@ -118,14 +183,21 @@
     }
     const parts = [];
     if (dns) {
-      parts.push(view.pinned === null
-        ? "DNS routing: the client has no answer yet."
-        : "DNS routing sends every request to API " + names(view.pinned) + " until the cached answer expires" + (down.has("api-" + view.pinned) ? ", and API " + names(view.pinned) + " is out of rotation" : "") + ".");
+      const groups = view.resolvers || [];
+      const mapping = groups.map((group, g) => "group " + (g + 1) + " → " + (group.api === null ? "no healthy API" : "API " + names(group.api))).join(", ");
+      parts.push("DNS spreads requests per resolver, not per request: round-robin or weighted DNS can cache a different API copy for each resolver group (" + mapping + ").");
+      const stale = groups.map((group, g) => ({ group, g })).filter(({ group }) => group.api !== null && down.has("api-" + group.api));
+      stale.forEach(({ group, g }) => {
+        parts.push("API " + names(group.api) + " is out of rotation; resolver group " + (g + 1) + " keeps sending it unserved requests until its cache expires, then re-resolves to a healthy copy.");
+      });
+      if (!stale.length) {
+        parts.push("If a cached API copy goes out of rotation, its resolver group keeps using it until the cache expires, then re-resolves to a healthy copy.");
+      }
     } else if (apiCopiesOut) {
       parts.push(apiCopiesOut + " API " + (apiCopiesOut === 1 ? "copy is" : "copies are") + " out of rotation, so " + r.apiUp + " of " + settings.apiCopies + " API copies take traffic.");
     }
     parts.push(r.apiServed < settings.apiRequests
-      ? "The API tier serves " + r.apiServed + " of " + settings.apiRequests + " API requests/s, so " + (settings.apiRequests - r.apiServed) + " requests/s are unserved."
+      ? "The API tier serves " + r.apiServed + " of " + settings.apiRequests + " API requests/s, so " + num(settings.apiRequests - r.apiServed) + " requests/s are unserved."
       : "The API tier serves all " + settings.apiRequests + " API requests/s.");
     const invWhere = view.internalLb
       ? (invCopiesOut ? r.invUp + " of " + settings.inventoryCopies + " inventory copies in rotation" : settings.inventoryCopies + " inventory " + (settings.inventoryCopies === 1 ? "copy" : "copies"))
@@ -143,14 +215,16 @@
   }
 
   function mountPlacement(host, readSettings, view, onChange) {
-    const memory = { apiCursor: 0, invCursor: 0, dnsCursor: 0, lookupCursor: 0, servedCursor: 0 };
+    const memory = { apiCursor: 0, invCursor: 0, lookupCursor: 0, servedCursor: 0, dnsApi: {} };
     let settings = readSettings();
     let down = new Set();
 
     function refreshDnsDetail() {
-      const detail = host.querySelector('[data-fs-node="dns"] [data-fs-detail]');
-      if (!detail || view.mode !== "dns") return;
-      detail.textContent = view.pinned === null ? "No answer yet" : "API " + names(view.pinned) + " · TTL " + view.ttl;
+      if (!sim || view.mode !== "dns") return;
+      (view.resolvers || []).forEach((group, g) => {
+        const detail = host.querySelector('[data-fs-node="resolver-' + g + '"] [data-fs-detail]');
+        if (detail) detail.textContent = resolverDetail(settings, group);
+      });
     }
 
     function route(tick, state) {
@@ -158,34 +232,44 @@
       down = state.down;
       const dns = view.mode === "dns";
       const routes = [];
-      if (dns && view.ttl <= 0 && view.pinned !== null) {
-        view.pinned = null;
-        view.lookupShown = false;
-      }
-      if (dns && !view.lookupShown && (view.pinned === null || view.ttl === DNS_TTL)) {
-        view.lookupShown = true;
-        routes.push({ path: ["c-dns"], kind: "dns" });
-        routes.push({ path: ["dns-c"], kind: "dns" });
-      }
-      if (dns && view.pinned === null) {
-        const apiUp = upList("api-", settings.apiCopies, down);
-        view.pinned = apiUp.length ? apiUp[memory.dnsCursor++ % apiUp.length] : null;
-        view.ttl = DNS_TTL;
-        view.lookupShown = false;
-        queueMicrotask(() => onChange());
+      let g = 0;
+      let group = null;
+      if (dns) {
+        if (!view.resolvers) view.resolvers = initialResolvers(settings, down);
+        g = (tick - 1) % RESOLVERS;
+        group = view.resolvers[g];
+        if (group.remaining <= 0 || group.api === null || group.api >= settings.apiCopies) {
+          group.api = resolveDns(g, settings, view, down);
+          group.remaining = DNS_TTL;
+          group.lookupShown = false;
+        }
+        if (!group.lookupShown) {
+          group.lookupShown = true;
+          view.lookupGroup = g;
+          routes.push({ path: ["resolver-dns-" + g], kind: "dns" });
+          routes.push({ path: ["dns-resolver-" + g], kind: "dns" });
+          sim.placement.redraw();
+        }
+        group.remaining -= 1;
+        group.sent += 1;
       }
       const r = computeLab(settings, view, down);
-      if (dns) view.ttl -= 1;
-
-      const entry = api => dns ? ["c-api-" + api] : ["c-lb", "lb-api-" + api];
+      const entry = api => dns ? ["resolver-api-" + g] : ["c-lb", "lb-api-" + api];
       let api = null;
       if (dns) {
-        if (view.pinned === null || down.has("api-" + view.pinned) || (settings.apiRequests > 0 && rejectByShare(tick, r.apiServed, settings.apiRequests, true))) {
-          routes.push({ path: view.pinned === null ? ["c-dns"] : ["c-api-" + view.pinned], drop: true, delay: 140 });
+        const load = group.api === null ? 0 : dnsLoad(settings, view, group.api);
+        const available = group.api !== null && !down.has("api-" + group.api);
+        let rejected = !available;
+        if (available && load > API_CAP) {
+          memory.dnsApi[group.api] = (memory.dnsApi[group.api] || 0) + 1;
+          rejected = rejectByShare(memory.dnsApi[group.api], API_CAP, load, true);
+        }
+        if (rejected) {
+          routes.push({ path: [group.api === null ? "resolver-dns-" + g : "resolver-api-" + g], drop: true, delay: 140 });
           refreshDnsDetail();
           return routes;
         }
-        api = view.pinned;
+        api = group.api;
       } else {
         const apiUp = upList("api-", settings.apiCopies, down);
         if (!apiUp.length || (settings.apiRequests > 0 && rejectByShare(tick, r.apiServed, settings.apiRequests))) {
@@ -253,9 +337,27 @@
       settings: () => readSettings(),
       down: () => new Set(sim.down()),
       result: () => computeLab(readSettings(), view, new Set(sim.down())),
-      resetDns: () => { memory.dnsCursor = 1; },
+      resetDns: () => {
+        view.resolvers = initialResolvers(readSettings(), new Set());
+        view.lookupGroup = 0;
+        memory.apiCursor = 0;
+        memory.invCursor = 0;
+        memory.lookupCursor = 0;
+        memory.dnsApi = {};
+      },
       redraw: () => {
-        const graph = buildGraph(readSettings(), view);
+        const current = readSettings();
+        if (view.mode === "dns" && view.resolvers) {
+          view.resolvers.forEach((group, g) => {
+            // A removed API copy cannot remain a cached target.
+            if (group.api !== null && group.api >= current.apiCopies) {
+              group.api = resolveDns(g, current, view, new Set(sim.down()));
+              group.remaining = DNS_TTL;
+              group.lookupShown = false;
+            }
+          });
+        }
+        const graph = buildGraph(current, view);
         sim.update(graph);
       }
     };
@@ -513,7 +615,7 @@
     holder.append(mount);
     output.before(holder);
 
-    const view = { mode: "http", internalLb: true, pinned: null, ttl: 0 };
+    const view = { mode: "http", internalLb: true, resolvers: null, lookupGroup: 0 };
     const sim = mountPlacement(mount, () => readLabSettings(root), view, () => syncLab());
     const form = section.querySelector("[data-lesson-lab-form]");
 
@@ -528,17 +630,10 @@
     holder.querySelectorAll("[data-placement-mode]").forEach(button => {
       button.addEventListener("click", () => {
         view.mode = button.dataset.placementMode;
-        view.pinned = null;
-        view.ttl = 0;
-        view.lookupShown = false;
-        if (view.mode === "dns") {
-          const up = upList("api-", readLabSettings(root).apiCopies, new Set(sim.down()));
-          view.pinned = up.length ? up[0] : null;
-          sim.placement.resetDns();
-          view.ttl = DNS_TTL;
-        }
-        holder.querySelectorAll("[data-placement-mode]").forEach(other => other.setAttribute("aria-pressed", other === button ? "true" : "false"));
+        view.resolvers = null;
         sim.reset();
+        if (view.mode === "dns") sim.placement.resetDns();
+        holder.querySelectorAll("[data-placement-mode]").forEach(other => other.setAttribute("aria-pressed", other === button ? "true" : "false"));
         syncGraph();
         if (!globalThis.FlowSim.reducedMotion()) sim.play();
       });
@@ -554,10 +649,6 @@
     });
     mount.querySelector("[data-fs-reset]")?.addEventListener("click", () => queueMicrotask(() => {
       if (view.mode === "dns") {
-        const up = upList("api-", readLabSettings(root).apiCopies, new Set(sim.down()));
-        view.pinned = up.length ? up[0] : null;
-        view.ttl = DNS_TTL;
-        view.lookupShown = false;
         sim.placement.resetDns();
         sim.placement.redraw();
       }
@@ -567,8 +658,7 @@
     form.querySelector("[data-lesson-lab-reset]")?.addEventListener("click", () => {
       view.mode = "http";
       view.internalLb = true;
-      view.pinned = null;
-      view.ttl = 0;
+      view.resolvers = null;
       holder.querySelectorAll("[data-placement-mode]").forEach(other => other.setAttribute("aria-pressed", other.dataset.placementMode === "http" ? "true" : "false"));
       holder.querySelector("[data-placement-internal]").checked = true;
       sim.reset();
