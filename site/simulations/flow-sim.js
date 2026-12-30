@@ -55,7 +55,7 @@
     let timer = 0;
     let inFlight = 0;
     const tweens = new Set();
-    const reduced = reducedMotion();
+    const reduced = false;
 
     const root = document.createElement("div");
     root.className = "fs-sim";
@@ -110,7 +110,7 @@
     counters.className = "fs-counters";
     counters.setAttribute("aria-live", "off");
 
-    root.append(stage, legend, counters);
+    root.append(controls, stage, legend, counters);
     host.replaceChildren(root);
 
     const nodeEls = new Map();
@@ -444,6 +444,18 @@
       draw();
     }
 
+    controls.querySelector("[data-fs-play]").addEventListener("click", () => setPlaying(!playing));
+    controls.querySelector("[data-fs-step]").addEventListener("click", () => {
+      setPlaying(false);
+      runTick(!reduced);
+    });
+    controls.querySelector("[data-fs-reset]").addEventListener("click", reset);
+    controls.querySelector("[data-fs-speed]").addEventListener("change", event => {
+      speed = Number(event.target.value) || 1;
+      tweens.forEach(tween => tween.timeScale?.(speed));
+      schedule();
+    });
+
     const onVisibility = () => {
       tweens.forEach(tween => {
         if (!tween.pause) return;
@@ -454,7 +466,12 @@
     document.addEventListener("visibilitychange", onVisibility);
 
     draw();
-    setPlaying(true);
+    if (reduced) {
+      root.classList.add("is-reduced");
+      controls.querySelector("[data-fs-play]").title = "Reduced motion: packets jump to their destination";
+    } else {
+      setPlaying(true);
+    }
 
     const api = {
       root,
