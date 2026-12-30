@@ -113,10 +113,10 @@
       ["Message boundaries", "A byte stream: one send is not one message at the receiver. Applications use lengths or delimiters.", "Each datagram keeps its message boundary."]
     ];
     return '<figure class="sd-figure lb-types" data-skill-diagram="l16-compare">' +
-      '<figcaption class="sd-caption"><span class="sd-kind">Table</span> TCP versus UDP</figcaption><table>' +
+      '<figcaption class="sd-caption"><span class="sd-kind">Table</span> TCP versus UDP</figcaption><div class="lb-types-scroll" tabindex="0"><table>' +
       '<thead><tr><th scope="col">Question</th><th scope="col">TCP</th><th scope="col">UDP</th></tr></thead><tbody>' +
       rows.map(r => '<tr><th scope="row">' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>').join("") +
-      '</tbody></table></figure>';
+      '</tbody></table></div></figure>';
   }
 
   // ---------- simulation ----------

@@ -166,3 +166,7 @@
 .l16-buffer li.is-lost { background: var(--coral); }
 .l16-buffer li.is-waiting { background: var(--paper); }
 .l16-buffer p { margin: 0; }
+
+/* Keep wide tables and timelines scrolling inside their own container on narrow screens */
+.lb-types-scroll { overflow-x: auto; max-width: 100%; }
+.lb-types { max-width: 100%; min-width: 0; }
