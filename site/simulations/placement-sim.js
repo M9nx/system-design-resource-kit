@@ -264,6 +264,113 @@
 
   // ---------- diagrams ----------
 
+  function c4Box(x, y, w, h, kind, name, type, lines) {
+    const out = [];
+    out.push('<rect class="sd-head-shadow" x="' + (x + 4) + '" y="' + (y + 4) + '" width="' + w + '" height="' + h + '" rx="4"></rect>');
+    out.push('<rect class="c4-box ' + kind + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4"></rect>');
+    const cx = x + w / 2;
+    out.push('<text class="c4-name" x="' + cx + '" y="' + (y + 27) + '" text-anchor="middle">' + esc(name) + '</text>');
+    out.push('<text class="c4-type" x="' + cx + '" y="' + (y + 45) + '" text-anchor="middle">[' + esc(type) + ']</text>');
+    (lines || []).forEach((line, i) => {
+      out.push('<text class="c4-desc" x="' + cx + '" y="' + (y + 66 + i * 17) + '" text-anchor="middle">' + esc(line) + '</text>');
+    });
+    return out.join("");
+  }
+
+  function c4Node(x, y, w, h, title, type) {
+    return '<rect class="c4-deploy" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6"></rect>' +
+      '<text class="c4-deploy-title" x="' + (x + 18) + '" y="' + (y + 27) + '">' + esc(title) + '</text>' +
+      '<text class="c4-type" x="' + (x + 18) + '" y="' + (y + 46) + '">[' + esc(type) + ']</text>';
+  }
+
+  function c4Path(points, options = {}) {
+    let d = "M " + points[0][0] + " " + points[0][1];
+    for (let i = 1; i < points.length - 1; i += 1) {
+      const [px, py] = points[i - 1];
+      const [x, y] = points[i];
+      const [nx, ny] = points[i + 1];
+      const before = Math.hypot(x - px, y - py);
+      const after = Math.hypot(nx - x, ny - y);
+      const r = Math.min(8, before / 2, after / 2);
+      d += " L " + (x - (x - px) / before * r) + " " + (y - (y - py) / before * r);
+      d += " Q " + x + " " + y + " " + (x + (nx - x) / after * r) + " " + (y + (ny - y) / after * r);
+    }
+    const last = points[points.length - 1];
+    d += " L " + last[0] + " " + last[1];
+    return '<path class="c4-arrow' + (options.dashed ? " is-dashed" : "") + '" d="' + d + '"' +
+      (options.head === false ? "" : ' marker-end="url(#c4-head)"') + "></path>";
+  }
+
+  function c4Label(x, y, text, anchor = "middle") {
+    return '<text class="c4-arrow-label" x="' + x + '" y="' + y + '" text-anchor="' + anchor + '">' + esc(text) + "</text>";
+  }
+
+  function defs(prefix) {
+    return '<defs><marker id="' + prefix + '-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="sd-arrow-filled"></path></marker></defs>';
+  }
+
+  function deploymentDiagram() {
+    const p = [];
+    const left = { x: 74, w: 218 };
+    const copies = [454, 606, 758];
+    const copyW = 142;
+    const centers = copies.map(x => x + copyW / 2);
+    const gap = 375;
+    p.push('<rect class="sd-bg" x="0" y="0" width="960" height="786"></rect>');
+
+    // Boundaries behind every connection and container.
+    p.push(c4Node(598, 16, 320, 166, "DNS", "Infrastructure Node"));
+    p.push(c4Node(54, 218, 258, 240, "Public tier", "Infrastructure Node"));
+    p.push(c4Node(438, 218, 480, 240, "API instances", "Deployment Node"));
+    p.push(c4Node(54, 516, 258, 212, "Internal tier", "Infrastructure Node"));
+    p.push(c4Node(438, 516, 480, 212, "Inventory instances", "Deployment Node"));
+
+    // DNS lookup is separate from the request path.
+    p.push(c4Path([[298, 99], [615, 99]], { dashed: true }));
+    p.push(c4Label(450, 87, "DNS query"));
+    p.push(c4Path([[615, 143], [295, 143]], { dashed: true }));
+    p.push(c4Label(450, 131, "Answer: an address"));
+
+    // Client to public load balancer.
+    p.push(c4Path([[71, 121], [30, 121], [30, 361], [71, 361]]));
+    p.push(c4Label(44, 201, "HTTPS", "start"));
+
+    // Public load balancer to one of three API instances.
+    p.push(c4Path([[298, 361], [gap, 361], [gap, 290], [centers[2], 290]], { head: false }));
+    centers.forEach(cx => p.push(c4Path([[cx, 290], [cx, 315]])));
+    p.push(c4Label(gap, 393, "Picks one copy"));
+
+    // API instances call inventory through the internal load balancer.
+    centers.forEach(cx => p.push(c4Path([[cx, 410], [cx, 434]], { head: false })));
+    p.push(c4Path([[centers[2], 434], [gap, 434], [gap, 498], [30, 498], [30, 659], [71, 659]]));
+    p.push(c4Label(202, 485, "Via internal LB"));
+
+    p.push(c4Path([[298, 659], [gap, 659], [gap, 588], [centers[2], 588]], { head: false }));
+    centers.forEach(cx => p.push(c4Path([[cx, 588], [cx, 613]])));
+    p.push(c4Label(gap, 686, "2 calls per"));
+    p.push(c4Label(gap, 705, "API request"));
+
+    // Direct alternative bypasses the internal load balancer.
+    p.push(c4Path([[centers[2], 434], [940, 434], [940, 766], [centers[0], 766], [centers[0], 709]], { dashed: true }));
+    p.push(c4Label(700, 753, "Direct, without an internal LB"));
+
+    p.push(c4Box(left.x, 78, left.w, 86, "is-client", "Client", "Person", ["Uses the public API"]));
+    p.push(c4Box(618, 78, 280, 86, "is-dns", "Route 53", "DNS service", ["Routing policy answers"]));
+    p.push(c4Box(left.x, 318, left.w, 86, "is-balancer", "Public LB", "Load balancer", ["Spreads API requests"]));
+    p.push(c4Box(left.x, 616, left.w, 86, "is-balancer", "Internal LB", "Optional", ["Spreads inventory calls"]));
+    copies.forEach((x, i) => {
+      p.push(c4Box(x, 318, copyW, 86, "is-api", "API " + names(i), "Container", ["120 requests/s"]));
+      p.push(c4Box(x, 616, copyW, 86, "is-inventory", "Inventory " + names(i), "Container", ["200 calls/s"]));
+    });
+
+    return '<figure class="sd-figure" data-skill-diagram="c4-deployment">' +
+      '<figcaption class="sd-caption"><span class="sd-kind">C4 deployment</span> Where the balancers sit</figcaption>' +
+      '<div class="sd-scroll"><svg class="sd-svg" viewBox="0 0 960 786" role="img" aria-labelledby="c4dep-title c4dep-desc">' +
+      '<title id="c4dep-title">C4 deployment view of a client, DNS, a public load balancer, three API instances, an internal load balancer and inventory instances</title>' +
+      '<desc id="c4dep-desc">The client sends a DNS query and gets an address back, then connects to the public load balancer. The public load balancer picks one of three API instances. Each API instance calls inventory, either through an internal load balancer or directly.</desc>' +
+      defs("c4") + p.join("") + '</svg></div></figure>';
+  }
+
   function dynamicDiagram() {
     const lanes = [
       ["Client", "[Person]", 96, "is-client"],
@@ -315,6 +422,20 @@
       '<desc id="c4dyn-desc">1. The client sends an API request to the public load balancer. 2. The public load balancer forwards it to one API copy. 3 and 4. The API copy makes its first inventory call through the internal load balancer. 5 and 6. It makes its second inventory call the same way. 300 API requests per second become 600 inventory calls per second.</desc>' +
       '<defs><marker id="c4dyn-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="sd-arrow-filled"></path></marker></defs>' +
       p.join("") + '</svg></div></figure>';
+  }
+
+  function typesTable() {
+    const rows = [
+      ["DNS routing", "Before the connection, when it answers the DNS query", "The name and its routing policy, such as weighted or failover", "Requests sent to a cached answer until the record expires"],
+      ["Layer 4", "Once per connection, for the life of that connection", "Protocol, addresses and ports, not the HTTP path", "Requests that share one connection, which all go to the chosen target"],
+      ["Layer 7", "Per HTTP request", "The HTTP request, including host and path", "A downstream tier behind the servers it balances"],
+      ["Client-side", "In the client, per RPC", "The backends the client knows about", "Nothing by itself: a policy such as pick_first does not spread RPCs"]
+    ];
+    return '<figure class="lb-types" data-skill-diagram="lb-types">' +
+      '<figcaption class="sd-caption"><span class="sd-kind">Table</span> Load balancer types</figcaption>' +
+      '<div class="sd-scroll"><table><thead><tr><th scope="col">Type</th><th scope="col">When it picks a target</th><th scope="col">What it can see</th><th scope="col">What it does not spread</th></tr></thead><tbody>' +
+      rows.map(row => '<tr><th scope="row">' + esc(row[0]) + '</th><td>' + esc(row[1]) + '</td><td>' + esc(row[2]) + '</td><td>' + esc(row[3]) + '</td></tr>').join("") +
+      '</tbody></table></div></figure>';
   }
 
   function readLabSettings(root) {
@@ -376,7 +497,7 @@
     if (row !== 21 || !root || !globalThis.FlowSim) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
-      walkthrough.insertAdjacentHTML("beforeend", dynamicDiagram());
+      walkthrough.insertAdjacentHTML("beforeend", deploymentDiagram() + dynamicDiagram() + typesTable());
     }
     const section = root.querySelector("#simulator");
     const output = section?.querySelector("[data-lesson-lab-output]");
