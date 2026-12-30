@@ -191,14 +191,14 @@
       svg.append(layer);
       layer.replaceChildren();
       const apiRects = [...svg.querySelectorAll("[data-flow-nodes] rect.flow-node")]
-        .filter(r => /is-(api|full|down)/.test(r.getAttribute("class") || ""))
         .map(r => ({
           x: Number(r.getAttribute("x")), y: Number(r.getAttribute("y")),
           w: Number(r.getAttribute("width")), h: Number(r.getAttribute("height")),
-          down: /is-down/.test(r.getAttribute("class") || "")
+          down: /is-down/.test(r.getAttribute("class") || ""),
+          label: r.nextElementSibling ? r.nextElementSibling.textContent || "" : ""
         }))
-        .sort((a, b) => a.y - b.y)
-        .filter((r, _i, all) => r.x < Math.max(...all.map(o => o.x)));
+        .filter(r => /API/.test(r.label))
+        .sort((a, b) => a.y - b.y);
       const top = base + 10;
       layer.append(svgEl("line", { x1: 8, y1: base + 2, x2: width - 8, y2: base + 2, class: "c4-arrow is-dashed" }));
       const memory = mode === "memory";
