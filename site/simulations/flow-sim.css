@@ -140,3 +140,11 @@
 @media (max-width: 40rem) {
   .placement-cache { grid-template-columns: 1fr; }
 }
+.fs-wire-label { fill: var(--ink); font: 700 13px var(--mono); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.fs-packet-tag rect { fill: var(--white); stroke: var(--ink); stroke-width: 1.6; }
+.fs-packet-tag text { fill: var(--ink); font: 750 12px var(--mono); }
+.fs-packet.is-image circle:not(.fs-packet-core) { fill: #2f5fd0; }
+.fs-key-image { background: #2f5fd0; }
+.fs-key-probe { background: #6250ba; border-radius: 2px; }
+.fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
+.fs-node.is-full .fs-node-box { stroke: #8d2527; }
