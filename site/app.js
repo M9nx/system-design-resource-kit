@@ -692,6 +692,9 @@ function skillPage(row) {
   if (scalability) connectScalingLab(main);
   if (illustrated) connectLessonLab(main, illustrated.lab);
   if (illustrated) globalThis.PlacementSim?.connect(main, row);
+  if (illustrated) globalThis.CacheStrategiesSim?.connect(main, row);
+  if (illustrated) globalThis.CacheInvalidationSim?.connect(main, row);
+  if (illustrated) globalThis.CacheStampedeSim?.connect(main, row);
   if (illustrated) globalThis.LayerSim?.connect(main, row);
   if (scalability || illustrated) connectQuizzes(main);
   if (packRecord) stopSkillPack = attachSkillPack(packRecord);
