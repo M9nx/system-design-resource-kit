@@ -21,7 +21,7 @@ test("skill 9 simulation syncs with strong, eventual, causal models and 120ms/20
   const stats = page.locator("#simulator .lesson-stats dd");
 
   // Default: causal @ 120 ms -> reply parked on follower, reader sees nothing yet
-  await expect(sim.locator('[data-fs-node="follower"]')).toContainText("Reply parked");
+  await expect(sim.locator('[data-fs-node="follower"]')).toContainText("Reply held for Post");
   await expect(sim.locator('[data-fs-node="reader"]')).toContainText("No messages yet");
   await expect(stats.nth(2)).toHaveText("No messages yet");
 
