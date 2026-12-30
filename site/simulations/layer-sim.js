@@ -109,7 +109,7 @@
     const lbDetail = l7 ? "Reads each path" : r.two ? "One target per connection" : "One connection, one target";
     const nodes = [
       { id: "client", column: "client", kind: "client", label: "Client", detail: r.total + " requests/s" },
-      { id: "lb", column: "lb", kind: "balancer", label: l7 ? "Layer 7 LB" : "Layer 4 LB", detail: lbDetail },
+      { id: "lb", column: "lb", kind: "balancer", label: l7 ? "Layer 7 LB" : "Layer 4 LB", detail: lbDetail, width: 210 },
       {
         id: "orders", column: "pools", kind: "api", label: "Orders pool", showCount: true,
         detail: r.ordersReceived + "/s in · cap " + ORDERS_CAP, full: r.ordersOver > 0
@@ -121,11 +121,11 @@
     ];
     const edges = [{ id: "c-lb", from: "client", to: "lb" }];
     if (l7) {
-      edges.push({ id: "lb-orders", from: "lb", to: "orders", label: "/orders", labelDy: -10 });
-      edges.push({ id: "lb-media", from: "lb", to: "media", label: "/images", labelDy: 20 });
+      edges.push({ id: "lb-orders", from: "lb", to: "orders", label: "/orders", labelDx: 14, labelDy: -12 });
+      edges.push({ id: "lb-media", from: "lb", to: "media", label: "/images", labelDx: 14, labelDy: 24 });
     } else if (r.two) {
-      edges.push({ id: "lb-orders", from: "lb", to: "orders", label: "conn 1", labelDy: -10 });
-      edges.push({ id: "lb-media", from: "lb", to: "media", label: "conn 2", labelDy: 20 });
+      edges.push({ id: "lb-orders", from: "lb", to: "orders", label: "conn 1", labelDx: 14, labelDy: -12 });
+      edges.push({ id: "lb-media", from: "lb", to: "media", label: "conn 2", labelDx: 14, labelDy: 24 });
     } else {
       edges.push({ id: "lb-orders", from: "lb", to: "orders" });
       edges.push({ id: "lb-media", from: "lb", to: "media", quiet: true });
@@ -197,12 +197,12 @@
       '<text class="c4-type" x="' + (x + w / 2) + '" y="' + (y + 45) + '" text-anchor="middle">' + esc(type) + '</text>';
   }
 
-  function message(x1, x2, y, lines, dashed) {
+  function message(x1, x2, y, lines, dashed, dx = 0) {
     const dir = x2 > x1 ? 1 : -1;
     let out = '<line class="sd-msg' + (dashed ? " is-reply" : "") + '" x1="' + (x1 + dir * 7) + '" y1="' + y + '" x2="' + (x2 - dir * 9) + '" y2="' + y + '" marker-end="url(#l23-head)"></line>';
     lines.forEach((line, i) => {
       const ly = y - 10 - (lines.length - 1 - i) * 18;
-      out += '<text class="sd-msg-label l23-msg" x="' + ((x1 + x2) / 2) + '" y="' + ly + '" text-anchor="middle">' + esc(line) + '</text>';
+      out += '<text class="sd-msg-label l23-msg" x="' + ((x1 + x2) / 2 + dx) + '" y="' + ly + '" text-anchor="middle">' + esc(line) + '</text>';
     });
     return out;
   }
@@ -210,56 +210,52 @@
   function sequenceDiagram() {
     const p = [];
     const W = 960;
-    const H = 600;
+    const H = 640;
     p.push('<rect class="sd-bg" x="0" y="0" width="' + W + '" height="' + H + '"></rect>');
-    p.push('<line class="l23-split" x1="480" y1="16" x2="480" y2="540"></line>');
+    p.push('<line class="l23-split" x1="480" y1="16" x2="480" y2="560"></line>');
     p.push('<text class="l23-panel" x="240" y="36" text-anchor="middle">Layer 4: one target per connection</text>');
     p.push('<text class="l23-panel" x="720" y="36" text-anchor="middle">Layer 7: one target per request</text>');
 
-    // Left panel: client, L4 LB, Orders-1, Media.
-    const L = [62, 190, 318, 432];
-    const R = [530, 658, 786, 900];
+    const L = [62, 190, 318, 428];
+    const R = [532, 660, 788, 900];
     const heads = [
-      [L[0], "Client", "[Person]", "is-client"],
-      [L[1], "Layer 4 LB", "[Load balancer]", "is-balancer"],
-      [L[2], "Orders-1", "[Orders pool]", "is-api"],
-      [L[3], "Media", "[Media pool]", "is-inventory"],
-      [R[0], "Client", "[Person]", "is-client"],
-      [R[1], "Layer 7 LB", "[Load balancer]", "is-balancer"],
-      [R[2], "Orders pool", "[Target group]", "is-api"],
-      [R[3], "Media pool", "[Target group]", "is-inventory"]
+      [L[0], "Client", "[Person]", "is-client", 92],
+      [L[1], "Layer 4 LB", "[Load balancer]", "is-balancer", 116],
+      [L[2], "Orders-1", "[Orders pool]", "is-api", 100],
+      [L[3], "Media", "[Media pool]", "is-inventory", 84],
+      [R[0], "Client", "[Person]", "is-client", 92],
+      [R[1], "Layer 7 LB", "[Load balancer]", "is-balancer", 116],
+      [R[2], "Orders pool", "[Target group]", "is-api", 100],
+      [R[3], "Media pool", "[Target group]", "is-inventory", 104]
     ];
-    const widths = [92, 112, 104, 84, 92, 112, 108, 104];
-    heads.forEach(([cx, label, type, kind], i) => p.push(head(cx - widths[i] / 2, 52, widths[i], label, type, kind)));
-    L.concat(R).forEach(cx => p.push('<line class="sd-life" x1="' + cx + '" y1="108" x2="' + cx + '" y2="520"></line>'));
+    heads.forEach(([cx, label, type, kind, w]) => p.push(head(cx - w / 2, 52, w, label, type, kind)));
+    L.concat(R).forEach(cx => p.push('<line class="sd-life" x1="' + cx + '" y1="108" x2="' + cx + '" y2="512"></line>'));
 
-    // Activations.
     const act = (cx, y1, y2, kind) => p.push('<rect class="sd-activation ' + kind + '" x="' + (cx - 6) + '" y="' + y1 + '" width="12" height="' + (y2 - y1) + '"></rect>');
-    act(L[0], 140, 500, "is-client");
-    act(L[1], 140, 500, "is-balancer");
-    act(L[2], 196, 500, "is-api");
-    act(R[0], 150, 500, "is-client");
-    act(R[1], 150, 500, "is-balancer");
-    act(R[2], 204, 330, "is-api");
-    act(R[3], 384, 500, "is-inventory");
+    act(L[0], 150, 470, "is-client");
+    act(L[1], 150, 470, "is-balancer");
+    act(L[2], 214, 470, "is-api");
+    act(R[0], 160, 470, "is-client");
+    act(R[1], 160, 470, "is-balancer");
+    act(R[2], 214, 300, "is-api");
+    act(R[3], 394, 470, "is-inventory");
 
-    // Layer 4.
-    p.push(message(L[0], L[1], 150, ["1. Open one TCP connection"]));
-    p.push(message(L[1], L[2], 206, ["2. Open one connection", "to Orders-1"]));
-    p.push(message(L[0], L[1], 276, ["3. GET /orders"]));
-    p.push(message(L[1], L[2], 322, ["4. Forward on that connection"]));
-    p.push(message(L[0], L[1], 392, ["5. GET /images"]));
-    p.push(message(L[1], L[2], 438, ["6. Forward on that connection"]));
-    p.push('<text class="sd-note l23-note" x="240" y="492" text-anchor="middle">The LB never reads the path.</text>');
+    p.push(message(L[0], L[1], 160, ["1. Open one TCP", "connection"]));
+    p.push(message(L[1], L[2], 224, ["2. Open one", "connection to", "Orders-1"]));
+    p.push(message(L[0], L[1], 292, ["3. GET /orders"]));
+    p.push(message(L[1], L[2], 338, ["4. Forward on", "that connection"]));
+    p.push(message(L[0], L[1], 404, ["5. GET /images"]));
+    p.push(message(L[1], L[2], 450, ["6. Forward on", "that connection"]));
+    p.push('<text class="sd-note l23-note" x="240" y="536" text-anchor="middle">The LB never reads the path.</text>');
 
-    // Layer 7.
-    p.push(message(R[0], R[1], 160, ["1. GET /orders"]));
-    p.push(message(R[1], R[2], 214, ["2. Read :path = /orders"]));
-    p.push(message(R[0], R[1], 330, ["3. GET /images"]));
-    p.push(message(R[1], R[3], 394, ["4. Read :path = /images"]));
-    p.push('<text class="sd-note l23-note" x="720" y="492" text-anchor="middle">Requests on one connection can go to two pools.</text>');
+    p.push(message(R[0], R[1], 170, ["1. GET /orders"]));
+    p.push(message(R[1], R[2], 224, ["2. Read :path", "= /orders"]));
+    p.push(message(R[0], R[1], 340, ["3. GET /images"]));
+    p.push(message(R[1], R[3], 404, ["4. Read :path", "= /images"], false, 62));
+    p.push('<text class="sd-note l23-note" x="720" y="536" text-anchor="middle">One connection can reach two pools.</text>');
 
-    p.push('<text class="sd-note" x="480" y="566" text-anchor="middle">Layer 4 picks a target once per TCP connection. Layer 7 reads each HTTP request and can route by path or host.</text>');
+    p.push('<text class="sd-note" x="480" y="592" text-anchor="middle">Layer 4 picks a target once per TCP connection. Layer 7 reads each HTTP request</text>');
+    p.push('<text class="sd-note" x="480" y="616" text-anchor="middle">and can route by path or host.</text>');
 
     return '<figure class="sd-figure" data-skill-diagram="l4-l7-sequence">' +
       '<figcaption class="sd-caption"><span class="sd-kind">UML sequence</span> One connection choice beside one path choice</figcaption>' +
