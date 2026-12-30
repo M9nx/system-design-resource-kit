@@ -123,7 +123,7 @@
     legend.innerHTML = `
       <li><i class="fs-key fs-key-request"></i>Request</li>
       <li><i class="fs-key fs-key-drop"></i>Unserved</li>
-      <li><i class="fs-key fs-key-down"></i>Out of rotation</li>
+      ${options.downLegend === false ? "" : '<li><i class="fs-key fs-key-down"></i>Out of rotation</li>'}
       ${options.toggleHint === false ? "" : "<li class=\"fs-legend-hint\">Select a server to take it out or bring it back.</li>"}`;
 
     const counters = document.createElement("dl");
