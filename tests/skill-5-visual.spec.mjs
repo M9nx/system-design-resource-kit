@@ -32,3 +32,28 @@ test("skill 5 stateless session overlay syncs with session mode and server failu
   await expect(overlay.locator("[data-session-fail]")).toHaveText("Surviving copies continue");
   await expect(overlay.locator("[data-session-note]")).toContainText("remaining 2 API copies");
 });
+
+test("skill 5 Request Flow Reset returns the session overlay and controls to the default", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#skills/5");
+  const flow = page.locator("#walkthrough [data-flow-sim]");
+  await expect(flow.locator("[data-session-layer]")).toHaveCount(1);
+  const overlay = page.locator("[data-stateless-overlay]");
+  await expect(flow.locator("[data-session-overlay-title]")).toHaveText("Sessions: inside each API copy's memory");
+
+  await flow.locator(".flow-scenes button").nth(3).click();
+  await overlay.locator('[data-session-mode="shared"]').click();
+  await page.locator('#scaling-inputs [name="failure"]').check();
+  await expect(flow.locator("[data-session-overlay-title]")).toHaveText("Sessions: in one shared session store");
+  await expect(flow.locator("[data-session-store]")).toHaveCount(1);
+  await expect(overlay.locator("[data-session-tier]")).toHaveText("Stateless API tier");
+
+  await flow.locator("[data-flow-reset]").click();
+  await expect(flow.locator("[data-session-overlay-title]")).toHaveText("Sessions: inside each API copy's memory");
+  await expect(flow.locator("[data-session-store]")).toHaveCount(0);
+  await expect(flow.locator("[data-session-tag]")).toHaveText(["own sessions"]);
+  await expect(overlay.locator('[data-session-mode="memory"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(overlay.locator('[data-session-mode="shared"]')).toHaveAttribute("aria-pressed", "false");
+  await expect(overlay.locator("[data-session-tier]")).toHaveText("Stateful (in-memory)");
+  await expect(flow.locator(".flow-scenes button").first()).toHaveAttribute("aria-pressed", "true");
+});
