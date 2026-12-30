@@ -206,6 +206,17 @@
     return sim;
   }
 
+
+  function controlsMarkup() {
+    return '<div class="placement-options" role="group" aria-label="Invalidation order and TTL">' +
+      '<div class="placement-modes" role="group" aria-label="Delete timing">' +
+        '<button type="button" class="button" data-inv-order="before" aria-pressed="true">Delete before store update</button>' +
+        '<button type="button" class="button" data-inv-order="after" aria-pressed="false">Delete after store update</button>' +
+      "</div>" +
+      '<button type="button" class="button" data-inv-ttl>Expire TTL now</button>' +
+    "</div>";
+  }
+
   function connect(root, row) {
     if (row !== 28 || !root || !globalThis.FlowSim) return;
     const walkthrough = root.querySelector("#walkthrough");
@@ -221,19 +232,74 @@
     const heading = document.createElement("h3");
     heading.textContent = "Watch the writer and reader race on the cache";
     holder.append(heading);
+    holder.insertAdjacentHTML("beforeend", controlsMarkup());
     const mount = document.createElement("div");
     holder.append(mount);
     output.before(holder);
 
+    const scoreboard = document.createElement("ul");
+    scoreboard.className = "placement-cache";
+    scoreboard.setAttribute("aria-label", "Live store, cache and generation scoreboard");
+    scoreboard.dataset.invScoreboard = "";
+
     const view = { order: "before", ttlExpired: false };
-    const sim = mountInvalidationSim(mount, () => readLabSettings(root), view);
+    const sim = mountInvalidationSim(mount, () => readLabSettings(root), view, () => syncScoreboard());
+    sim.root.querySelector(".fs-stage").after(scoreboard);
+
     const form = section.querySelector("[data-lesson-lab-form]");
-    const afterLab = () => queueMicrotask(() => sim.invalidation.redraw());
+    const status = section.querySelector("[data-lesson-lab-status]");
+
+    function syncScoreboard() {
+      const settings = readLabSettings(root);
+      const s = computeState(settings, view);
+      scoreboard.innerHTML = [
+        ["Store", "80"],
+        ["Cache", s.cacheText],
+        ["Generation", "gen " + settings.currentGeneration + " (reader v" + settings.readVersion + ")"]
+      ].map(([k, v]) => "<li><b>" + esc(k) + "</b><span>" + esc(v) + "</span></li>").join("");
+      if (view.ttlExpired && status) {
+        status.textContent = "TTL expired: the cached key is gone. The next GET misses and reloads 80 from the store.";
+      }
+    }
+
+    holder.querySelectorAll("[data-inv-order]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        view.order = btn.dataset.invOrder;
+        view.ttlExpired = false;
+        holder.querySelectorAll("[data-inv-order]").forEach(other => other.setAttribute("aria-pressed", other === btn ? "true" : "false"));
+        const rv = form.elements.namedItem("readVersion");
+        const cg = form.elements.namedItem("currentGeneration");
+        if (rv && cg) {
+          cg.value = "2";
+          rv.value = view.order === "before" ? "1" : "2";
+          form.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      });
+    });
+
+    holder.querySelector("[data-inv-ttl]").addEventListener("click", () => {
+      view.ttlExpired = true;
+      sim.invalidation.redraw();
+      syncScoreboard();
+    });
+
+    const afterLab = () => queueMicrotask(() => {
+      view.ttlExpired = false;
+      const settings = readLabSettings(root);
+      view.order = settings.readVersion < settings.currentGeneration ? "before" : "after";
+      holder.querySelectorAll("[data-inv-order]").forEach(btn => btn.setAttribute("aria-pressed", btn.dataset.invOrder === view.order ? "true" : "false"));
+      sim.invalidation.redraw();
+      syncScoreboard();
+    });
+    mount.querySelector("[data-fs-reset]")?.addEventListener("click", afterLab);
     form.addEventListener("input", afterLab);
     form.querySelector("[data-lesson-lab-reset]")?.addEventListener("click", () => {
+      view.order = "before";
+      view.ttlExpired = false;
       sim.reset();
       afterLab();
     });
+    syncScoreboard();
   }
 
   globalThis.CacheInvalidationSim = { connect };
