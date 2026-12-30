@@ -42,3 +42,32 @@ test("skill 9 simulation syncs with strong, eventual, causal models and 120ms/20
   await expect(sim.locator('[data-fs-node="reader"]')).toContainText("Original post + Reply");
   await expect(stats.nth(2)).toHaveText("Original post and Reply");
 });
+
+test("skill 9 Reset lab restores the causal model and the 120 ms read", async ({ page }) => {
+  const sim = await openSkill9(page);
+  const stats = page.locator("#simulator .lesson-stats dd");
+  const defaults = async () => {
+    await expect(page.locator('[data-cm-model="causal"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-cm-model="strong"]')).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator('[data-cm-time="120"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-cm-time="200"]')).toHaveAttribute("aria-pressed", "false");
+    await expect(sim.locator('[data-fs-node="follower"]')).toContainText("Follower (causal)");
+    await expect(sim.locator('[data-fs-node="follower"]')).toContainText("Reply held for Post @ 180 ms");
+    await expect(sim.locator('[data-fs-node="reader"]')).toContainText("Reader @ 120 ms");
+    await expect(sim.locator('[data-fs-node="reader"]')).toContainText("No messages yet");
+    await expect(stats.nth(2)).toHaveText("No messages yet");
+    await expect(page.locator('[data-lesson-lab-form] [name="at"]')).toHaveValue("120");
+  };
+  await defaults();
+
+  await page.locator('[data-cm-model="strong"]').click();
+  await page.locator('[data-cm-time="200"]').click();
+  await expect(sim.locator('[data-fs-node="reader"]')).toContainText("Reader @ 200 ms");
+  await page.locator("[data-lesson-lab-reset]").click();
+  await defaults();
+
+  await page.locator('[data-cm-model="eventual"]').click();
+  await page.locator('[data-cm-time="200"]').click();
+  await sim.locator("[data-fs-reset]").click();
+  await defaults();
+});
