@@ -33,6 +33,26 @@
     return node;
   }
 
+  function roundedPath(points) {
+    let d = "M " + points[0][0] + " " + points[0][1];
+    for (let i = 1; i < points.length - 1; i += 1) {
+      const [px, py] = points[i - 1];
+      const [x, y] = points[i];
+      const [nx, ny] = points[i + 1];
+      const inLen = Math.hypot(x - px, y - py);
+      const outLen = Math.hypot(nx - x, ny - y);
+      const r = Math.min(10, inLen / 2, outLen / 2);
+      if (!inLen || !outLen) {
+        d += " L " + x + " " + y;
+        continue;
+      }
+      d += " L " + (x - (x - px) / inLen * r) + " " + (y - (y - py) / inLen * r);
+      d += " Q " + x + " " + y + " " + (x + (nx - x) / outLen * r) + " " + (y + (ny - y) / outLen * r);
+    }
+    const last = points[points.length - 1];
+    return d + " L " + last[0] + " " + last[1];
+  }
+
   function reducedMotion() {
     return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
   }
@@ -46,7 +66,7 @@
 
     let nodes = options.nodes.map(node => ({ ...node }));
     let edges = options.edges.map(edge => ({ ...edge }));
-    const columns = options.columns;
+    let columns = options.columns;
     const interval = options.interval ?? 1100;
     const state = { tick: 0, down: new Set(nodes.filter(n => n.down).map(n => n.id)), counts: new Map(), sent: 0, dropped: 0 };
     let playing = false;
@@ -116,6 +136,7 @@
     const nodeEls = new Map();
     const edgeEls = new Map();
     let layout = new Map();
+    let svgHeight = 0;
 
     function columnIndex(id) {
       return Math.max(0, columns.findIndex(column => column.id === id));
@@ -125,11 +146,12 @@
       layout = new Map();
       const byColumn = columns.map(column => nodes.filter(node => node.column === column.id));
       const rows = Math.max(1, ...byColumn.map(list => list.length));
-      const height = TOP + rows * NODE_H + (rows - 1) * ROW_GAP + BOTTOM;
+      const baseHeight = TOP + rows * NODE_H + (rows - 1) * ROW_GAP + BOTTOM;
+      const height = baseHeight + (edges.some(edge => edge.kind === "bypass") ? 48 : 0);
       const span = WIDTH / columns.length;
       byColumn.forEach((list, ci) => {
         const block = list.length * NODE_H + (list.length - 1) * ROW_GAP;
-        const start = TOP + (height - TOP - BOTTOM - block) / 2;
+        const start = TOP + (baseHeight - TOP - BOTTOM - block) / 2;
         list.forEach((node, ri) => {
           const cx = span * ci + span / 2;
           const y = start + ri * (NODE_H + ROW_GAP);
@@ -143,6 +165,30 @@
       const a = layout.get(edge.from);
       const b = layout.get(edge.to);
       if (!a || !b) return "";
+      if (edge.kind === "bypass") {
+        const halfGap = (WIDTH / columns.length - NODE_W) / 2;
+        const exitX = a.x + a.w + halfGap;
+        const entryX = b.x - halfGap;
+        const busY = svgHeight - 24;
+        const start = edge.exit === "bottom"
+          ? [[a.cx, a.y + a.h + 5], [a.cx, busY]]
+          : [[a.x + a.w + 5, a.cy], [exitX, a.cy], [exitX, busY]];
+        const points = start.concat([
+          [entryX, busY],
+          [entryX, b.cy],
+          [b.x - 3, b.cy]
+        ]);
+        return roundedPath(points);
+      }
+      if (edge.offset) {
+        const dir = b.cx >= a.cx ? 1 : -1;
+        const sx = dir > 0 ? a.x + a.w + 5 : a.x - 3;
+        const tx = dir > 0 ? b.x - 3 : b.x + b.w + 7;
+        const sy = a.cy + edge.offset;
+        const ty = b.cy + edge.offset;
+        const mid = (tx - sx) / 2;
+        return "M " + sx + " " + sy + " C " + (sx + mid) + " " + sy + ", " + (tx - mid) + " " + ty + ", " + tx + " " + ty;
+      }
       const forward = b.cx >= a.cx;
       const x1 = forward ? a.x + a.w : a.x;
       const x2 = forward ? b.x : b.x + b.w;
@@ -155,6 +201,7 @@
 
     function draw() {
       const { height, span } = computeLayout();
+      svgHeight = height;
       svg.setAttribute("viewBox", `0 0 ${WIDTH} ${height}`);
       background.setAttribute("height", height);
       lanes.replaceChildren();
@@ -167,7 +214,7 @@
       edgeEls.clear();
       edges.forEach(edge => {
         const down = state.down.has(edge.from) || state.down.has(edge.to);
-        const path = el("path", { class: "fs-wire" + (down ? " is-down" : ""), d: edgePath(edge), "data-fs-edge": edge.id });
+        const path = el("path", { class: "fs-wire" + (down ? " is-down" : "") + (edge.quiet ? " is-quiet" : "") + (edge.dashed ? " is-dashed" : ""), d: edgePath(edge), "data-fs-edge": edge.id });
         if (!down) path.setAttribute("marker-end", "url(#fs-arrow)");
         wireLayer.append(path);
         edgeEls.set(edge.id, path);
@@ -179,7 +226,7 @@
         const box = layout.get(node.id);
         const down = state.down.has(node.id);
         const group = el("g", {
-          class: `fs-node is-${node.kind || "server"}${down ? " is-down" : ""}${node.full ? " is-full" : ""}`,
+          class: `fs-node is-${node.kind || "server"}${down ? " is-down" : ""}${node.full ? " is-full" : ""}${node.quiet ? " is-quiet" : ""}${node.pinned ? " is-pinned" : ""}`,
           "data-fs-node": node.id,
           transform: `translate(${box.x} ${box.y})`
         });
@@ -299,6 +346,7 @@
       if (!segments.length) return Promise.resolve();
       const packet = el("g", { class: "fs-packet" + (drop ? " is-drop" : "") });
       packet.append(el("circle", { r: 10 }));
+      if (route.kind) packet.classList.add("is-" + route.kind);
       packet.append(el("circle", { class: "fs-packet-core", r: 4 }));
       if (route.note) packet.append(el("text", { y: 4, "text-anchor": "middle" }, route.note));
       packetLayer.append(packet);
@@ -487,7 +535,9 @@
       reset,
       toggle,
       snapshot,
+      down: () => [...state.down],
       update(next) {
+        if (next.columns) columns = next.columns;
         if (next.nodes) nodes = next.nodes.map(node => ({ ...node }));
         if (next.edges) edges = next.edges.map(edge => ({ ...edge }));
         const ids = new Set(nodes.map(node => node.id));
