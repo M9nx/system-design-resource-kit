@@ -150,8 +150,8 @@
     const nodes = [
       { id: "client", column: "client", kind: "client", label: "Clients", detail: r.requests + " new requests" },
       { id: "lb", column: "lb", kind: "balancer", label: "Load balancer", detail: "Own probe clock", width: 170 },
-      { id: "a", column: "servers", kind: "api", label: "Server A", showCount: true, detail: targetDetail("A", r.a, view), downDetail: view.noTargets ? "Not registered" : "Out of rotation" },
-      { id: "b", column: "servers", kind: "api", label: "Server B", showCount: true, detail: targetDetail("B", r.b, view), downDetail: view.noTargets ? "Not registered" : "Out of rotation" }
+      { id: "a", column: "servers", kind: "api", label: "Server A", showCount: true, detail: r.mode === "failopen" ? "Unhealthy, fail-open" : targetDetail("A", r.a, view), downDetail: view.noTargets ? "Not registered" : "Out of rotation" },
+      { id: "b", column: "servers", kind: "api", label: "Server B", showCount: true, detail: r.mode === "failopen" ? "Unhealthy, fail-open" : targetDetail("B", r.b, view), downDetail: view.noTargets ? "Not registered" : "Out of rotation" }
     ];
     const edges = [
       { id: "c-lb", from: "client", to: "lb" },
@@ -164,8 +164,15 @@
   function mountHealth(host, readSettings, view, memory, onProbe) {
     function syncDown(sim, graph) {
       const r = graph.result;
+      // Fail-open: both servers are unhealthy, but the load balancer still sends them traffic.
+      const failOpen = r.mode === "failopen";
       [["a", !r.a.in || view.noTargets], ["b", !r.b.in || view.noTargets]].forEach(([id, want]) => {
+        if (failOpen) want = false;
         if (sim.down().includes(id) !== want) sim.toggle(id);
+      });
+      ["a", "b"].forEach(id => {
+        const group = host.querySelector('[data-fs-node="' + id + '"]');
+        if (group) group.classList.toggle("is-failopen", failOpen);
       });
     }
 

@@ -159,3 +159,7 @@
 .health-log li.is-fail { background: #f6d2cb; }
 .health-log li.is-ok { background: var(--mint); }
 .sd-msg { fill: none; }
+
+/* Skill 24: fail-open keeps unhealthy servers receiving traffic */
+.fs-node.is-failopen .fs-node-box { stroke: #8d2527; stroke-width: 3.5; }
+.fs-node.is-failopen .fs-node-detail { fill: #8d2527; font-weight: 760; }

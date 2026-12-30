@@ -72,8 +72,14 @@ test("skill 24 fails open when both servers are unhealthy and returns 503 with n
   const sim = await openSkill(page);
   await page.locator("[data-health-a]").check();
   await click(sim.locator("[data-fs-probe]"), 2);
-  await expect(node(sim, "a")).toHaveClass(/is-down/);
-  await expect(node(sim, "b")).toHaveClass(/is-down/);
+  // Fail-open: both servers are unhealthy but still receive traffic, so they are not drawn out of rotation.
+  for (const id of ["a", "b"]) {
+    await expect(node(sim, id)).toHaveClass(/is-failopen/);
+    await expect(node(sim, id)).not.toHaveClass(/is-down/);
+    await expect(node(sim, id)).toContainText("Unhealthy, fail-open");
+    await expect(node(sim, id)).not.toContainText("Out of rotation");
+  }
+  await expect(page.locator("#simulator .lesson-stats dd").first()).toHaveText("Yes");
   await expect(status(page)).toContainText("fails open");
   await expect(bars(page)).toHaveText(["6 requests", "6 requests"]);
   await click(sim.locator("[data-fs-step]"), 4);
