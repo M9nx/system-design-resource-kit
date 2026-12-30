@@ -250,9 +250,9 @@
     p.push('<text class="sd-note l23-note" x="240" y="536" text-anchor="middle">The LB never reads the path.</text>');
 
     p.push(message(R[0], R[1], 170, ["1. GET /orders"]));
-    p.push(message(R[1], R[2], 224, ["2. Read :path", "= /orders"]));
+    p.push(message(R[1], R[2], 224, ["2. Read request", "path = /orders"]));
     p.push(message(R[0], R[1], 340, ["3. GET /images"]));
-    p.push(message(R[1], R[3], 404, ["4. Read :path", "= /images"], false, 62));
+    p.push(message(R[1], R[3], 404, ["4. Read request", "path = /images"], false, -56));
     p.push('<text class="sd-note l23-note" x="720" y="536" text-anchor="middle">One connection can reach two pools.</text>');
 
     p.push('<text class="sd-note" x="480" y="592" text-anchor="middle">Layer 4 picks a target once per TCP connection. Layer 7 reads each HTTP request</text>');
