@@ -112,16 +112,19 @@
     const form = root.querySelector("#scaling-inputs");
     const results = root.querySelector("#scaling-results");
     if (!simSection || !form || !results || simSection.querySelector("[data-stateless-overlay]")) return;
-    results.insertAdjacentHTML("afterend", statelessOverlayMarkup());
-    const panel = simSection.querySelector("[data-stateless-overlay]");
+    const flow = root.querySelector("#walkthrough [data-flow-sim]");
+    if (flow) flow.insertAdjacentHTML("afterend", statelessOverlayMarkup());
+    else results.insertAdjacentHTML("afterend", statelessOverlayMarkup());
+    const panel = root.querySelector("[data-stateless-overlay]");
     const buttons = panel.querySelectorAll("[data-session-mode]");
     const tierEl = panel.querySelector("[data-session-tier]");
     const routeEl = panel.querySelector("[data-session-route]");
     const failEl = panel.querySelector("[data-session-fail]");
     const noteEl = panel.querySelector("[data-session-note]");
     let mode = "memory";
+    let sync;
 
-    function sync() {
+    sync = function () {
       const copies = Math.max(1, Number(form.elements.namedItem("servers")?.valueAsNumber) || 1);
       const down = Boolean(form.elements.namedItem("failure")?.checked);
       const healthy = Math.max(0, copies - (down ? 1 : 0));
@@ -151,8 +154,105 @@
       mode = btn.dataset.sessionMode;
       sync();
     }));
+    // The Request Flow Reset returns to scene 1; also return the session mode to the default.
+    flow?.querySelector("[data-flow-reset]")?.addEventListener("click", () => {
+      mode = "memory";
+      sync();
+    });
     form.addEventListener("input", sync);
     simSection.querySelectorAll("[data-scaling-preset]").forEach(btn => btn.addEventListener("click", () => queueMicrotask(sync)));
+
+    // Draw the session placement onto the Request Flow drawing itself.
+    const svg = flow?.querySelector(".flow-svg");
+    const SVGNS = "http://www.w3.org/2000/svg";
+    function svgEl(name, attrs, text) {
+      const node = document.createElementNS(SVGNS, name);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+    const BAND = 104;
+    function viewBoxParts() {
+      return (svg.getAttribute("viewBox") || "0 0 760 280").split(/\s+/).map(Number);
+    }
+    function drawOverlay() {
+      if (!svg) return;
+      const parts = viewBoxParts();
+      const width = parts[2] || 760;
+      if (!svg.dataset.sessionBaseHeight) svg.dataset.sessionBaseHeight = String(parts[3] || 280);
+      const base = Number(svg.dataset.sessionBaseHeight);
+      // Leave 18 units above the drawing so the tag over the top API copy is not clipped.
+      svg.setAttribute("viewBox", "0 -18 " + width + " " + (base + BAND + 18));
+      let layer = svg.querySelector("[data-session-layer]");
+      if (!layer) {
+        layer = svgEl("g", { "data-session-layer": "" });
+      }
+      svg.append(layer);
+      layer.replaceChildren();
+      const apiRects = [...svg.querySelectorAll("[data-flow-nodes] rect.flow-node")]
+        .filter(r => /is-(api|full|down)/.test(r.getAttribute("class") || ""))
+        .map(r => ({
+          x: Number(r.getAttribute("x")), y: Number(r.getAttribute("y")),
+          w: Number(r.getAttribute("width")), h: Number(r.getAttribute("height")),
+          down: /is-down/.test(r.getAttribute("class") || "")
+        }))
+        .sort((a, b) => a.y - b.y)
+        .filter((r, _i, all) => r.x < Math.max(...all.map(o => o.x)));
+      const top = base + 10;
+      layer.append(svgEl("line", { x1: 8, y1: base + 2, x2: width - 8, y2: base + 2, class: "c4-arrow is-dashed" }));
+      const memory = mode === "memory";
+      layer.append(svgEl("text", { x: 12, y: top + 16, class: "c4-deploy-title", "data-session-overlay-title": "" },
+        memory ? "Sessions: inside each API copy's memory" : "Sessions: in one shared session store"));
+
+      apiRects.forEach(r => {
+        const tag = memory ? (r.down ? "sessions lost" : "own sessions") : "reads shared store";
+        layer.append(svgEl("text", {
+          x: r.x + r.w / 2, y: r.y - 6, "text-anchor": "middle", class: "c4-desc",
+          "data-session-tag": memory ? (r.down ? "lost" : "local") : "shared"
+        }, tag));
+      });
+
+      if (!memory) {
+        const sx = width - 250;
+        const busY = top + 12;
+        apiRects.forEach(r => {
+          const cx = r.x + r.w / 2;
+          layer.append(svgEl("path", {
+            class: "c4-arrow is-dashed", "data-session-link": "",
+            d: "M " + (r.x - 4) + " " + (r.y + r.h / 2) + " L " + (r.x - 16) + " " + (r.y + r.h / 2)
+          }));
+        });
+        layer.append(svgEl("rect", { x: sx + 4, y: top + 30, width: 230, height: 56, rx: 6, class: "sd-head-shadow" }));
+        layer.append(svgEl("rect", { x: sx, y: top + 26, width: 230, height: 56, rx: 6, class: "c4-box is-inventory", "data-session-store": "" }));
+        layer.append(svgEl("text", { x: sx + 12, y: top + 49, class: "c4-name" }, "Shared session store"));
+        layer.append(svgEl("text", { x: sx + 12, y: top + 70, class: "c4-desc" }, "Every healthy API copy reads it"));
+        layer.append(svgEl("text", { x: 12, y: top + 50, class: "c4-desc" }, "Dashed stubs: each API copy reads sessions from the shared store."));
+        layer.append(svgEl("text", { x: 12, y: top + 70, class: "c4-desc" }, "Any healthy copy can continue a signed-in user's session."));
+      } else {
+        layer.append(svgEl("text", { x: 12, y: top + 46, class: "c4-desc" },
+          apiRects.length > 1 ? "A copy cannot read another copy's sessions." : "Sessions stay on this one box."));
+        layer.append(svgEl("text", { x: 12, y: top + 66, class: "c4-desc" },
+          apiRects.length > 1 ? "Needs sticky routing, or the user looks signed out." : "If it stops, its sessions are lost."));
+        if (apiRects.some(r => r.down)) {
+          layer.append(svgEl("text", { x: 12, y: top + 86, class: "c4-desc", "data-session-lost": "" }, "API A is down: the sessions in its memory are lost."));
+        }
+      }
+    }
+
+    if (svg) {
+      new MutationObserver(() => {
+        const parts = viewBoxParts();
+        const base = Number(svg.dataset.sessionBaseHeight);
+        const layer = svg.querySelector("[data-session-layer]");
+        if (!svg.dataset.sessionBaseHeight || parts[3] !== base + BAND + 18 || layer !== svg.lastElementChild) drawOverlay();
+      }).observe(svg, { childList: true, subtree: true, attributes: true, attributeFilter: ["viewBox"] });
+    }
+    const baseSync = sync;
+    sync = function () {
+      baseSync();
+      drawOverlay();
+    };
+
     sync();
   }
 
