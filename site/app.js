@@ -690,6 +690,7 @@ function skillPage(row) {
     </div></div>`;
   connectCompletion("done", row, "Mark skill studied", "Studied · undo");
   if (scalability) connectScalingLab(main);
+  if (scalability) globalThis.ScalabilitySim?.connect(main, row);
   if (illustrated) connectLessonLab(main, illustrated.lab);
   if (illustrated) globalThis.PlacementSim?.connect(main, row);
   if (scalability || illustrated) connectQuizzes(main);
