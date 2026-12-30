@@ -150,8 +150,8 @@
     const nodes = [
       { id: "client", column: "client", kind: "client", label: "Clients", detail: r.requests + " new requests" },
       { id: "lb", column: "lb", kind: "balancer", label: "Load balancer", detail: "Own probe clock", width: 170 },
-      { id: "a", column: "servers", kind: "api", label: "Server A", showCount: true, detail: r.mode === "failopen" ? "Unhealthy, fail-open" : targetDetail("A", r.a, view), downDetail: view.noTargets ? "Not registered" : "Out of rotation" },
-      { id: "b", column: "servers", kind: "api", label: "Server B", showCount: true, detail: r.mode === "failopen" ? "Unhealthy, fail-open" : targetDetail("B", r.b, view), downDetail: view.noTargets ? "Not registered" : "Out of rotation" }
+      { id: "a", column: "servers", kind: "api", label: "Server A", showCount: true, width: 190, detail: r.mode === "failopen" ? "Unhealthy, fail-open" : targetDetail("A", r.a, view), downDetail: view.noTargets ? "Not registered" : "Out of rotation" },
+      { id: "b", column: "servers", kind: "api", label: "Server B", showCount: true, width: 190, detail: r.mode === "failopen" ? "Unhealthy, fail-open" : targetDetail("B", r.b, view), downDetail: view.noTargets ? "Not registered" : "Out of rotation" }
     ];
     const edges = [
       { id: "c-lb", from: "client", to: "lb" },
@@ -221,7 +221,7 @@
           onProbe();
         }
       },
-      legend: [{ key: "request", label: "Request" }, { key: "probe", label: "Health probe" }],
+      legend: [{ key: "request", label: "Request" }, { key: "probe", label: "Health probe" }, { key: "failopen", label: "Unhealthy, fail-open" }],
       toggleHint: false,
       counters: [
         { id: "a", label: "Requests to A", nodes: ["a"] },
