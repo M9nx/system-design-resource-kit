@@ -4,6 +4,7 @@ test("skill 21 renders the SVG simulation and taking a server out changes routed
   await page.goto("/#skills/21");
   const sim = page.locator("#simulator [data-flow-sim]");
   await expect(sim.locator("svg.fs-svg")).toBeVisible();
+  await expect(page.locator("#walkthrough [data-skill-diagram='c4-dynamic'] svg")).toBeVisible();
   await expect(sim.locator('[data-fs-node^="api-"]')).toHaveCount(3);
 
   await sim.locator("[data-fs-play]").click();
@@ -35,6 +36,8 @@ test("skill 21 renders the SVG simulation and taking a server out changes routed
   expect(await badge("api-0")).toBeGreaterThan(0);
   expect(await badge("api-2")).toBeGreaterThan(0);
 
+  await expect(page.locator("[data-lesson-lab-status]")).toContainText("The API tier serves 240 of 300 API requests/s");
+  await sim.locator('[data-fs-node="api-1"]').click();
   await expect(page.locator("[data-lesson-lab-status]")).toHaveText("The public group serves all 300 API requests/s. 1 inventory copy finishes 200 of 600 calls/s, so 400 calls/s are unserved.");
   await page.getByRole("spinbutton", { name: "Inventory copies" }).fill("3");
   await expect(sim.locator('[data-fs-node^="inv-"]')).toHaveCount(3);
