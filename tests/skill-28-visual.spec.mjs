@@ -51,5 +51,41 @@ test("skill 28 simulation syncs with guard, delete order and TTL expiry", async 
   await sim.locator("[data-fs-step]").click();
   await expect(sim.locator('[data-fs-node="cache"]')).toContainText("80 (fresh)");
   await expect(storedBar).toHaveText("80");
+  await expect(page.locator("#simulator .lesson-stats dd").first()).toHaveText("Yes (reloaded 80 after TTL)");
+});
+
+test("skill 28 reloads 80 after the TTL even when the cache held a stale 100", async ({ page }) => {
+  const sim = await openSkill28(page);
+  const status = page.locator("[data-lesson-lab-status]");
+  const storedBar = page.locator("#simulator .lesson-bars li").nth(1).locator("b");
+  const stored = page.locator("#simulator .lesson-stats dd").first();
+  const board = page.locator("[data-inv-scoreboard]");
+
+  // Default race leaves a stale 100 in the cache
+  await expect(storedBar).toHaveText("100");
+  await page.locator("[data-inv-ttl]").click();
+  await expect(storedBar).toHaveText("Expired (TTL)");
+
+  // The miss after expiry loads 80 from the store, everywhere, and keeps it
+  await sim.locator("[data-fs-step]").click();
+  await expect(sim.locator('[data-fs-node="cache"]')).toContainText("80 (fresh)");
+  await expect(board).toContainText("80 (fresh)");
+  await expect(storedBar).toHaveText("80");
+  await expect(stored).toHaveText("Yes (reloaded 80 after TTL)");
+  await expect(status).toContainText("reloaded 80");
+  await sim.locator("[data-fs-step]").click();
+  await expect(storedBar).toHaveText("80");
+  await expect(sim.locator('[data-fs-node="cache"]')).toContainText("80 (fresh)");
+});
+
+test("skill 28 simulation reset while expired restores the lab values", async ({ page }) => {
+  const sim = await openSkill28(page);
+  const storedBar = page.locator("#simulator .lesson-bars li").nth(1).locator("b");
+  await page.locator("[data-inv-ttl]").click();
+  await expect(storedBar).toHaveText("Expired (TTL)");
+  await sim.locator("[data-fs-reset]").click();
+  await expect(sim.locator('[data-fs-node="cache"]')).toContainText("100 (STALE refill)");
+  await expect(storedBar).toHaveText("100");
   await expect(page.locator("#simulator .lesson-stats dd").first()).toHaveText("Yes");
+  await expect(page.locator("[data-lesson-lab-status]")).not.toContainText("TTL expired");
 });
