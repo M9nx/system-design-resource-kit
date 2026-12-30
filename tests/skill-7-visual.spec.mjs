@@ -71,7 +71,7 @@ test("skill 7 Reset lab restores the incident drawing, counters and Copy C toggl
   await page.locator('[data-ard-action="kill"]').click();
   await page.locator('[data-ard-action="copy"]').click();
   await expect(page.locator("[data-ard-avail]")).toHaveText("96% (96/100)");
-  await expect(sim.locator('[data-fs-node="api"]')).toContainText("Restarted (96% avail)");
+  await expect(sim.locator('[data-fs-node="api"]')).toContainText("Accepting (96% avail)");
   await expect(sim.locator('[data-fs-node="copyC"]')).toHaveClass(/is-down/);
   await page.locator("[data-lesson-lab-reset]").click();
   await defaults();
