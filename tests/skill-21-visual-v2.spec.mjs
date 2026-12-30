@@ -34,27 +34,71 @@ test("skill 21 lab numbers follow a server taken out of rotation and restored", 
   await expect(status).toHaveText(DEFAULT_STATUS);
 });
 
-test("skill 21 DNS routing pins requests to one API address until the TTL runs out", async ({ page }) => {
-  const sim = await openSkill(page);
+test("skill 21 DNS routing gives each resolver group its own cached API address", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#skills/21");
+  const sim = page.locator("#simulator [data-flow-sim]");
+  await expect(sim.locator("svg.fs-svg")).toBeVisible();
+  const status = page.locator("[data-lesson-lab-status]");
+  const cache = g => sim.locator('[data-resolver-cache="' + g + '"]');
+
   await page.locator('[data-placement-mode="dns"]').click();
   await expect(page.locator('[data-placement-mode="dns"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(apiCapacity(page)).toHaveText("120 requests/s");
-  await expect(page.locator("[data-lesson-lab-status]")).toContainText("DNS routing sends every request to API A");
-  const dns = sim.locator('[data-fs-node="dns"] [data-fs-detail]');
-  await expect(dns).toContainText("API A · TTL");
-  await sim.locator("[data-fs-play]").click();
+  await expect(apiCapacity(page)).toHaveText("360 requests/s");
+  await expect(status).toContainText("DNS spreads requests per resolver, not per request");
+  await expect(status).toContainText("The API tier serves all 300 API requests/s.");
+  await expect(page.locator("#simulator .lesson-stats dd").nth(1)).toHaveText("600 calls/s");
+
+  for (let g = 0; g < 3; g += 1) {
+    const letter = String.fromCharCode(65 + g);
+    await expect(sim.locator('[data-fs-node="resolver-' + g + '"]')).toContainText("Resolver group " + (g + 1));
+    await expect(sim.locator('[data-fs-node="resolver-' + g + '"]')).toContainText("100/s · API " + letter);
+    await expect(cache(g)).toContainText("cached for 3 requests (teaching value)");
+  }
+  await expect(sim).not.toContainText("TTL");
   await sim.locator("[data-fs-reset]").click();
-  const before = await dns.textContent();
+
+  // Take API A out before the first request.
+  await sim.locator('[data-fs-node="api-0"]').click();
+  await expect(apiCapacity(page)).toHaveText("240 requests/s");
+  await expect(status).toContainText("resolver group 1 keeps sending it unserved requests until its cache expires");
+  await expect(status).toContainText("The API tier serves 200 of 300 API requests/s, so 100 requests/s are unserved.");
+
+  // Resolver group 1 sends on steps 1, 4 and 7 and keeps its cached answer.
+  for (let i = 1; i <= 9; i += 1) {
+    await sim.locator("[data-fs-step]").click();
+    await expect(cache(0)).toContainText("Resolver group 1 → API A");
+    if (i === 1) {
+      await expect(cache(0)).toContainText("cached for 2 requests (teaching value)");
+      await expect(cache(1)).toContainText("cached for 3 requests (teaching value)");
+    }
+  }
+  await expect(sim.locator('[data-fs-node="api-0"] [data-fs-count-badge] text')).toHaveText("0");
+  await expect(sim.locator('[data-fs-node="api-1"] [data-fs-count-badge] text')).toHaveText("3");
+  await expect(sim.locator('[data-fs-node="api-2"] [data-fs-count-badge] text')).toHaveText("3");
+
+  // Step 10: resolver group 1 re-resolves to a healthy copy.
   await sim.locator("[data-fs-step]").click();
-  await expect(dns).not.toHaveText(before);
-  for (let i = 0; i < 4; i += 1) await sim.locator("[data-fs-step]").click();
-  await expect(dns).toContainText("API B · TTL");
-  await expect(page.locator("[data-lesson-lab-status]")).toContainText("DNS routing sends every request to API B");
+  await expect(cache(0)).toContainText("Resolver group 1 → API B");
+  await expect(cache(0)).toContainText("cached for 2 requests (teaching value)");
+  await expect(apiCapacity(page)).toHaveText("240 requests/s");
+  await expect(status).toContainText("The API tier serves 220 of 300 API requests/s, so 80 requests/s are unserved.");
+
+  await sim.locator("[data-fs-reset]").click();
+  await expect(cache(0)).toContainText("Resolver group 1 → API A");
+  await expect(apiCapacity(page)).toHaveText("360 requests/s");
+
+  await page.getByRole("spinbutton", { name: "API copies" }).fill("1");
+  await expect(apiCapacity(page)).toHaveText("120 requests/s");
+  await expect(status).toContainText("The API tier serves 120 of 300 API requests/s, so 180 requests/s are unserved.");
+  for (let g = 0; g < 3; g += 1) await expect(cache(g)).toContainText("→ API A");
 
   await page.locator("[data-lesson-lab-reset]").click();
   await expect(page.locator('[data-placement-mode="http"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(sim.locator('[data-fs-node="clients"]')).toHaveCount(1);
+  await expect(sim.locator(".placement-cache")).toBeHidden();
   await expect(apiCapacity(page)).toHaveText("360 requests/s");
-  await expect(page.locator("[data-lesson-lab-status]")).toHaveText(DEFAULT_STATUS);
+  await expect(status).toHaveText(DEFAULT_STATUS);
 });
 
 test("skill 21 internal LB off sends every inventory call to one inventory copy", async ({ page }) => {
@@ -75,6 +119,8 @@ test("skill 21 shows the C4 deployment, C4 dynamic and types table, and no healt
   await expect(page.locator('[data-skill-diagram="c4-deployment"] svg')).toBeVisible();
   await expect(page.locator('[data-skill-diagram="c4-dynamic"] svg')).toBeVisible();
   await expect(page.locator('[data-skill-diagram="lb-types"] tbody tr')).toHaveCount(4);
+  await expect(page.locator('[data-skill-diagram="lb-types"] tbody tr').filter({ hasText: "Layer 4" })).toContainText("Once per connection (per flow for UDP)");
+  await expect(page.locator('[data-skill-diagram="lb-types"] tbody tr').filter({ hasText: "Client-side" })).toContainText("With pick_first, nothing: all RPCs go to one backend. round_robin spreads per RPC.");
   await expect(page.locator('[data-skill-diagram="sequence"]')).toHaveCount(0);
   await expect(page.locator("#walkthrough")).not.toContainText("Which targets are healthy");
 });
@@ -128,9 +174,10 @@ for (const reducedMotion of ["no-preference", "reduce"]) {
       await expect.poll(() => sim.locator(".fs-packet").count()).toBe(0);
     }
     await expect(sim.locator('[data-fs-count="__sent"]')).toHaveText("3");
-    await expect(sim.locator('[data-fs-count="api"]')).toHaveText("2");
-    await expect(sim.locator('[data-fs-node="api-0"] [data-fs-count-badge] text')).toHaveText("2");
-    await expect(sim.locator('[data-fs-node="api-1"] [data-fs-count-badge] text')).toHaveText("0");
+    await expect(sim.locator('[data-fs-count="api"]')).toHaveText("3");
+    for (let i = 0; i < 3; i += 1) {
+      await expect(sim.locator('[data-fs-node="api-' + i + '"] [data-fs-count-badge] text')).toHaveText("1");
+    }
     await expect(sim.locator('[data-fs-count="inv"]')).not.toHaveText("0");
 
     await page.locator("[data-placement-internal]").uncheck();
