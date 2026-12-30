@@ -148,3 +148,21 @@
 .fs-key-probe { background: #6250ba; border-radius: 2px; }
 .fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
 .fs-node.is-full .fs-node-box { stroke: #8d2527; }
+
+/* Skill 16: TCP versus UDP sequence and receiver simulation */
+.l16-head { font-size: 16px; }
+.l16-msg { font-size: 14px; }
+.l16-note { font-size: 14px; }
+.l16-lost { stroke: #8d2527; }
+.l16-cross { stroke: #8d2527; stroke-width: 3; fill: none; }
+.l16-lost-label { fill: #8d2527; }
+.l16-buffers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .8rem; margin: .8rem 0 0; }
+.l16-buffer { border: var(--edge); background: var(--white); padding: .6rem .7rem; }
+.l16-buffer h4 { margin: 0 0 .4rem; font-size: .95rem; }
+.l16-buffer ul { list-style: none; margin: 0 0 .4rem; padding: 0; display: grid; gap: .3rem; }
+.l16-buffer li { display: flex; justify-content: space-between; gap: .6rem; border: 1.5px solid var(--ink); padding: .2rem .45rem; font-size: .86rem; }
+.l16-buffer li.is-read { background: var(--mint); }
+.l16-buffer li.is-held { background: var(--yellow); }
+.l16-buffer li.is-lost { background: var(--coral); }
+.l16-buffer li.is-waiting { background: var(--paper); }
+.l16-buffer p { margin: 0; }
