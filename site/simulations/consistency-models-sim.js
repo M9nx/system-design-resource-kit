@@ -23,7 +23,7 @@
 
   function sequenceDiagram() {
     const prefix = "cm9-seq";
-    const height = 488;
+    const height = 510;
     const heads = LANES.map(l => {
       const w = 128;
       const x = l.x - w / 2;
