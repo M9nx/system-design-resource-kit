@@ -61,8 +61,8 @@
       seqDefs(prefix) +
       '<rect class="sd-bg" x="0" y="0" width="960" height="' + height + '"/>' +
       heads + msgHtml +
-      '<text class="sd-note" x="24" y="' + (height - 18) + '">Strong here means linearizability (not serializability). A causal replica must hold the reply until its dependency</text>' +
-      '<text class="sd-note" x="24" y="' + (height - 2) + '">arrives; it never shows the reply first and fixes it later.</text>' +
+      '<text class="sd-note" x="24" y="' + (height - 28) + '">Strong here means linearizability (not serializability). A causal replica must hold the reply until its dependency</text>' +
+      '<text class="sd-note" x="24" y="' + (height - 8) + '">arrives; it never shows the reply first and fixes it later.</text>' +
       "</svg>";
     return '<figure class="sd-figure" data-skill-diagram="seq-consistency-order"><figcaption class="sd-caption"><span class="sd-kind">UML Sequence</span> Out-of-order replication: Post (0 ms), Reply (50 ms), Read (120 ms vs 200 ms)</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
