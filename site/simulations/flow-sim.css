@@ -148,3 +148,18 @@
 .fs-key-probe { background: #6250ba; border-radius: 2px; }
 .fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
 .fs-node.is-full .fs-node-box { stroke: #8d2527; }
+
+/* Skill 15: TLS sequence and handshake simulation */
+.l15-msg { font-size: 15px; }
+.l15-note { font-size: 14px; }
+.l15-band { fill: color-mix(in srgb, var(--paper) 60%, var(--white)); stroke: var(--ink); stroke-width: 1.2; opacity: .9; }
+.l15-band-label { fill: var(--ink); font-size: 15px; font-weight: 820; }
+.l15-band-time { fill: var(--muted); font-size: 14px; font-weight: 700; }
+.l15-result { margin: .7rem 0 0; font-weight: 700; }
+.l15-stages { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; gap: .35rem; }
+.l15-stages li { display: flex; justify-content: space-between; gap: 1rem; border: var(--edge); padding: .35rem .6rem; background: var(--white); }
+.l15-stages li.is-todo { opacity: .55; }
+.l15-stages li.is-done { background: var(--mint); }
+.l15-stages li.is-failed { background: var(--coral); }
+.l15-stages li.is-skipped { background: var(--paper); }
+.fs-key-dns { background: #6250ba; }
