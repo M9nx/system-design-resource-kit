@@ -148,3 +148,28 @@
 .fs-key-probe { background: #6250ba; border-radius: 2px; }
 .fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
 .fs-node.is-full .fs-node-box { stroke: #8d2527; }
+
+/* Skill 17: live updates sequence, table and session timeline */
+.l17-msg { font-size: 13px; }
+.l17-note { font-size: 14px; }
+.l17-lane { fill: var(--ink); font-size: 17px; font-weight: 820; }
+.l17-side { fill: var(--muted); font-size: 12px; font-weight: 700; }
+.l17-side-mid { fill: var(--ink); font-size: 13px; font-weight: 650; }
+.l17-client { stroke: #6250ba; }
+.l17-open { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.l17-timeline { display: block; width: 100%; height: auto; margin: .8rem 0 0; border: var(--edge); background: var(--white); }
+.l17-grid { stroke: var(--line, #c9c2b2); stroke-width: 1; }
+.l17-axis { stroke: var(--ink); stroke-width: 1.5; }
+.l17-tick { fill: var(--muted); font-size: 13px; font-weight: 700; }
+.l17-row { fill: var(--ink); font-size: 14px; font-weight: 800; }
+.l17-event { fill: #8d2527; }
+.l17-poll { fill: var(--yellow); stroke: var(--ink); stroke-width: 1.2; }
+.l17-poll.is-timeout { fill: var(--coral); }
+.l17-stream { fill: var(--mint); stroke: var(--ink); stroke-width: 1.2; }
+.l17-socket { fill: #cfc6f2; stroke: var(--ink); stroke-width: 1.2; }
+.l17-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin: .8rem 0 0; }
+.l17-card { border: var(--edge); background: var(--white); padding: .6rem .7rem; }
+.l17-card h4 { margin: 0 0 .4rem; font-size: .95rem; }
+.l17-card ul { margin: 0 0 .4rem; padding-left: 1.1rem; font-size: .86rem; }
+.l17-card p { margin: 0; }
+.l17-key { margin: .6rem 0 0; font-size: .86rem; color: var(--muted); }
