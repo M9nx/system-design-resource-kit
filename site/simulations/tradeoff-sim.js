@@ -182,10 +182,10 @@
       ["Invalidate on a successful update", "The next read after an update loads the new price.", "Can show the new price sooner when writes are rare.", "Needs tests for races and for recovery when invalidation fails."]
     ];
     return '<figure class="sd-figure lb-types" data-skill-diagram="l13-decision">' +
-      '<figcaption class="sd-caption"><span class="sd-kind">Decision table</span> Goal: fewer database reads, with displayed prices at most 20 s behind a saved change</figcaption><table>' +
+      '<figcaption class="sd-caption"><span class="sd-kind">Decision table</span> Goal: fewer database reads, with displayed prices at most 20 s behind a saved change</figcaption><div class="lb-types-scroll" tabindex="0"><table>' +
       '<thead><tr><th scope="col">Option</th><th scope="col">Database reads</th><th scope="col">Freshness</th><th scope="col">Cost</th></tr></thead><tbody>' +
       rows.map(r => '<tr><th scope="row">' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>').join("") +
-      '</tbody></table><p class="l13-trigger"><b>Trigger to revisit:</b> if origin read traffic grows or old price complaints rise, measure and revisit the TTL, the invalidation strategy, or which fields you cache. Recheck the actual price when charging money.</p></figure>';
+      '</tbody></table></div><p class="l13-trigger"><b>Trigger to revisit:</b> if origin read traffic grows or old price complaints rise, measure and revisit the TTL, the invalidation strategy, or which fields you cache. Recheck the actual price when charging money.</p></figure>';
   }
 
   // ---------- simulation ----------
@@ -252,7 +252,7 @@
     }
     p.push('<line class="l13-observe" x1="' + X(view.observe).toFixed(1) + '" y1="28" x2="' + X(view.observe).toFixed(1) + '" y2="100"></line>');
     [0, 30, 60, 90, 120].forEach(t => p.push('<text class="l13-tick" x="' + X(t).toFixed(1) + '" y="140" text-anchor="middle">' + t + ' s</text>'));
-    return '<svg class="sd-svg l13-timeline" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Timeline of reads served the old price and cache fills over two minutes">' + p.join("") + '</svg>';
+    return '<div class="sd-scroll"><svg class="sd-svg l13-timeline" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Timeline of reads served the old price and cache fills over two minutes">' + p.join("") + '</svg></div>';
   }
 
   function panelMarkup(settings, view, run) {

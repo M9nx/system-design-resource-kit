@@ -172,3 +172,7 @@
 .l13-observe { stroke: #16775a; stroke-width: 2.5; }
 .l13-tick { fill: var(--muted); font-size: 13px; font-weight: 640; }
 .l13-field output { white-space: nowrap; }
+
+/* Keep wide tables and timelines scrolling inside their own container on narrow screens */
+.lb-types-scroll { overflow-x: auto; max-width: 100%; }
+.lb-types { max-width: 100%; min-width: 0; }
