@@ -79,11 +79,28 @@
     return '<figure class="sd-figure" data-skill-diagram="seq-invalidation-guard"><figcaption class="sd-caption"><span class="sd-kind">UML Sequence</span> With version guard: UPDATE then DEL, and reject stale v1 refill</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
+
+  function scoreboardTable() {
+    const rows = [
+      ["t1: Initial", "100", "100", "1"],
+      ["t2: Reader misses and loads v1", "100", "Empty (DEL)", "1"],
+      ["t3: Writer updates store & DELs key", "80", "Empty (DEL)", "2"],
+      ["t4: Late refill (guard OFF)", "80", "100 (stale!)", "2"],
+      ["t4: Late refill (guard ON)", "80", "Empty (v1 rejected)", "2"],
+      ["t5: After TTL expires", "80", "Empty -> next GET loads 80", "2"]
+    ];
+    return '<figure class="lb-types" data-skill-diagram="invalidation-scoreboard">' +
+      '<figcaption class="sd-caption"><span class="sd-kind">Table</span> Timeline scoreboard: store, cache and generation</figcaption>' +
+      '<div class="sd-scroll"><table><thead><tr><th scope="col">Time</th><th scope="col">Store</th><th scope="col">Cache</th><th scope="col">Generation</th></tr></thead><tbody>' +
+      rows.map(row => '<tr><th scope="row">' + esc(row[0]) + "</th><td>" + esc(row[1]) + "</td><td>" + esc(row[2]) + "</td><td>" + esc(row[3]) + "</td></tr>").join("") +
+      "</tbody></table></div></figure>";
+  }
+
   function connect(root, row) {
     if (row !== 28 || !root || !globalThis.FlowSim) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
-      walkthrough.insertAdjacentHTML("beforeend", raceDiagram() + guardDiagram());
+      walkthrough.insertAdjacentHTML("beforeend", raceDiagram() + guardDiagram() + scoreboardTable());
     }
   }
 
