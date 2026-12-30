@@ -530,9 +530,9 @@
   function typesTable() {
     const rows = [
       ["DNS routing", "Before the connection, when it answers the DNS query", "The name and its routing policy, such as weighted or failover", "Requests sent to a cached answer until the record expires"],
-      ["Layer 4", "Once per connection, for the life of that connection", "Protocol, addresses and ports, not the HTTP path", "Requests that share one connection, which all go to the chosen target"],
+      ["Layer 4", "Once per connection (per flow for UDP), for the life of that connection", "Protocol, addresses and ports, not the HTTP path", "Requests that share one connection, which all go to the chosen target"],
       ["Layer 7", "Per HTTP request", "The HTTP request, including host and path", "A downstream tier behind the servers it balances"],
-      ["Client-side", "In the client, per RPC", "The backends the client knows about", "Nothing by itself: a policy such as pick_first does not spread RPCs"]
+      ["Client-side", "In the client, per RPC", "The backends the client knows about", "With pick_first, nothing: all RPCs go to one backend. round_robin spreads per RPC."]
     ];
     return '<figure class="lb-types" data-skill-diagram="lb-types">' +
       '<figcaption class="sd-caption"><span class="sd-kind">Table</span> Load balancer types</figcaption>' +
