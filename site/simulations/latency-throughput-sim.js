@@ -47,8 +47,8 @@
 
   function curvesDiagram() {
     const svg = [
-      '<svg class="sd-svg" viewBox="0 0 960 356" role="img" aria-label="Two charts comparing throughput versus offered load and p50/p95 latency versus offered load">',
-      '<rect class="sd-bg" x="0" y="0" width="960" height="356"/>',
+      '<svg class="sd-svg" viewBox="0 0 960 376" role="img" aria-label="Two charts comparing throughput versus offered load and p50/p95 latency versus offered load">',
+      '<rect class="sd-bg" x="0" y="0" width="960" height="376"/>',
 
       // Left chart: Throughput vs offered load
       '<rect class="c4-deploy" x="20" y="18" width="448" height="286" rx="6"/>',
@@ -90,19 +90,20 @@
       // p95 curve
       '<path d="M 548 210 L 664 206 C 728 198, 770 156, 822 96 L 898 92" fill="none" stroke="#c2452d" stroke-width="3.2"/>',
       '<text class="c4-desc" x="748" y="108">p95 tail (400 ms in burst)</text>',
-      '<text class="c4-type" x="748" y="125">[Queue grows -&gt; timeouts/drops]</text>',
+      '<text class="c4-type" x="748" y="125">[Queue grows: timeouts]</text>',
 
-      '<text class="sd-note" x="20" y="334">Averages hide tail latency. The lesson p95 over 12 requests (12th completion = 400 ms) is a teaching sample, not a production percentile.</text>',
+      '<text class="sd-note" x="20" y="332">Averages hide tail latency. The lesson p95 over 12 requests (12th completion = 400 ms)</text>',
+      '<text class="sd-note" x="20" y="354">is a teaching sample, not a production percentile.</text>',
       "</svg>"
     ].join("");
     return '<figure class="sd-figure" data-skill-diagram="charts-latency-throughput"><figcaption class="sd-caption"><span class="sd-kind">Charts</span> Throughput ceiling and p50 / p95 latency under increasing load</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
   const COLUMNS = [
-    { id: "clients", label: "Clients" },
-    { id: "queue", label: "Queue" },
-    { id: "workers", label: "Workers" },
-    { id: "done", label: "Completed" }
+    { id: "clients", label: "Clients", nodeX: 16, nodeWidth: 190 },
+    { id: "queue", label: "Queue", nodeX: 256, nodeWidth: 190 },
+    { id: "workers", label: "Workers", nodeX: 506, nodeWidth: 190 },
+    { id: "done", label: "Completed", nodeX: 754, nodeWidth: 190 }
   ];
 
   function readSettings(root) {
