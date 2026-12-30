@@ -249,6 +249,43 @@
     const form = section.querySelector("[data-lesson-lab-form]");
     const status = section.querySelector("[data-lesson-lab-status]");
 
+    // While the TTL is expired, the lab chart and stats must describe the same
+    // empty cache as the drawing; the lab's own values come back afterwards.
+    let savedLab = null;
+    function labParts() {
+      const output = section.querySelector("[data-lesson-lab-output]");
+      const bar = output?.querySelectorAll(".lesson-bars li")[1];
+      return {
+        label: bar?.querySelector(".bar-label b"),
+        fill: bar?.querySelector(".bar-fill"),
+        dd: output?.querySelectorAll(".lesson-stats dd")[0]
+      };
+    }
+    function showExpiredLab() {
+      const p = labParts();
+      if (!savedLab) {
+        savedLab = {
+          label: p.label?.textContent,
+          size: p.fill?.style.getPropertyValue("--bar-size"),
+          dd: p.dd?.textContent,
+          status: status?.textContent
+        };
+      }
+      if (p.label) p.label.textContent = "Expired (TTL)";
+      if (p.fill) p.fill.style.setProperty("--bar-size", "0%");
+      if (p.dd) p.dd.textContent = "No (expired by TTL)";
+      if (status) status.textContent = "TTL expired: the cached key is gone. The next GET misses and reloads 80 from the store.";
+    }
+    function restoreLab() {
+      if (!savedLab) return;
+      const p = labParts();
+      if (p.label) p.label.textContent = savedLab.label;
+      if (p.fill) p.fill.style.setProperty("--bar-size", savedLab.size);
+      if (p.dd) p.dd.textContent = savedLab.dd;
+      if (status) status.textContent = savedLab.status;
+      savedLab = null;
+    }
+
     function syncScoreboard() {
       const settings = readLabSettings(root);
       const s = computeState(settings, view);
@@ -257,9 +294,8 @@
         ["Cache", s.cacheText],
         ["Generation", "gen " + settings.currentGeneration + " (reader v" + settings.readVersion + ")"]
       ].map(([k, v]) => "<li><b>" + esc(k) + "</b><span>" + esc(v) + "</span></li>").join("");
-      if (view.ttlExpired && status) {
-        status.textContent = "TTL expired: the cached key is gone. The next GET misses and reloads 80 from the store.";
-      }
+      if (view.ttlExpired) showExpiredLab();
+      else restoreLab();
     }
 
     holder.querySelectorAll("[data-inv-order]").forEach(btn => {
@@ -285,6 +321,7 @@
 
     const afterLab = () => queueMicrotask(() => {
       view.ttlExpired = false;
+      savedLab = null;
       const settings = readLabSettings(root);
       view.order = settings.readVersion < settings.currentGeneration ? "before" : "after";
       holder.querySelectorAll("[data-inv-order]").forEach(btn => btn.setAttribute("aria-pressed", btn.dataset.invOrder === view.order ? "true" : "false"));
