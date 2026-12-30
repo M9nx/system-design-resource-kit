@@ -68,6 +68,18 @@ const skillCodingChecks = {
   ] },
   31: { language: "javascript", signature: "function databaseReads(requests, singleFlight)", tests: [
     ["databaseReads(100, false)", "100"], ["databaseReads(100, true)", "1"], ["databaseReads(0, true)", "0"]
+  ] },
+  32: { language: "javascript", signature: "function customerRows(ordersEach)", tests: [
+    ["customerRows(3)", "4"], ["customerRows(0)", "1"], ["customerRows(1)", "2"]
+  ] },
+  35: { language: "javascript", signature: "function splitWriters(mode, regions)", tests: [
+    ["splitWriters('leader', 2)", "1"], ["splitWriters('multi', 2)", "2"], ["splitWriters('leaderless', 3)", "3"]
+  ] },
+  37: { language: "javascript", signature: "function customerPartitions(strategy, months)", tests: [
+    ["customerPartitions('customer', 12)", "1"], ["customerPartitions('month', 12)", "12"], ["customerPartitions('customer', 1)", "1"]
+  ] },
+  38: { language: "javascript", signature: "function clockwiseOwner(key, first, second)", tests: [
+    ["clockwiseOwner(10, 40, 80)", "40"], ["clockwiseOwner(50, 40, 80)", "80"], ["clockwiseOwner(90, 40, 80)", "40"]
   ] }
 };
 

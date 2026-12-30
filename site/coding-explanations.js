@@ -212,6 +212,48 @@ const skillCodingExplanations = {
     "Checks that 100 independent misses make 100 database reads.",
     "Checks that a successful shared refresh makes one database read.",
     "Checks that an empty burst makes no database reads."
+  ],
+  32: [
+    "Takes how many orders belong to the one customer.",
+    "Adds the customer row to that order count.",
+    "Closes the row count.",
+    null,
+    "Checks that 3 orders make 4 rows with the customer.",
+    "Checks that a customer with no orders is still 1 row.",
+    "Checks that 1 order makes 2 rows."
+  ],
+  35: [
+    "Takes the replication mode and how many regions exist.",
+    "Returns 1 when only the primary can write.",
+    "Returns every region for multi-leader and leaderless.",
+    "Closes the writer count.",
+    null,
+    "Checks that a leader-follower split has one writer among 2 regions.",
+    "Checks that multi-leader lets both regions write.",
+    "Checks that leaderless lets all 3 regions coordinate."
+  ],
+  37: [
+    "Takes the partition strategy and how many month partitions exist.",
+    "A customer key keeps that customer's orders on 1 partition.",
+    "A month key touches every month partition in this model.",
+    "Closes the partition count.",
+    null,
+    "Checks that a customer key stays on 1 partition when 12 months exist.",
+    "Checks that a month key touches all 12.",
+    "Checks that a customer key is still 1 partition when only 1 month exists."
+  ],
+  38: [
+    "Takes the key and two node positions.",
+    "Orders the positions so the lower one is known.",
+    "Orders the positions so the higher one is known.",
+    "Returns the lower position when the key is before it.",
+    "Returns the higher position when the key is before it and not before the lower one.",
+    "Wraps to the lower position when the key is past both.",
+    "Closes the owner lookup.",
+    null,
+    "Checks that key 10 belongs to 40.",
+    "Checks that key 50 belongs to 80.",
+    "Checks that key 90 wraps to 40."
   ]
 };
 

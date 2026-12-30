@@ -182,7 +182,7 @@ function loadCodeFeatures() {
   for (const name of [
     "coding-checks.js", "models.js", "simulations/request-flow.js", "scalability.js", "fundamentals.js", "fundamentals-labs.js",
     "networking-models.js", "networking.js", "networking-labs.js", "load-balancing-models.js", "load-balancing.js", "load-balancing-labs.js",
-    "caching-models.js", "caching.js", "caching-labs.js", "lesson-view.js"
+    "caching-models.js", "caching.js", "caching-labs.js", "databases-models.js", "databases.js", "databases-labs.js", "lesson-view.js"
   ]) {
     new Script(readFileSync(join(site, name), "utf8"), { filename: name }).runInContext(context);
   }

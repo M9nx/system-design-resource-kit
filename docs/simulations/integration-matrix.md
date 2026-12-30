@@ -69,6 +69,19 @@ Tier B only. These rates are not the row 5, networking, or load-balancing rates.
 
 The 300 second and 5 minute sample TTLs, the Facebook 10 second lease interval, and the 17,000 and 1,300 queries per second are cited measurements. They are not inputs to these labs.
 
+## Database labs (rows 32, 35, 37, 38)
+
+Tier B only. These inputs are not the row 5, networking, load-balancing, or caching rates. The networking sprite has no empty cell, so each lesson reuses that sheet's gateway cell (`artTile: 6`). The skill-pack figures carry the comparison drawing.
+
+| Skill | Illustrative inputs |
+|-------|---------------------|
+| 32 SQL or session | 4 customers, 3 orders each. Relational one-customer read is 4 rows. Session lookup is 1 key. |
+| 35 Replication | 2 regions. Leader-follower has 1 writer. Multi-leader counts 1 conflict. Leaderless waits for 2 acknowledgements. |
+| 37 Partition key | 4 customers and 12 month partitions. Customer key: 1 and 4 partitions. Month key: 12 and 12. |
+| 38 Consistent hash | Nodes at 40 and 80, keys at 10 and 50, optional node at 30. One of the two keys moves. |
+
+PostgreSQL's 16 MB WAL segment, its "typically under one second" streaming note, Dynamo's common (3, 2, 2), and Cassandra 2.x's 256 tokens per node are cited documentation. They are not lab inputs.
+
 ## Teaching-number isolation (row 5)
 
 | Section | Rates (illustrative) |
