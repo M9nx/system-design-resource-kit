@@ -48,3 +48,34 @@ test("skill 12 simulation syncs with shared/independent design, zone failure and
   await expect(bars.nth(1)).toHaveText("250 requests/s");
   await expect(stats.nth(1)).toHaveText("Below 400 requests/s peak");
 });
+
+test("skill 12 Reset lab restores the independent design, API B and the lab chart", async ({ page }) => {
+  const sim = await openSkill12(page);
+  const bars = page.locator("#simulator .lesson-bars li b");
+  const stats = page.locator("#simulator .lesson-stats dd");
+  const defaults = async () => {
+    await expect(page.locator('[data-spof-design="independent"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-spof-design="shared"]')).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("[data-spof-apib]")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("[data-spof-apib]")).toHaveText("Fail API B (Zone B)");
+    await expect(sim.locator('[data-fs-node="client"]')).toContainText("250/s (below 400 peak)");
+    await expect(sim.locator('[data-fs-node="apiB"]')).not.toHaveClass(/is-down/);
+    await expect(sim.locator('[data-fs-node="dbStandby"]')).toContainText("Promoted (after delay)");
+    await expect(page.locator('[data-lesson-lab-form] [name="failure"]')).toHaveValue("zone");
+    await expect(bars.nth(0)).toHaveText("0 requests/s");
+    await expect(bars.nth(1)).toHaveText("250 requests/s");
+    await expect(stats.nth(1)).toHaveText("Below 400 requests/s peak");
+  };
+  await defaults();
+
+  await page.locator("[data-spof-apib]").click();
+  await expect(sim.locator('[data-fs-node="client"]')).toContainText("0/s (Unavailable)");
+  await page.locator("[data-lesson-lab-reset]").click();
+  await defaults();
+
+  await page.locator('[data-spof-design="shared"]').click();
+  await page.locator("[data-spof-apib]").click();
+  await page.locator('[data-lesson-lab-form] [name="failure"]').selectOption("none");
+  await sim.locator("[data-fs-reset]").click();
+  await defaults();
+});
