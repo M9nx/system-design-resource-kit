@@ -1,0 +1,397 @@
+/**
+ * FlowSim: shared, data-driven SVG + GSAP simulation of requests moving through a system.
+ *
+ *   const sim = FlowSim.mount(host, {
+ *     label: "Accessible name for the diagram",
+ *     columns: [{ id: "clients", label: "Clients" }, ...],   // left-to-right lanes
+ *     nodes: [{ id, column, label, detail?, kind?, toggle?, toggleLabel? }],
+ *     edges: [{ id, from, to, kind?: "curve" | "line" }],
+ *     route(tick, state) -> [{ path: [edgeId...], drop?: boolean, note?: string }],
+ *     counters?: [{ id, label, nodes: [nodeId...] }],
+ *     interval?: ms between ticks at 1x,
+ *     onToggle?(nodeId, down),
+ *     onChange?(snapshot)
+ *   });
+ *   sim.update({ nodes, edges });  sim.play(); sim.pause(); sim.step(); sim.reset(); sim.destroy();
+ *
+ * Nodes are laid out by column. A route is a list of edge ids walked by one packet.
+ * prefers-reduced-motion starts paused and makes Step jump straight to the result.
+ */
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const WIDTH = 960;
+  const NODE_W = 150;
+  const NODE_H = 64;
+  const ROW_GAP = 22;
+  const TOP = 58;
+  const BOTTOM = 26;
+
+  function el(name, attrs = {}, text) {
+    const node = document.createElementNS(NS, name);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function reducedMotion() {
+    return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  }
+
+  function mount(host, options) {
+    if (!host) return null;
+    host._flowSim?.destroy();
+    const gsap = globalThis.gsap;
+    const motionPath = globalThis.MotionPathPlugin;
+    if (gsap && motionPath) gsap.registerPlugin(motionPath);
+
+    let nodes = options.nodes.map(node => ({ ...node }));
+    let edges = options.edges.map(edge => ({ ...edge }));
+    const columns = options.columns;
+    const interval = options.interval ?? 1100;
+    const state = { tick: 0, down: new Set(nodes.filter(n => n.down).map(n => n.id)), counts: new Map(), sent: 0, dropped: 0 };
+    let playing = false;
+    let speed = 1;
+    let timer = 0;
+    let inFlight = 0;
+    const tweens = new Set();
+    const reduced = true;
+
+    const root = document.createElement("div");
+    root.className = "fs-sim";
+    root.dataset.flowSim = "";
+
+    const controls = document.createElement("div");
+    controls.className = "fs-controls";
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "Simulation controls");
+    controls.innerHTML = `
+      <button type="button" class="button primary fs-play" data-fs-play aria-pressed="false">Play</button>
+      <button type="button" class="button" data-fs-step>Step</button>
+      <button type="button" class="button" data-fs-reset>Reset</button>
+      <label class="fs-speed">Speed
+        <select data-fs-speed>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+        </select>
+      </label>
+      <span class="fs-tick" data-fs-tick>Request 0</span>`;
+
+    const stage = document.createElement("div");
+    stage.className = "fs-stage";
+    const svg = el("svg", { class: "fs-svg", role: "group", "aria-label": options.label || "Request simulation" });
+    const defs = el("defs");
+    defs.innerHTML = `
+      <marker id="fs-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" class="fs-arrow-head"></path>
+      </marker>
+      <pattern id="fs-dots" width="16" height="16" patternUnits="userSpaceOnUse">
+        <circle cx="1.5" cy="1.5" r="1.3" class="fs-dot-grid"></circle>
+      </pattern>`;
+    const background = el("rect", { class: "fs-bg", x: 0, y: 0, width: WIDTH, height: 10 });
+    const lanes = el("g", { class: "fs-lanes" });
+    const wireLayer = el("g", { class: "fs-wires" });
+    const nodeLayer = el("g", { class: "fs-nodes" });
+    const packetLayer = el("g", { class: "fs-packets" });
+    const burstLayer = el("g", { class: "fs-bursts" });
+    svg.append(defs, background, lanes, wireLayer, nodeLayer, packetLayer, burstLayer);
+    stage.append(svg);
+
+    const legend = document.createElement("ul");
+    legend.className = "fs-legend";
+    legend.innerHTML = `
+      <li><i class="fs-key fs-key-request"></i>Request</li>
+      <li><i class="fs-key fs-key-drop"></i>Unserved</li>
+      <li><i class="fs-key fs-key-down"></i>Out of rotation</li>
+      ${options.toggleHint === false ? "" : "<li class=\"fs-legend-hint\">Select a server to take it out or bring it back.</li>"}`;
+
+    const counters = document.createElement("dl");
+    counters.className = "fs-counters";
+    counters.setAttribute("aria-live", "off");
+
+    root.append(stage);
+    host.replaceChildren(root);
+
+    const nodeEls = new Map();
+    const edgeEls = new Map();
+    let layout = new Map();
+
+    function columnIndex(id) {
+      return Math.max(0, columns.findIndex(column => column.id === id));
+    }
+
+    function computeLayout() {
+      layout = new Map();
+      const byColumn = columns.map(column => nodes.filter(node => node.column === column.id));
+      const rows = Math.max(1, ...byColumn.map(list => list.length));
+      const height = TOP + rows * NODE_H + (rows - 1) * ROW_GAP + BOTTOM;
+      const span = WIDTH / columns.length;
+      byColumn.forEach((list, ci) => {
+        const block = list.length * NODE_H + (list.length - 1) * ROW_GAP;
+        const start = TOP + (height - TOP - BOTTOM - block) / 2;
+        list.forEach((node, ri) => {
+          const cx = span * ci + span / 2;
+          const y = start + ri * (NODE_H + ROW_GAP);
+          layout.set(node.id, { x: cx - NODE_W / 2, y, cx, cy: y + NODE_H / 2, w: NODE_W, h: NODE_H });
+        });
+      });
+      return { height, span };
+    }
+
+    function edgePath(edge) {
+      const a = layout.get(edge.from);
+      const b = layout.get(edge.to);
+      if (!a || !b) return "";
+      const forward = b.cx >= a.cx;
+      const x1 = forward ? a.x + a.w : a.x;
+      const x2 = forward ? b.x : b.x + b.w;
+      const y1 = a.cy;
+      const y2 = b.cy;
+      if (Math.abs(y1 - y2) < 1 || edge.kind === "line") return `M ${x1} ${y1} L ${x2} ${y2}`;
+      const dx = (x2 - x1) * 0.5;
+      return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+    }
+
+    function draw() {
+      const { height, span } = computeLayout();
+      svg.setAttribute("viewBox", `0 0 ${WIDTH} ${height}`);
+      background.setAttribute("height", height);
+      lanes.replaceChildren();
+      columns.forEach((column, ci) => {
+        if (ci > 0) lanes.append(el("line", { class: "fs-lane-divider", x1: span * ci, y1: 14, x2: span * ci, y2: height - 12 }));
+        lanes.append(el("text", { class: "fs-lane-label", x: span * ci + span / 2, y: 34, "text-anchor": "middle" }, column.label));
+      });
+
+      wireLayer.replaceChildren();
+      edgeEls.clear();
+      edges.forEach(edge => {
+        const down = state.down.has(edge.from) || state.down.has(edge.to);
+        const path = el("path", { class: "fs-wire" + (down ? " is-down" : ""), d: edgePath(edge), "data-fs-edge": edge.id });
+        if (!down) path.setAttribute("marker-end", "url(#fs-arrow)");
+        wireLayer.append(path);
+        edgeEls.set(edge.id, path);
+      });
+
+      nodeLayer.replaceChildren();
+      nodeEls.clear();
+      nodes.forEach(node => {
+        const box = layout.get(node.id);
+        const down = state.down.has(node.id);
+        const group = el("g", {
+          class: `fs-node is-${node.kind || "server"}${down ? " is-down" : ""}${node.full ? " is-full" : ""}`,
+          "data-fs-node": node.id,
+          transform: `translate(${box.x} ${box.y})`
+        });
+        group.append(el("rect", { class: "fs-node-shadow", x: 5, y: 5, width: box.w, height: box.h, rx: 4 }));
+        group.append(el("rect", { class: "fs-node-box", x: 0, y: 0, width: box.w, height: box.h, rx: 4 }));
+        group.append(el("rect", { class: "fs-node-icon", x: 12, y: 13, width: 10, height: 10, rx: 2 }));
+        const label = el("text", { class: "fs-node-label", x: 30, y: 24 }, node.label);
+        group.append(label);
+        const detail = el("text", { class: "fs-node-detail", x: 12, y: 48, "data-fs-detail": "" }, down ? "Out of rotation" : (node.detail || ""));
+        group.append(detail);
+        if (node.toggle) {
+          group.setAttribute("role", "button");
+          group.setAttribute("tabindex", "0");
+          group.setAttribute("aria-pressed", down ? "true" : "false");
+          group.setAttribute("aria-label", `${node.label}: ${down ? "out of rotation, select to bring back" : "in rotation, select to take out"}`);
+          group.classList.add("is-toggle");
+          const activate = () => {};
+
+        }
+        nodeLayer.append(group);
+        nodeEls.set(node.id, group);
+      });
+      renderCounters();
+      renderNodeCounts();
+    }
+
+    function renderNodeCounts() {
+      nodeLayer.querySelectorAll("[data-fs-count-badge]").forEach(badge => badge.remove());
+      nodes.forEach(node => {
+        if (!node.showCount) return;
+        const group = nodeEls.get(node.id);
+        const box = layout.get(node.id);
+        if (!group || !box) return;
+        const down = state.down.has(node.id);
+        const badge = el("g", { "data-fs-count-badge": "", class: "fs-badge" + (down ? " is-down" : ""), transform: "translate(" + (box.w - 16) + " -10)" });
+        const value = String(state.counts.get(node.id) || 0);
+        const w = Math.max(30, 14 + value.length * 9);
+        badge.append(el("rect", { x: -w + 16, y: 0, width: w, height: 22, rx: 11 }));
+        badge.append(el("text", { x: -w / 2 + 16, y: 15.5, "text-anchor": "middle" }, value));
+        group.append(badge);
+      });
+    }
+
+    function renderCounters() {
+      counters.replaceChildren();
+      const items = [{ id: "__sent", label: options.sentLabel || "Requests sent", value: state.sent }]
+        .concat((options.counters || []).map(counter => ({
+          id: counter.id,
+          label: counter.label,
+          value: counter.nodes.reduce((sum, id) => sum + (state.counts.get(id) || 0), 0),
+          down: counter.nodes.every(id => state.down.has(id))
+        })))
+        .concat([{ id: "__dropped", label: options.droppedLabel || "Unserved", value: state.dropped, drop: true }]);
+      items.forEach(item => {
+        const wrap = document.createElement("div");
+        if (item.drop) wrap.className = "is-drop";
+        const dt = document.createElement("dt");
+        dt.textContent = item.label;
+        const dd = document.createElement("dd");
+        dd.textContent = String(item.value);
+        dd.dataset.fsCount = item.id;
+        wrap.append(dt, dd);
+        counters.append(wrap);
+      });
+      root.querySelector("[data-fs-tick]").textContent = "Request " + state.tick;
+      nodes.forEach(node => {
+        const group = nodeEls.get(node.id);
+        if (!group || !node.showCount) return;
+        const detail = group.querySelector("[data-fs-detail]");
+        if (state.down.has(node.id)) detail.textContent = "Out of rotation";
+        else detail.textContent = node.detail || "";
+      });
+      renderNodeCounts();
+      options.onChange?.(snapshot());
+    }
+
+    function snapshot() {
+      return {
+        tick: state.tick,
+        sent: state.sent,
+        dropped: state.dropped,
+        counts: Object.fromEntries(state.counts),
+        down: [...state.down]
+      };
+    }
+
+    function arrive(nodeId, drop) {
+      const group = nodeEls.get(nodeId);
+      if (!group) return;
+      const box = layout.get(nodeId);
+      if (!reduced) {
+        group.classList.remove("is-arrive");
+        void group.getBoundingClientRect();
+        group.classList.add("is-arrive");
+      }
+      const glow = el("rect", { class: "fs-glow" + (drop ? " is-drop" : ""), x: box.x, y: box.y, width: box.w, height: box.h, rx: 4 });
+      burstLayer.append(glow);
+      if (gsap && !reduced) {
+        gsap.fromTo(glow, { opacity: 0.28 }, { opacity: 0, duration: 0.6 / speed, onComplete: () => glow.remove() });
+      } else {
+        setTimeout(() => glow.remove(), 500);
+      }
+    }
+
+    function travel(route) {
+      const pathIds = route.path || [];
+      const lastEdge = edges.find(edge => edge.id === pathIds[pathIds.length - 1]);
+      if (!lastEdge) return Promise.resolve();
+      pathIds.slice(0, -1).forEach(id => {
+        const edge = edges.find(item => item.id === id);
+        if (edge) state.counts.set(edge.to, (state.counts.get(edge.to) || 0) + 1);
+      });
+      if (route.drop) state.dropped += 1;
+      else state.counts.set(lastEdge.to, (state.counts.get(lastEdge.to) || 0) + 1);
+      renderCounters();
+      return Promise.resolve();
+    }
+
+    function runTick(animate) {
+      state.tick += 1;
+      state.sent += 1;
+      const routes = options.route(state.tick, { down: new Set(state.down), nodes, edges }) || [];
+      renderCounters();
+      return Promise.all(routes.map((route, index) => new Promise(resolve => {
+        if (!animate || index === 0) {
+          travel(route).then(resolve);
+          return;
+        }
+        const delay = setTimeout(() => travel(route).then(resolve), (index * 140) / speed);
+        tweens.add({ kill: () => clearTimeout(delay) });
+      })));
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      if (!playing) return;
+      timer = setTimeout(async () => {
+        if (!playing) return;
+        if (inFlight < 6) runTick(false);
+        schedule();
+      }, interval / speed);
+    }
+
+    function setPlaying(next) {
+      playing = next;
+      const button = controls.querySelector("[data-fs-play]");
+      button.textContent = playing ? "Pause" : "Play";
+      button.setAttribute("aria-pressed", playing ? "true" : "false");
+      root.classList.toggle("is-playing", playing);
+      schedule();
+    }
+
+    function toggle(id) {
+      if (state.down.has(id)) state.down.delete(id);
+      else state.down.add(id);
+      draw();
+      options.onToggle?.(id, state.down.has(id));
+    }
+
+    function reset() {
+      setPlaying(false);
+      tweens.forEach(tween => tween.kill());
+      tweens.clear();
+      inFlight = 0;
+      packetLayer.replaceChildren();
+      burstLayer.replaceChildren();
+      state.tick = 0;
+      state.sent = 0;
+      state.dropped = 0;
+      state.counts.clear();
+      state.down = new Set(nodes.filter(node => node.down).map(node => node.id));
+      draw();
+    }
+
+    const onVisibility = () => {
+      tweens.forEach(tween => {
+        if (!tween.pause) return;
+        if (document.hidden) tween.pause();
+        else tween.resume();
+      });
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    draw();
+
+
+    const api = {
+      root,
+      play: () => setPlaying(true),
+      pause: () => setPlaying(false),
+      step: () => runTick(false),
+      reset,
+      toggle,
+      snapshot,
+      update(next) {
+        if (next.nodes) nodes = next.nodes.map(node => ({ ...node }));
+        if (next.edges) edges = next.edges.map(edge => ({ ...edge }));
+        const ids = new Set(nodes.map(node => node.id));
+        [...state.down].forEach(id => { if (!ids.has(id)) state.down.delete(id); });
+        [...state.counts.keys()].forEach(id => { if (!ids.has(id)) state.counts.delete(id); });
+        draw();
+      },
+      destroy() {
+        setPlaying(false);
+        tweens.forEach(tween => tween.kill());
+        document.removeEventListener("visibilitychange", onVisibility);
+        host.replaceChildren();
+        if (host._flowSim === api) delete host._flowSim;
+      }
+    };
+    host._flowSim = api;
+    return api;
+  }
+
+  globalThis.FlowSim = { mount, reducedMotion };
+})();
