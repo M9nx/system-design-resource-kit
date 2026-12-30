@@ -13,7 +13,7 @@ test("skill 28 shows both UML sequence diagrams and the scoreboard table", async
   await expect(page.locator('#walkthrough [data-skill-diagram="seq-invalidation-race"] svg')).toBeVisible();
   await expect(page.locator('#walkthrough [data-skill-diagram="seq-invalidation-race"]')).toContainText("Late SET key = 100");
   await expect(page.locator('#walkthrough [data-skill-diagram="seq-invalidation-guard"] svg')).toBeVisible();
-  await expect(page.locator('#walkthrough [data-skill-diagram="seq-invalidation-guard"]')).toContainText("REJECTED (v1 != gen 2)");
+  await expect(page.locator('#walkthrough [data-skill-diagram="seq-invalidation-guard"]')).toContainText("CAS REJECTED (v1 != gen 2)");
   await expect(page.locator('#walkthrough [data-skill-diagram="invalidation-scoreboard"] table')).toBeVisible();
 });
 
