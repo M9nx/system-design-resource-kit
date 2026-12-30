@@ -19,9 +19,9 @@
   function deploymentDiagram() {
     const p = "av7-deploy";
     const svg = [
-      '<svg class="sd-svg" viewBox="0 0 960 392" role="img" aria-label="C4 Deployment diagram separating API instances for availability, checkout worker with in-flight state for reliability, and replicated durable store in separate locations">',
+      '<svg class="sd-svg" viewBox="0 0 960 412" role="img" aria-label="C4 Deployment diagram separating API instances for availability, checkout worker with in-flight state for reliability, and replicated durable store in separate locations">',
       arrowDefs(p),
-      '<rect class="sd-bg" x="0" y="0" width="960" height="392"/>',
+      '<rect class="sd-bg" x="0" y="0" width="960" height="412"/>',
 
       // Client
       c4Box(20, 128, 150, 96, "client", "Clients", "[100 req sample]", ["Availability:", "98/100 answered"]),
@@ -52,7 +52,8 @@
       c4Box(718, 156, 206, 68, "inventory", "Copy B (Zone 2)", "[Live replica]", ["Survives 1 loss"]),
       c4Box(718, 234, 206, 86, "inventory", "Copy C + Backups", "[Zone 3 · Versioned]", ["Live replication copies", "deletes; versions protect"]),
 
-      '<text class="sd-note" x="20" y="368">Never combine all three into one green/red light: an API restart, a killed checkout worker, and a lost object affect separate guarantees.</text>',
+      '<text class="sd-note" x="20" y="366">Never combine all three into one green/red light: an API restart, a killed checkout worker,</text>',
+      '<text class="sd-note" x="20" y="388">and a lost object affect separate guarantees.</text>',
       "</svg>"
     ].join("");
     return '<figure class="sd-figure" data-skill-diagram="c4-ard-deployment"><figcaption class="sd-caption"><span class="sd-kind">C4 Deployment</span> Separate failure domains: API availability, worker reliability and multi-location durability</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
@@ -106,10 +107,10 @@
   }
 
   const COLUMNS = [
-    { id: "client", label: "Client" },
-    { id: "api", label: "API Server" },
-    { id: "worker", label: "Checkout Worker" },
-    { id: "store", label: "Durable Store" }
+    { id: "client", label: "Client", nodeX: 16, nodeWidth: 200 },
+    { id: "api", label: "API Server", nodeX: 256, nodeWidth: 200 },
+    { id: "worker", label: "Checkout Worker", nodeX: 506, nodeWidth: 200 },
+    { id: "store", label: "Durable Store", nodeX: 744, nodeWidth: 200 }
   ];
 
   function readSettings(root) {
