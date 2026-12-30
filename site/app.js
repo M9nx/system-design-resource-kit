@@ -710,6 +710,7 @@ function skillPage(row) {
   if (illustrated) globalThis.GrpcSim?.connect(main, row);
   if (illustrated) globalThis.CdnSim?.connect(main, row);
   if (illustrated) globalThis.ProxySim?.connect(main, row);
+  if (illustrated) globalThis.LatencyThroughputSim?.connect(main, row);
   if (scalability || illustrated) connectQuizzes(main);
   if (packRecord) stopSkillPack = attachSkillPack(packRecord);
   main.querySelectorAll("[data-jump]").forEach(button => button.addEventListener("click", () => {
