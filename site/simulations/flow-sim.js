@@ -50,11 +50,12 @@
     const interval = options.interval ?? 1100;
     const state = { tick: 0, down: new Set(nodes.filter(n => n.down).map(n => n.id)), counts: new Map(), sent: 0, dropped: 0 };
     let playing = false;
+    let generation = 0;
     let speed = 1;
     let timer = 0;
     let inFlight = 0;
     const tweens = new Set();
-    const reduced = true;
+    const reduced = reducedMotion();
 
     const root = document.createElement("div");
     root.className = "fs-sim";
@@ -109,7 +110,7 @@
     counters.className = "fs-counters";
     counters.setAttribute("aria-live", "off");
 
-    root.append(stage);
+    root.append(stage, legend, counters);
     host.replaceChildren(root);
 
     const nodeEls = new Map();
@@ -283,18 +284,73 @@
       }
     }
 
-    function travel(route) {
+    function travel(route, animate, reached) {
       const pathIds = route.path || [];
+      if (!pathIds.length) return Promise.resolve();
+      const drop = Boolean(route.drop);
+      const routeEdges = pathIds.filter(id => edgeEls.has(id)).map(id => edges.find(edge => edge.id === id));
+      const segments = pathIds.map(id => edgeEls.get(id)).filter(Boolean);
+      if (!segments.length) return Promise.resolve();
+      const packet = el("g", { class: "fs-packet" + (drop ? " is-drop" : "") });
+      packet.append(el("circle", { r: 10 }));
+      packet.append(el("circle", { class: "fs-packet-core", r: 4 }));
+      if (route.note) packet.append(el("text", { y: 4, "text-anchor": "middle" }, route.note));
+      packetLayer.append(packet);
       const lastEdge = edges.find(edge => edge.id === pathIds[pathIds.length - 1]);
-      if (!lastEdge) return Promise.resolve();
-      pathIds.slice(0, -1).forEach(id => {
-        const edge = edges.find(item => item.id === id);
-        if (edge) state.counts.set(edge.to, (state.counts.get(edge.to) || 0) + 1);
+      const finish = () => {
+        packet.remove();
+        if (lastEdge) {
+          if (drop) state.dropped += 1;
+          else state.counts.set(lastEdge.to, (state.counts.get(lastEdge.to) || 0) + 1);
+          arrive(lastEdge.to, drop);
+        }
+        renderCounters();
+      };
+      if (!animate || !gsap || !motionPath) {
+        const end = segments[segments.length - 1];
+        const length = end.getTotalLength();
+        const point = end.getPointAtLength(length * 0.5);
+        packet.setAttribute("transform", `translate(${point.x} ${point.y})`);
+        if (!animate) {
+          routeEdges.slice(0, -1).forEach(edge => {
+            if (edge) state.counts.set(edge.to, (state.counts.get(edge.to) || 0) + 1);
+          });
+          finish();
+          return Promise.resolve();
+        }
+      }
+      inFlight += 1;
+      return new Promise(resolve => {
+        const timeline = gsap.timeline({
+          onComplete: () => {
+            tweens.delete(timeline);
+            inFlight -= 1;
+            finish();
+            resolve();
+          }
+        });
+        tweens.add(timeline);
+        segments.forEach((segment, index) => {
+          const length = segment.getTotalLength();
+          const duration = Math.max(0.3, Math.min(0.8, length / 260)) / speed;
+          if (index === 0) {
+            timeline.fromTo(packet, { opacity: 0 }, { opacity: 1, duration: 0.12 / speed }, 0);
+          }
+          timeline.to(packet, {
+            duration,
+            ease: "none",
+            motionPath: { path: segment, align: segment, alignOrigin: [0.5, 0.5] }
+          }, index === 0 ? 0 : "+=0.04");
+          const edge = routeEdges[index];
+          if (edge && index < segments.length - 1) timeline.call(() => {
+            state.counts.set(edge.to, (state.counts.get(edge.to) || 0) + 1);
+            arrive(edge.to, false);
+            renderCounters();
+            reached?.(edge.to);
+          });
+        });
+        if (drop) timeline.to(packet, { scale: 1.6, opacity: 0, duration: 0.25 / speed, transformOrigin: "50% 50%" });
       });
-      if (route.drop) state.dropped += 1;
-      else state.counts.set(lastEdge.to, (state.counts.get(lastEdge.to) || 0) + 1);
-      renderCounters();
-      return Promise.resolve();
     }
 
     function runTick(animate) {
@@ -302,12 +358,46 @@
       state.sent += 1;
       const routes = options.route(state.tick, { down: new Set(state.down), nodes, edges }) || [];
       renderCounters();
+      const current = generation;
+      const arrivals = routes.map(() => {
+        const waiters = new Set();
+        let resolveAll;
+        const finished = new Promise(resolve => { resolveAll = resolve; });
+        return { waiters, finished, resolveAll };
+      });
       return Promise.all(routes.map((route, index) => new Promise(resolve => {
+        const arrival = arrivals[index];
+        const start = () => {
+          if (current !== generation) {
+            resolve();
+            return;
+          }
+          travel(route, animate, node => {
+            arrival.waiters.forEach(waiter => {
+              if (waiter.node === node) waiter.resolve();
+            });
+          }).then(() => {
+            arrival.resolveAll();
+            resolve();
+          });
+        };
         if (!animate || index === 0) {
-          travel(route).then(resolve);
+          start();
           return;
         }
-        const delay = setTimeout(() => travel(route).then(resolve), (index * 140) / speed);
+        if (route.after) {
+          const previous = arrivals[route.after.index];
+          const arrived = new Promise(done => previous.waiters.add({ node: route.after.node, resolve: done }));
+          Promise.race([arrived, previous.finished]).then(() => {
+            if (current !== generation) {
+              resolve();
+              return;
+            }
+            start();
+          });
+          return;
+        }
+        const delay = setTimeout(start, (route.delay ?? index * 140) / speed);
         tweens.add({ kill: () => clearTimeout(delay) });
       })));
     }
@@ -317,7 +407,7 @@
       if (!playing) return;
       timer = setTimeout(async () => {
         if (!playing) return;
-        if (inFlight < 6) runTick(false);
+        if (inFlight < 6) runTick(!reduced);
         schedule();
       }, interval / speed);
     }
@@ -339,6 +429,7 @@
     }
 
     function reset() {
+      generation += 1;
       setPlaying(false);
       tweens.forEach(tween => tween.kill());
       tweens.clear();
@@ -363,13 +454,13 @@
     document.addEventListener("visibilitychange", onVisibility);
 
     draw();
-
+    setPlaying(true);
 
     const api = {
       root,
       play: () => setPlaying(true),
       pause: () => setPlaying(false),
-      step: () => runTick(false),
+      step: () => runTick(!reduced),
       reset,
       toggle,
       snapshot,
