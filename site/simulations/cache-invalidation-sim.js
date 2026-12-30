@@ -129,12 +129,14 @@
     const stale = outcome.stored === 100;
     const cacheText = view.ttlExpired
       ? "Expired (TTL) — next GET misses"
-      : rejected
+      : view.reloaded
+        ? "80 (fresh)"
+        : rejected
         ? "Empty (v" + settings.readVersion + " rejected)"
         : stale
           ? "100 (STALE refill)"
           : "80 (fresh)";
-    return { ...outcome, rejected, stale, cacheText };
+    return { ...outcome, rejected, stale: stale && !view.ttlExpired && !view.reloaded, cacheText };
   }
 
   function buildGraph(settings, view) {
@@ -144,7 +146,7 @@
       { id: "writer", column: "clients", kind: "client", label: "Writer", detail: "Save 80 (gen " + settings.currentGeneration + ")" },
       { id: "reader", column: "clients", kind: "client", label: "Reader", detail: "Loaded " + s.loaded + " (v" + settings.readVersion + ")" },
       { id: "app", column: "app", kind: "api", label: "App server", detail: orderText + (settings.guard ? " + guard" : "") },
-      { id: "cache", column: "cache", kind: "cache", label: "Cache", detail: s.cacheText, pinned: s.stale && !view.ttlExpired },
+      { id: "cache", column: "cache", kind: "cache", label: "Cache", detail: s.cacheText, pinned: s.stale },
       { id: "db", column: "db", kind: "db", label: "Database", detail: "Store: 80 (gen " + settings.currentGeneration + ")" }
     ];
     const edges = [
@@ -162,8 +164,12 @@
     function route(tick) {
       const settings = readSettings();
       const s = computeState(settings, view);
+      if (view.reloaded) {
+        return [{ path: ["r-a", "a-cache"], note: "HIT 80" }];
+      }
       if (view.ttlExpired) {
         view.ttlExpired = false;
+        view.reloaded = true;
         queueMicrotask(() => {
           redraw();
           onStep?.();
@@ -242,7 +248,7 @@
     scoreboard.setAttribute("aria-label", "Live store, cache and generation scoreboard");
     scoreboard.dataset.invScoreboard = "";
 
-    const view = { order: "before", ttlExpired: false };
+    const view = { order: "before", ttlExpired: false, reloaded: false };
     const sim = mountInvalidationSim(mount, () => readLabSettings(root), view, () => syncScoreboard());
     sim.root.querySelector(".fs-stage").after(scoreboard);
 
@@ -261,7 +267,7 @@
         dd: output?.querySelectorAll(".lesson-stats dd")[0]
       };
     }
-    function showExpiredLab() {
+    function overrideLab(label, size, dd, statusText) {
       const p = labParts();
       if (!savedLab) {
         savedLab = {
@@ -271,10 +277,10 @@
           status: status?.textContent
         };
       }
-      if (p.label) p.label.textContent = "Expired (TTL)";
-      if (p.fill) p.fill.style.setProperty("--bar-size", "0%");
-      if (p.dd) p.dd.textContent = "No (expired by TTL)";
-      if (status) status.textContent = "TTL expired: the cached key is gone. The next GET misses and reloads 80 from the store.";
+      if (p.label) p.label.textContent = label;
+      if (p.fill) p.fill.style.setProperty("--bar-size", size);
+      if (p.dd) p.dd.textContent = dd;
+      if (status) status.textContent = statusText;
     }
     function restoreLab() {
       if (!savedLab) return;
@@ -294,14 +300,22 @@
         ["Cache", s.cacheText],
         ["Generation", "gen " + settings.currentGeneration + " (reader v" + settings.readVersion + ")"]
       ].map(([k, v]) => "<li><b>" + esc(k) + "</b><span>" + esc(v) + "</span></li>").join("");
-      if (view.ttlExpired) showExpiredLab();
-      else restoreLab();
+      if (view.ttlExpired) {
+        overrideLab("Expired (TTL)", "0%", "No (expired by TTL)",
+          "TTL expired: the cached key is gone. The next GET misses and reloads 80 from the store.");
+      } else if (view.reloaded) {
+        overrideLab("80", "80%", "Yes (reloaded 80 after TTL)",
+          "After the TTL expired, the next GET missed and reloaded 80 from the store. The cache is fresh until the next write race.");
+      } else {
+        restoreLab();
+      }
     }
 
     holder.querySelectorAll("[data-inv-order]").forEach(btn => {
       btn.addEventListener("click", () => {
         view.order = btn.dataset.invOrder;
         view.ttlExpired = false;
+        view.reloaded = false;
         holder.querySelectorAll("[data-inv-order]").forEach(other => other.setAttribute("aria-pressed", other === btn ? "true" : "false"));
         const rv = form.elements.namedItem("readVersion");
         const cg = form.elements.namedItem("currentGeneration");
@@ -315,13 +329,14 @@
 
     holder.querySelector("[data-inv-ttl]").addEventListener("click", () => {
       view.ttlExpired = true;
+      view.reloaded = false;
       sim.invalidation.redraw();
       syncScoreboard();
     });
 
     const afterLab = () => queueMicrotask(() => {
       view.ttlExpired = false;
-      savedLab = null;
+      view.reloaded = false;
       const settings = readLabSettings(root);
       view.order = settings.readVersion < settings.currentGeneration ? "before" : "after";
       holder.querySelectorAll("[data-inv-order]").forEach(btn => btn.setAttribute("aria-pressed", btn.dataset.invOrder === view.order ? "true" : "false"));
@@ -329,10 +344,15 @@
       syncScoreboard();
     });
     mount.querySelector("[data-fs-reset]")?.addEventListener("click", afterLab);
-    form.addEventListener("input", afterLab);
+    form.addEventListener("input", () => {
+      savedLab = null;
+      afterLab();
+    });
     form.querySelector("[data-lesson-lab-reset]")?.addEventListener("click", () => {
       view.order = "before";
       view.ttlExpired = false;
+      view.reloaded = false;
+      savedLab = null;
       sim.reset();
       afterLab();
     });
