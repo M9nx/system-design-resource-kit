@@ -1,112 +1,253 @@
 /**
- * Skill 21 (Load balancer types and placement): visual lab simulation.
+ * Skill 21 (Load balancer types and placement): visual lab simulation, C4 Deployment view,
+ * C4 Dynamic view and the load balancer types table.
  * Uses the same placementLoad model and rates as the numeric lab:
  * 120 requests/s per API copy, 2 inventory calls per served API request, 200 calls/s per inventory copy.
+ * The DNS cache length (4 requests) is a teaching value for this simulation only.
  */
 (() => {
   const API_CAP = 120;
   const CALLS_EACH = 2;
   const INVENTORY_CAP = 200;
+  const DNS_TTL = 4;
   const names = index => String.fromCharCode(65 + index);
+  const esc = text => String(text).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 
-  function buildGraph(settings, memory) {
-    const apiCopies = settings.apiCopies;
-    const inventoryCopies = settings.inventoryCopies;
+  const COLUMNS = [
+    { id: "clients", label: "Clients" },
+    { id: "public", label: "Public entry" },
+    { id: "api", label: "API tier" },
+    { id: "internal", label: "Internal entry" },
+    { id: "inventory", label: "Inventory tier" }
+  ];
+
+  function buildGraph(settings, view) {
+    const dns = view.mode === "dns";
     const nodes = [
       { id: "clients", column: "clients", kind: "client", label: "Clients", detail: settings.apiRequests + " requests/s" },
-      { id: "public-lb", column: "public", kind: "balancer", label: "Public LB", detail: "Spreads API calls" }
+      {
+        id: "dns", column: "public", kind: "dns", label: "DNS", quiet: !dns,
+        detail: dns ? (view.pinned === null ? "No answer yet" : "Answer: API " + names(view.pinned) + " · TTL " + view.ttl) : "Not on the request path"
+      },
+      { id: "public-lb", column: "public", kind: "balancer", label: "Public LB", detail: dns ? "Bypassed by DNS answer" : "Spreads API calls", quiet: dns }
     ];
-    for (let i = 0; i < apiCopies; i += 1) {
-      nodes.push({ id: "api-" + i, column: "api", kind: "api", label: "API " + names(i), toggle: true, showCount: true, detail: API_CAP + "/s cap" });
+    for (let i = 0; i < settings.apiCopies; i += 1) {
+      nodes.push({
+        id: "api-" + i, column: "api", kind: "api", label: "API " + names(i), toggle: true, showCount: true,
+        detail: API_CAP + "/s cap", pinned: dns && view.pinned === i
+      });
     }
-    nodes.push({ id: "internal-lb", column: "internal", kind: "balancer", label: "Internal LB", detail: "Spreads inventory" });
-    for (let j = 0; j < inventoryCopies; j += 1) {
+    nodes.push({
+      id: "internal-lb", column: "internal", kind: "balancer", label: "Internal LB",
+      detail: view.internalLb ? "Spreads inventory" : "Off: one address", quiet: !view.internalLb
+    });
+    for (let j = 0; j < settings.inventoryCopies; j += 1) {
       nodes.push({ id: "inv-" + j, column: "inventory", kind: "inventory", label: "Inventory " + names(j), toggle: true, showCount: true, detail: INVENTORY_CAP + "/s cap" });
     }
-    const edges = [{ id: "c-lb", from: "clients", to: "public-lb" }];
-    for (let i = 0; i < apiCopies; i += 1) {
-      edges.push({ id: "lb-api-" + i, from: "public-lb", to: "api-" + i });
-      edges.push({ id: "api-int-" + i, from: "api-" + i, to: "internal-lb" });
+
+    const edges = [
+      { id: "c-dns", from: "clients", to: "dns", dashed: true, quiet: !dns },
+      { id: "dns-c", from: "dns", to: "clients", dashed: true, quiet: !dns },
+      { id: "c-lb", from: "clients", to: "public-lb", quiet: dns }
+    ];
+    for (let i = 0; i < settings.apiCopies; i += 1) {
+      edges.push({ id: "lb-api-" + i, from: "public-lb", to: "api-" + i, quiet: dns });
+      edges.push({ id: "c-api-" + i, from: "clients", to: "api-" + i, quiet: !dns });
+      if (view.internalLb) {
+        edges.push({ id: "api-int-" + i, from: "api-" + i, to: "internal-lb" });
+      } else {
+        edges.push({ id: "api-inv0-" + i, from: "api-" + i, to: "inv-0" });
+      }
     }
-    for (let j = 0; j < inventoryCopies; j += 1) {
-      edges.push({ id: "int-inv-" + j, from: "internal-lb", to: "inv-" + j });
+    if (view.internalLb) {
+      for (let j = 0; j < settings.inventoryCopies; j += 1) {
+        edges.push({ id: "int-inv-" + j, from: "internal-lb", to: "inv-" + j });
+      }
     }
-    memory.apiCopies = apiCopies;
-    memory.inventoryCopies = inventoryCopies;
-    return { nodes, edges };
+    return { columns: COLUMNS, nodes, edges };
   }
 
-  function healthy(prefix, count, down) {
+  function upList(prefix, count, down) {
     const list = [];
     for (let i = 0; i < count; i += 1) if (!down.has(prefix + i)) list.push(i);
     return list;
   }
 
-  // Even split, same rule as the lab: an odd leftover goes to the earlier copy.
-  function share(total, parts, slot) {
-    if (parts <= 0) return 0;
-    const base = Math.floor(total / parts);
-    return base + (slot < total % parts ? 1 : 0);
+  // Same model as placementLoad, with copies that are out of rotation removed,
+  // DNS pinning every request to one API address, and no internal LB sending
+  // every inventory call to one inventory address.
+  function computeLab(settings, view, down) {
+    const dns = view.mode === "dns";
+    const apiUp = upList("api-", settings.apiCopies, down);
+    const invUp = upList("inv-", settings.inventoryCopies, down);
+    let apiCapacity;
+    if (dns) apiCapacity = view.pinned !== null && !down.has("api-" + view.pinned) ? API_CAP : 0;
+    else apiCapacity = apiUp.length * API_CAP;
+    const apiServed = Math.min(settings.apiRequests, apiCapacity);
+    const inventoryDemand = apiServed * CALLS_EACH;
+    let inventoryCapacity;
+    if (view.internalLb) inventoryCapacity = invUp.length * INVENTORY_CAP;
+    else inventoryCapacity = down.has("inv-0") ? 0 : INVENTORY_CAP;
+    const inventoryServed = Math.min(inventoryDemand, inventoryCapacity);
+    return {
+      apiUp: apiUp.length,
+      invUp: invUp.length,
+      apiCapacity,
+      apiServed,
+      inventoryDemand,
+      inventoryCapacity,
+      inventoryServed,
+      inventoryUnserved: inventoryDemand - inventoryServed
+    };
   }
 
-  function mountPlacement(host, readSettings) {
-    const memory = { apiCursor: 0, invCursor: 0, apiCopies: 0, inventoryCopies: 0, window: [] };
+  function statusText(settings, view, down, r) {
+    const dns = view.mode === "dns";
+    const apiCopiesOut = settings.apiCopies - r.apiUp;
+    const invCopiesOut = settings.inventoryCopies - r.invUp;
+    const untouched = !dns && view.internalLb && down.size === 0;
+    if (untouched) {
+      if (r.apiServed < settings.apiRequests) {
+        return "The public group serves " + r.apiServed + " of " + settings.apiRequests + " API requests/s. Inventory then sees " + r.inventoryDemand + " calls/s and leaves " + r.inventoryUnserved + " unserved.";
+      }
+      if (r.inventoryUnserved > 0) {
+        return "The public group serves all " + settings.apiRequests + " API requests/s. " + settings.inventoryCopies + " inventory " + (settings.inventoryCopies === 1 ? "copy finishes " : "copies finish ") + r.inventoryServed + " of " + r.inventoryDemand + " calls/s, so " + r.inventoryUnserved + " calls/s are unserved.";
+      }
+      return "The public group serves all " + settings.apiRequests + " API requests/s. " + settings.inventoryCopies + " inventory " + (settings.inventoryCopies === 1 ? "copy finishes" : "copies finish") + " all " + r.inventoryDemand + " calls/s.";
+    }
+    const parts = [];
+    if (dns) {
+      parts.push(view.pinned === null
+        ? "DNS routing: the client has no answer yet."
+        : "DNS routing sends every request to API " + names(view.pinned) + " until the cached answer expires" + (down.has("api-" + view.pinned) ? ", and API " + names(view.pinned) + " is out of rotation" : "") + ".");
+    } else if (apiCopiesOut) {
+      parts.push(apiCopiesOut + " API " + (apiCopiesOut === 1 ? "copy is" : "copies are") + " out of rotation, so " + r.apiUp + " of " + settings.apiCopies + " API copies take traffic.");
+    }
+    parts.push(r.apiServed < settings.apiRequests
+      ? "The API tier serves " + r.apiServed + " of " + settings.apiRequests + " API requests/s, so " + (settings.apiRequests - r.apiServed) + " requests/s are unserved."
+      : "The API tier serves all " + settings.apiRequests + " API requests/s.");
+    const invWhere = view.internalLb
+      ? (invCopiesOut ? r.invUp + " of " + settings.inventoryCopies + " inventory copies in rotation" : settings.inventoryCopies + " inventory " + (settings.inventoryCopies === 1 ? "copy" : "copies"))
+      : "only Inventory A (internal LB off)";
+    parts.push("Inventory sees " + r.inventoryDemand + " calls/s; " + invWhere + " " + ((!view.internalLb || (r.invUp === 1 && !invCopiesOut && settings.inventoryCopies === 1)) ? "finishes " : "finish ") + r.inventoryServed + " of them" + (r.inventoryUnserved ? ", so " + r.inventoryUnserved + " calls/s are unserved." : "."));
+    return parts.join(" ");
+  }
+
+  function rejectByShare(index, served, total) {
+    if (served >= total) return false;
+    if (served <= 0) return true;
+    return Math.floor(index * served / total) === Math.floor((index - 1) * served / total);
+  }
+
+  function mountPlacement(host, readSettings, view, onChange) {
+    const memory = { apiCursor: 0, invCursor: 0, dnsCursor: 0, lookupCursor: 0, servedCursor: 0 };
     let settings = readSettings();
-    const graph = buildGraph(settings, memory);
+    let down = new Set();
+
+    function refreshDnsDetail() {
+      const detail = host.querySelector('[data-fs-node="dns"] [data-fs-detail]');
+      if (!detail || view.mode !== "dns") return;
+      detail.textContent = view.pinned === null ? "No answer yet" : "Answer: API " + names(view.pinned) + " · TTL " + view.ttl;
+    }
 
     function route(tick, state) {
       settings = readSettings();
-      const down = state.down;
-      const apiUp = healthy("api-", memory.apiCopies, down);
-      const invUp = healthy("inv-", memory.inventoryCopies, down);
-      if (!apiUp.length) return [{ path: ["c-lb"], drop: true }];
-      const apiServed = Math.min(settings.apiRequests, apiUp.length * API_CAP);
-      if (settings.apiRequests > 0 && rejectByShare(tick, apiServed, settings.apiRequests)) {
-        return [{ path: ["c-lb"], drop: true }];
-      }
-      const api = apiUp[memory.apiCursor % apiUp.length];
-      memory.apiCursor += 1;
-      const base = ["c-lb", "lb-api-" + api];
-      if (!invUp.length) return [{ path: base.concat(["api-int-" + api]), drop: true }];
-      const demand = apiServed * CALLS_EACH;
-      const invCapacity = invUp.length * INVENTORY_CAP;
+      down = state.down;
+      const dns = view.mode === "dns";
       const routes = [];
-      for (let call = 0; call < CALLS_EACH; call += 1) {
-        const inv = invUp[memory.invCursor % invUp.length];
-        memory.invCursor += 1;
-        const over = demand > 0 && rejectByShare(memory.invCursor, Math.min(invCapacity, demand), demand);
-        const path = call === 0 ? base.concat(["api-int-" + api, "int-inv-" + inv]) : ["int-inv-" + inv];
-        routes.push({ path, drop: over });
+      if (dns && view.ttl <= 0 && view.pinned !== null) {
+        view.pinned = null;
+        view.lookupShown = false;
       }
+      if (dns && !view.lookupShown && (view.pinned === null || view.ttl === DNS_TTL)) {
+        view.lookupShown = true;
+        routes.push({ path: ["c-dns"], kind: "dns" });
+        routes.push({ path: ["dns-c"], kind: "dns" });
+      }
+      if (dns && view.pinned === null) {
+        const apiUp = upList("api-", settings.apiCopies, down);
+        view.pinned = apiUp.length ? apiUp[memory.dnsCursor++ % apiUp.length] : null;
+        view.ttl = DNS_TTL;
+        view.lookupShown = false;
+        queueMicrotask(() => onChange());
+      }
+      const r = computeLab(settings, view, down);
+      if (dns) view.ttl -= 1;
+
+      const entry = api => dns ? ["c-api-" + api] : ["c-lb", "lb-api-" + api];
+      let api = null;
+      if (dns) {
+        if (view.pinned === null || down.has("api-" + view.pinned) || (settings.apiRequests > 0 && rejectByShare(tick, r.apiServed, settings.apiRequests))) {
+          routes.push({ path: view.pinned === null ? ["c-dns"] : ["c-api-" + view.pinned], drop: true });
+          refreshDnsDetail();
+          return routes;
+        }
+        api = view.pinned;
+      } else {
+        const apiUp = upList("api-", settings.apiCopies, down);
+        if (!apiUp.length || (settings.apiRequests > 0 && rejectByShare(tick, r.apiServed, settings.apiRequests))) {
+          routes.push({ path: ["c-lb"], drop: true });
+          return routes;
+        }
+        api = apiUp[memory.apiCursor % apiUp.length];
+        memory.apiCursor += 1;
+      }
+      const base = entry(api);
+      const invUp = upList("inv-", settings.inventoryCopies, down);
+      for (let call = 0; call < CALLS_EACH; call += 1) {
+        memory.lookupCursor += 1;
+        let path;
+        let targetDown = false;
+        if (view.internalLb) {
+          if (!invUp.length) {
+            path = call === 0 ? base.concat(["api-int-" + api]) : ["api-int-" + api];
+            targetDown = true;
+          } else {
+            const inv = invUp[memory.invCursor % invUp.length];
+            memory.invCursor += 1;
+            path = call === 0 ? base.concat(["api-int-" + api, "int-inv-" + inv]) : ["int-inv-" + inv];
+          }
+        } else {
+          path = call === 0 ? base.concat(["api-inv0-" + api]) : ["api-inv0-" + api];
+          targetDown = down.has("inv-0");
+        }
+        const over = r.inventoryDemand > 0 && rejectByShare(memory.lookupCursor, r.inventoryServed, r.inventoryDemand);
+        routes.push({ path, drop: targetDown || over });
+      }
+      refreshDnsDetail();
       return routes;
     }
 
-    // Spread rejections evenly instead of dropping a block at the end of each window.
-    function rejectByShare(index, served, total) {
-      if (served >= total) return false;
-      if (served <= 0) return true;
-      return Math.floor(index * served / total) === Math.floor((index - 1) * served / total);
-    }
-
+    const graph = buildGraph(settings, view);
     const sim = globalThis.FlowSim.mount(host, {
-      label: "Clients send requests to the public load balancer, which spreads them across API copies. Each served API request makes inventory calls through an internal load balancer.",
-      columns: [
-        { id: "clients", label: "Clients" },
-        { id: "public", label: "Public entry" },
-        { id: "api", label: "API tier" },
-        { id: "internal", label: "Internal entry" },
-        { id: "inventory", label: "Inventory tier" }
-      ],
+      label: "Clients reach the API tier through DNS routing or the public load balancer. Each served API request makes two inventory calls, spread by an internal load balancer when it is on.",
+      columns: graph.columns,
       nodes: graph.nodes,
       edges: graph.edges,
       route,
       counters: [
         { id: "api", label: "Routed to API copies", nodes: Array.from({ length: 8 }, (_, i) => "api-" + i) },
         { id: "inv", label: "Routed to inventory", nodes: Array.from({ length: 8 }, (_, i) => "inv-" + i) }
-      ],      sentLabel: "API requests sent",
+      ],
+      sentLabel: "API requests sent",
       droppedLabel: "Dropped packets",
-      interval: 1000
+      interval: 1000,
+      onToggle: () => {
+        down = new Set(sim.down());
+        onChange();
+      }
     });
+    sim.placement = {
+      view,
+      settings: () => readSettings(),
+      down: () => new Set(sim.down()),
+      result: () => computeLab(readSettings(), view, new Set(sim.down())),
+      resetDns: () => { memory.dnsCursor = 1; },
+      redraw: () => {
+        const graph = buildGraph(readSettings(), view);
+        sim.update(graph);
+      }
+    };
     return sim;
   }
 
@@ -124,9 +265,49 @@
     };
   }
 
+  function formatNumber(value) {
+    return (globalThis.number?.format ?? String)(value);
+  }
+
+  function renderLab(root, settings, view, down) {
+    const output = root.querySelector("#simulator [data-lesson-lab-output]");
+    const status = root.querySelector("[data-lesson-lab-status]");
+    if (!output || !status || output.querySelector(".lesson-chart") === null) return;
+    const r = computeLab(settings, view, down);
+    const scale = Math.max(settings.apiRequests, r.inventoryDemand, 1);
+    const bars = [
+      ["API requests served", r.apiServed],
+      ["Inventory calls served", r.inventoryServed],
+      ["Inventory calls unserved", r.inventoryUnserved]
+    ];
+    output.querySelectorAll(".lesson-bars li").forEach((li, i) => {
+      if (!bars[i]) return;
+      li.querySelector(".bar-label b").textContent = formatNumber(bars[i][1]) + " requests/s";
+      li.querySelector(".bar-fill").style.setProperty("--bar-size", (bars[i][1] * 100 / scale) + "%");
+    });
+    const axis = output.querySelectorAll(".lesson-axis span");
+    if (axis[1]) axis[1].textContent = formatNumber(scale) + " requests/s";
+    const stats = [r.apiCapacity, r.inventoryDemand, r.inventoryCapacity];
+    const units = ["requests/s", "calls/s", "calls/s"];
+    output.querySelectorAll(".lesson-stats dd").forEach((dd, i) => {
+      if (stats[i] !== undefined) dd.textContent = formatNumber(stats[i]) + " " + units[i];
+    });
+    status.textContent = statusText(settings, view, down, r);
+    output.dataset.placementApiCapacity = String(r.apiCapacity);
+  }
+
+  function controlsMarkup() {
+    return '<div class="placement-options" role="group" aria-label="Placement options">' +
+      '<div class="placement-modes" role="group" aria-label="Public entry">' +
+        '<button type="button" class="button" data-placement-mode="http" aria-pressed="true">HTTP load balancer</button>' +
+        '<button type="button" class="button" data-placement-mode="dns" aria-pressed="false">DNS routing</button>' +
+      '</div>' +
+      '<label class="placement-internal"><input type="checkbox" data-placement-internal checked> Internal LB in front of inventory</label>' +
+    '</div>';
+  }
+
   function connect(root, row) {
     if (row !== 21 || !root || !globalThis.FlowSim) return;
-    const walkthrough = root.querySelector("#walkthrough");
     const section = root.querySelector("#simulator");
     const output = section?.querySelector("[data-lesson-lab-output]");
     if (!section || !output || section.querySelector("[data-placement-sim]")) return;
@@ -136,22 +317,71 @@
     const heading = document.createElement("h3");
     heading.textContent = "Watch where each request goes";
     holder.append(heading);
+    
     const mount = document.createElement("div");
     holder.append(mount);
     output.before(holder);
-    const sim = mountPlacement(mount, () => readLabSettings(root));
+
+    const view = { mode: "http", internalLb: true, pinned: null, ttl: 0 };
+    const sim = mountPlacement(mount, () => readLabSettings(root), view, () => syncLab());
     const form = section.querySelector("[data-lesson-lab-form]");
-    const sync = () => {
-      const settings = readLabSettings(root);
-      const graph = buildGraph(settings, {});
-      sim.update(graph);
-      const clients = mount.querySelector('[data-fs-node="clients"] [data-fs-detail]');
-      if (clients) clients.textContent = settings.apiRequests + " requests/s";
-    };
-    form.addEventListener("input", sync);
+
+    function syncLab() {
+      renderLab(root, readLabSettings(root), view, new Set(sim.down()));
+    }
+    function syncGraph() {
+      sim.placement.redraw();
+      syncLab();
+    }
+
+    holder.querySelectorAll("[data-placement-mode]").forEach(button => {
+      button.addEventListener("click", () => {
+        view.mode = button.dataset.placementMode;
+        view.pinned = null;
+        view.ttl = 0;
+        view.lookupShown = false;
+        if (view.mode === "dns") {
+          const up = upList("api-", readLabSettings(root).apiCopies, new Set(sim.down()));
+          view.pinned = up.length ? up[0] : null;
+          sim.placement.resetDns();
+          view.ttl = DNS_TTL;
+        }
+        holder.querySelectorAll("[data-placement-mode]").forEach(other => other.setAttribute("aria-pressed", other === button ? "true" : "false"));
+        sim.reset();
+        syncGraph();
+        if (!globalThis.FlowSim.reducedMotion()) sim.play();
+      });
+    });
+    holder.querySelector("[data-placement-internal]").addEventListener("change", event => {
+      view.internalLb = event.target.checked;
+      syncGraph();
+    });
+
+    const afterLab = () => queueMicrotask(() => {
+      sim.placement.redraw();
+      syncLab();
+    });
+    mount.querySelector("[data-fs-reset]")?.addEventListener("click", () => queueMicrotask(() => {
+      if (view.mode === "dns") {
+        const up = upList("api-", readLabSettings(root).apiCopies, new Set(sim.down()));
+        view.pinned = up.length ? up[0] : null;
+        view.ttl = DNS_TTL;
+        view.lookupShown = false;
+        sim.placement.resetDns();
+        sim.placement.redraw();
+      }
+      syncLab();
+    }));
+    form.addEventListener("input", afterLab);
     form.querySelector("[data-lesson-lab-reset]")?.addEventListener("click", () => {
+      view.mode = "http";
+      view.internalLb = true;
+      view.pinned = null;
+      view.ttl = 0;
+      holder.querySelectorAll("[data-placement-mode]").forEach(other => other.setAttribute("aria-pressed", other.dataset.placementMode === "http" ? "true" : "false"));
+      holder.querySelector("[data-placement-internal]").checked = true;
       sim.reset();
-      sync();
+      afterLab();
     });
   }
 
