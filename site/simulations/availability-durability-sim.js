@@ -105,12 +105,175 @@
     return '<figure class="sd-figure" data-skill-diagram="uml-checkout-state"><figcaption class="sd-caption"><span class="sd-kind">UML State Machine</span> One checkout run: running, completed, or interrupted</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
+  const COLUMNS = [
+    { id: "client", label: "Client" },
+    { id: "api", label: "API Server" },
+    { id: "worker", label: "Checkout Worker" },
+    { id: "store", label: "Durable Store" }
+  ];
+
+  function readSettings(root) {
+    const form = root.querySelector("[data-lesson-lab-form]");
+    const failed = Math.min(100, Math.max(0, Number(form?.elements.namedItem("failed")?.valueAsNumber) || 0));
+    const interrupted = Math.min(20, Math.max(0, Number(form?.elements.namedItem("interrupted")?.valueAsNumber) || 0));
+    const lost = Math.min(100, Math.max(0, Number(form?.elements.namedItem("lost")?.valueAsNumber) || 0));
+    return { failed, interrupted, lost };
+  }
+
+  function buildGraph(s, view) {
+    const [avail, rel, dur] = globalThis.serviceOutcomes
+      ? globalThis.serviceOutcomes(s.failed, s.interrupted, s.lost)
+      : [100 - s.failed, 5 * (20 - s.interrupted), 100 - s.lost];
+    const nodes = [
+      { id: "client", column: "client", kind: "client", label: "Clients", detail: (100 - s.failed) + "/100 reqs ok" },
+      { id: "api", column: "api", kind: "api", label: "API Server", detail: view.lastAction === "restart" ? "Restarted (" + avail + "% avail)" : "Accepting (" + avail + "% avail)" },
+      { id: "worker", column: "worker", kind: "dns", label: "Checkout worker", detail: (20 - s.interrupted) + "/20 runs (" + rel + "% rel)", pinned: view.lastAction === "kill" },
+      { id: "copyA", column: "store", kind: "db", label: "Store Copy A", detail: (100 - s.lost) + "/100 objects (" + dur + "%)" },
+      { id: "copyB", column: "store", kind: "db", label: "Store Copy B", detail: "Independent location" },
+      { id: "copyC", column: "store", kind: "db", label: "Store Copy C", detail: view.copyCDown ? "Location lost (A+B ok)" : "Independent location", down: view.copyCDown }
+    ];
+    const edges = [
+      { id: "c-a", from: "client", to: "api" },
+      { id: "a-w", from: "api", to: "worker" },
+      { id: "w-sA", from: "worker", to: "copyA" },
+      { id: "w-sB", from: "worker", to: "copyB" },
+      { id: "w-sC", from: "worker", to: "copyC", dashed: view.copyCDown }
+    ];
+    return { columns: COLUMNS, nodes, edges };
+  }
+
+  function mountIncidentSim(host, root, view) {
+    let sim;
+    const initial = buildGraph(readSettings(root), view);
+
+    function route() {
+      if (view.lastAction === "restart") {
+        return [
+          { path: ["c-a"], note: "503", drop: true },
+          { path: ["c-a", "a-w", "w-sA"], note: "OK", delay: 240 }
+        ];
+      }
+      if (view.lastAction === "kill") {
+        return [
+          { path: ["c-a", "a-w"], note: "KILL", drop: true },
+          { path: ["c-a", "a-w", "w-sA"], note: "RETRY", delay: 280 }
+        ];
+      }
+      if (view.lastAction === "delete") {
+        return [
+          { path: ["c-a", "a-w", "w-sA"], note: "DEL", drop: true },
+          { path: ["w-sB"], note: "DEL", drop: true, delay: 140 }
+        ];
+      }
+      const pkts = [
+        { path: ["c-a", "a-w", "w-sA"], note: "SAVE" },
+        { path: ["c-a", "a-w", "w-sB"], note: "REPL", delay: 160 }
+      ];
+      if (!view.copyCDown) pkts.push({ path: ["c-a", "a-w", "w-sC"], note: "REPL", delay: 280 });
+      return pkts;
+    }
+
+    sim = globalThis.FlowSim.mount(host, {
+      ...initial,
+      route,
+      label: "Incident simulation separating availability, reliability and durability",
+      sentLabel: "Events stepped",
+      dropLabel: "Interrupted / failed",
+      toggleHint: false,
+      legendHint: "Each fault button changes only the guarantee it affects."
+    });
+
+    function redraw() {
+      sim.update(buildGraph(readSettings(root), view));
+    }
+    sim.incident = { redraw };
+    return sim;
+  }
+
+  function controlsMarkup() {
+    return '<div class="placement-options" role="group" aria-label="Inject targeted incidents">' +
+      '<button type="button" class="button" data-ard-action="restart">Restart API (+2 failed reqs)</button>' +
+      '<button type="button" class="button" data-ard-action="kill">Kill worker mid-checkout (+1 interrupted)</button>' +
+      '<button type="button" class="button" data-ard-action="copy">Lose Copy C (redundant)</button>' +
+      '<button type="button" class="button" data-ard-action="delete">Unbacked delete (+1 lost object)</button>' +
+      '<button type="button" class="button" data-ard-action="reset">Reset sample (98/100, 17/20, 99/100)</button>' +
+    "</div>" +
+    '<dl class="fs-counters" style="margin-bottom:.6rem" data-ard-trio>' +
+      '<div><dt>Availability (request-based)</dt><dd data-ard-avail>98% (98/100)</dd></div>' +
+      '<div><dt>Reliability (uninterrupted)</dt><dd data-ard-rel>85% (17/20)</dd></div>' +
+      '<div><dt>Durability (objects recovered)</dt><dd data-ard-dur>99% (99/100)</dd></div>' +
+    "</dl>";
+  }
+
   function connect(root, row) {
     if (row !== 7 || !root) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
       walkthrough.insertAdjacentHTML("beforeend", deploymentDiagram() + ninesTable() + stateMachineDiagram());
     }
+    const section = root.querySelector("#simulator");
+    const output = section?.querySelector("[data-lesson-lab-output]");
+    const form = section?.querySelector("[data-lesson-lab-form]");
+    if (!section || !output || !form || !globalThis.FlowSim || section.querySelector("[data-ard-sim]")) return;
+
+    const view = { copyCDown: false, lastAction: "normal" };
+    const holder = document.createElement("div");
+    holder.className = "placement-sim";
+    holder.dataset.ardSim = "";
+    holder.innerHTML = '<h3>Trigger one failure at a time and watch the three counters disagree</h3>' +
+      '<p class="meta">Restarting the API drops request availability; killing a worker interrupts a checkout (a retry later does not undo it); losing one redundant copy keeps objects intact while an unbacked delete reduces durability.</p>' +
+      controlsMarkup() +
+      '<div data-ard-host></div>';
+    output.before(holder);
+
+    const sim = mountIncidentSim(holder.querySelector("[data-ard-host]"), root, view);
+    const availEl = holder.querySelector("[data-ard-avail]");
+    const relEl = holder.querySelector("[data-ard-rel]");
+    const durEl = holder.querySelector("[data-ard-dur]");
+    const copyBtn = holder.querySelector('[data-ard-action="copy"]');
+
+    function sync() {
+      const s = readSettings(root);
+      const [avail, rel, dur] = globalThis.serviceOutcomes
+        ? globalThis.serviceOutcomes(s.failed, s.interrupted, s.lost)
+        : [100 - s.failed, 5 * (20 - s.interrupted), 100 - s.lost];
+      availEl.textContent = avail + "% (" + (100 - s.failed) + "/100)";
+      relEl.textContent = rel + "% (" + (20 - s.interrupted) + "/20)";
+      durEl.textContent = dur + "% (" + (100 - s.lost) + "/100)";
+      copyBtn.setAttribute("aria-pressed", String(view.copyCDown));
+      copyBtn.textContent = view.copyCDown ? "Restore Copy C" : "Lose Copy C (redundant)";
+      sim.incident.redraw();
+    }
+
+    holder.querySelectorAll("[data-ard-action]").forEach(btn => btn.addEventListener("click", () => {
+      const act = btn.dataset.ardAction;
+      const s = readSettings(root);
+      if (act === "restart") {
+        view.lastAction = "restart";
+        form.elements.namedItem("failed").value = String(Math.min(100, s.failed + 2));
+      } else if (act === "kill") {
+        view.lastAction = "kill";
+        form.elements.namedItem("interrupted").value = String(Math.min(20, s.interrupted + 1));
+      } else if (act === "copy") {
+        view.copyCDown = !view.copyCDown;
+        view.lastAction = "normal";
+        sync();
+        return;
+      } else if (act === "delete") {
+        view.lastAction = "delete";
+        form.elements.namedItem("lost").value = String(Math.min(100, s.lost + 1));
+      } else if (act === "reset") {
+        view.copyCDown = false;
+        view.lastAction = "normal";
+        form.elements.namedItem("failed").value = "2";
+        form.elements.namedItem("interrupted").value = "3";
+        form.elements.namedItem("lost").value = "1";
+      }
+      form.dispatchEvent(new Event("input", { bubbles: true }));
+    }));
+
+    form.addEventListener("input", sync);
+    sync();
   }
 
   globalThis.AvailabilityDurabilitySim = { connect };
