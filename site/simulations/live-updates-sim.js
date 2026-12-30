@@ -140,10 +140,10 @@
       ["WebSocket", "One HTTP handshake, then frames", "Frames on the open connection", "1"]
     ];
     return '<figure class="sd-figure lb-types" data-skill-diagram="l17-exchanges">' +
-      '<figcaption class="sd-caption"><span class="sd-kind">Table</span> HTTP exchanges in the default 60 s session</figcaption><table>' +
+      '<figcaption class="sd-caption"><span class="sd-kind">Table</span> HTTP exchanges in the default 60 s session</figcaption><div class="lb-types-scroll" tabindex="0"><table>' +
       '<thead><tr><th scope="col">Design</th><th scope="col">Server updates</th><th scope="col">Messages from the browser</th><th scope="col">HTTP exchanges</th></tr></thead><tbody>' +
       rows.map(r => '<tr><th scope="row">' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>').join("") +
-      '</tbody></table></figure>';
+      '</tbody></table></div></figure>';
   }
 
   // ---------- simulation ----------

@@ -173,3 +173,7 @@
 .l17-card ul { margin: 0 0 .4rem; padding-left: 1.1rem; font-size: .86rem; }
 .l17-card p { margin: 0; }
 .l17-key { margin: .6rem 0 0; font-size: .86rem; color: var(--muted); }
+
+/* Keep comparison tables scrolling inside their own container on narrow screens */
+.lb-types-scroll { overflow-x: auto; max-width: 100%; }
+.lb-types { max-width: 100%; min-width: 0; }
