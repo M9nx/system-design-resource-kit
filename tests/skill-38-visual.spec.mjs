@@ -113,3 +113,55 @@ test("skill 38 lab chart, stats and status follow the drawing in virtual-nodes m
   await expect(page.locator("#simulator .lesson-stats dd")).toHaveText(["30", "80"]);
   await expect(page.locator("[data-lesson-lab-status]")).toHaveText("Key 10 moves from 40 to 30. Key 50 stays at 80.");
 });
+
+test("skill 38 chart, stats and status include key 90 when node 40 is removed", async ({ page }) => {
+  await openSkill38(page);
+  await page.locator("[data-h38-add]").uncheck();
+  await page.locator("[data-h38-remove]").check();
+  await page.locator("[data-h38-k90]").check();
+  await expect(result(page)).toContainText("Key 90 moves from Node 40 to Node 80.");
+  await expect(result(page)).toContainText("2 of 3 keys moved.");
+  await expect(bars(page)).toHaveText(["2 keys", "1 keys"]);
+  await expect(page.locator("#simulator .lesson-chart figcaption")).toHaveText("Keys on this three-key ring");
+  await expect(page.locator("#simulator .lesson-stats dt")).toHaveText(["Owner of 10", "Owner of 50", "Owner of 90"]);
+  await expect(page.locator("#simulator .lesson-stats dd")).toHaveText(["80", "80", "80"]);
+  await expect(page.locator("[data-lesson-lab-status]")).toHaveText("Key 10 moves from 40 to 80. Key 50 stays at 80. Key 90 moves from 40 to 80.");
+
+  await page.locator("[data-h38-remove]").uncheck();
+  await expect(bars(page)).toHaveText(["0 keys", "3 keys"]);
+  await expect(page.locator("#simulator .lesson-stats dd")).toHaveText(["40", "80", "40"]);
+  await expect(page.locator("[data-lesson-lab-status]")).toHaveText("Key 10 stays at 40. Key 50 stays at 80. Key 90 stays at 40.");
+
+  await page.locator("[data-h38-add]").check();
+  await expect(bars(page)).toHaveText(["2 keys", "1 keys"]);
+  await expect(page.locator("#simulator .lesson-stats dd")).toHaveText(["30", "80", "30"]);
+  await expect(page.locator("[data-lesson-lab-status]")).toHaveText("Key 10 moves from 40 to 30. Key 50 stays at 80. Key 90 moves from 40 to 30.");
+
+  await page.locator("[data-h38-k90]").uncheck();
+  await expect(bars(page)).toHaveText(["1 keys", "1 keys"]);
+  await expect(page.locator("#simulator .lesson-chart figcaption")).toHaveText("Keys on this two-key ring");
+  await expect(page.locator("#simulator .lesson-stats dd")).toHaveText(["30", "80"]);
+  await expect(page.locator("[data-lesson-lab-status]")).toHaveText("Key 10 moves from 40 to 30. Key 50 stays at 80.");
+});
+
+test("skill 38 chart, stats and status include key 90 in virtual-nodes mode", async ({ page }) => {
+  await openSkill38(page);
+  await page.locator("[data-h38-vnode]").check();
+  await page.locator("[data-h38-k90]").check();
+  await expect(result(page)).toContainText("Key 90 stays at B 95.");
+  await expect(bars(page)).toHaveText(["1 keys", "2 keys"]);
+  await expect(page.locator("#simulator .lesson-stats dd")).toHaveText(["C 12", "B 65", "B 95"]);
+  await expect(page.locator("[data-lesson-lab-status]")).toHaveText("Key 10 moves from A 15 to C 12. Key 50 stays at B 65. Key 90 stays at B 95.");
+
+  await page.locator("[data-h38-add]").uncheck();
+  await page.locator("[data-h38-remove]").check();
+  await expect(bars(page)).toHaveText(["1 keys", "2 keys"]);
+  await expect(page.locator("#simulator .lesson-stats dd")).toHaveText(["B 30", "B 65", "B 95"]);
+  await expect(page.locator("[data-lesson-lab-status]")).toHaveText("Key 10 moves from A 15 to B 30. Key 50 stays at B 65. Key 90 stays at B 95.");
+
+  await page.locator("[data-lesson-lab-reset]").click();
+  await expect(page.locator("[data-h38-k90]")).not.toBeChecked();
+  await expect(bars(page)).toHaveText(["1 keys", "1 keys"]);
+  await expect(page.locator("#simulator .lesson-stats dd")).toHaveText(["30", "80"]);
+  await expect(page.locator("[data-lesson-lab-status]")).toHaveText("Key 10 moves from 40 to 30. Key 50 stays at 80.");
+});
