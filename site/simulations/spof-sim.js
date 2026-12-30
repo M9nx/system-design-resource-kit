@@ -291,16 +291,26 @@
     form.addEventListener("change", sync);
     // Reset lab (form.reset) fires no input event; restore design and API B toggles and redraw.
     function restoreDefaults() {
+      if (resetLabForm) {
+        form.reset();
+        form.dispatchEvent(new Event("input", { bubbles: true }));
+      }
       state.design = "independent";
       state.apiBDown = false;
       sync();
     }
+    // FlowSim Reset only rewinds the animation, so also put the lab inputs back to their defaults.
+    let resetLabForm = false;
     function afterResetClick(event) {
       const target = event.target instanceof Element ? event.target : null;
       if (!target || !target.closest("[data-lesson-lab-reset], [data-fs-reset]")) return;
+      resetLabForm = Boolean(target.closest("[data-fs-reset]"));
       restoreDefaults();
       queueMicrotask(restoreDefaults);
-      requestAnimationFrame(restoreDefaults);
+      requestAnimationFrame(() => {
+        restoreDefaults();
+        resetLabForm = false;
+      });
     }
     section.addEventListener("click", afterResetClick);
     sync();
