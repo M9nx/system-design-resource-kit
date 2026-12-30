@@ -262,6 +262,61 @@
     return sim;
   }
 
+  // ---------- diagrams ----------
+
+  function dynamicDiagram() {
+    const lanes = [
+      ["Client", "[Person]", 96, "is-client"],
+      ["Public LB", "[Load balancer]", 288, "is-balancer"],
+      ["API copy", "[Container]", 480, "is-api"],
+      ["Internal LB", "[Load balancer]", 672, "is-balancer"],
+      ["Inventory copy", "[Container]", 864, "is-inventory"]
+    ];
+    const messages = [
+      [136, 0, 1, ["1. API request"]],
+      [210, 1, 2, ["2. Forward to", "one API copy"]],
+      [304, 2, 3, ["3. Inventory call", "(1 of 2)"]],
+      [374, 3, 4, ["4. Forward to an", "inventory copy"]],
+      [434, 2, 3, ["5. Inventory call", "(2 of 2)"]],
+      [506, 3, 4, ["6. Forward to an", "inventory copy"]]
+    ];
+    const x = i => lanes[i][2];
+    const p = [];
+    p.push('<rect class="sd-bg" x="0" y="0" width="960" height="610"></rect>');
+
+    p.push('<rect class="sd-frame" x="314" y="234" width="630" height="294" rx="3"></rect>');
+    p.push('<path class="sd-frame-tab" d="M314 234 h146 v26 h-134 l-12 -12 z"></path>');
+
+    lanes.forEach(([label, type, cx, kind]) => {
+      p.push('<line class="sd-life" x1="' + cx + '" y1="84" x2="' + cx + '" y2="542"></line>');
+      p.push('<rect class="sd-head-shadow" x="' + (cx - 78) + '" y="22" width="164" height="62" rx="4"></rect>');
+      p.push('<rect class="sd-head ' + kind + '" x="' + (cx - 82) + '" y="18" width="164" height="62" rx="4"></rect>');
+      p.push('<text class="sd-head-label" x="' + cx + '" y="44" text-anchor="middle">' + label + '</text>');
+      p.push('<text class="c4-type" x="' + cx + '" y="66" text-anchor="middle">' + type + '</text>');
+    });
+    const starts = [118, 136, 210, 304, 374];
+    starts.forEach((start, i) => {
+      p.push('<rect class="sd-activation ' + lanes[i][3] + '" x="' + (x(i) - 7) + '" y="' + start + '" width="14" height="' + (520 - start) + '"></rect>');
+    });
+    messages.forEach(([y, from, to, lines]) => {
+      p.push('<line class="sd-msg" x1="' + (x(from) + 7) + '" y1="' + y + '" x2="' + (x(to) - 10) + '" y2="' + y + '" marker-end="url(#c4dyn-head)"></line>');
+      lines.forEach((line, i) => {
+        const ly = y - 11 - (lines.length - 1 - i) * 19;
+        p.push('<text class="sd-msg-label" x="' + ((x(from) + x(to)) / 2) + '" y="' + ly + '" text-anchor="middle">' + esc(line) + '</text>');
+      });
+    });
+    p.push('<text class="sd-frame-label" x="324" y="252">loop [2 calls]</text>');
+    p.push('<text class="sd-note" x="480" y="570" text-anchor="middle">300 API requests/s reach the API tier. Each served request makes 2 inventory calls, so inventory sees 600 calls/s.</text>');
+    p.push('<text class="sd-note" x="480" y="594" text-anchor="middle">The public LB spreads only the API requests. Inventory needs its own spreading.</text>');
+    return '<figure class="sd-figure" data-skill-diagram="c4-dynamic">' +
+      '<figcaption class="sd-caption"><span class="sd-kind">C4 dynamic</span> One API request and its two inventory calls</figcaption>' +
+      '<div class="sd-scroll"><svg class="sd-svg" viewBox="0 0 960 610" role="img" aria-labelledby="c4dyn-title c4dyn-desc">' +
+      '<title id="c4dyn-title">C4 dynamic view: a client request goes through the public load balancer to one API copy, which makes two inventory calls through the internal load balancer</title>' +
+      '<desc id="c4dyn-desc">1. The client sends an API request to the public load balancer. 2. The public load balancer forwards it to one API copy. 3 and 4. The API copy makes its first inventory call through the internal load balancer. 5 and 6. It makes its second inventory call the same way. 300 API requests per second become 600 inventory calls per second.</desc>' +
+      '<defs><marker id="c4dyn-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="sd-arrow-filled"></path></marker></defs>' +
+      p.join("") + '</svg></div></figure>';
+  }
+
   function readLabSettings(root) {
     const form = root.querySelector("[data-lesson-lab-form]");
     const read = (key, fallback) => {
@@ -319,6 +374,10 @@
 
   function connect(root, row) {
     if (row !== 21 || !root || !globalThis.FlowSim) return;
+    const walkthrough = root.querySelector("#walkthrough");
+    if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
+      walkthrough.insertAdjacentHTML("beforeend", dynamicDiagram());
+    }
     const section = root.querySelector("#simulator");
     const output = section?.querySelector("[data-lesson-lab-output]");
     if (!section || !output || section.querySelector("[data-placement-sim]")) return;
