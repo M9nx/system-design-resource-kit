@@ -171,3 +171,33 @@
 .fs-node.is-failopen .fs-node-box { stroke: #8d2527; stroke-width: 3.5; }
 .fs-node.is-failopen .fs-node-detail { fill: #8d2527; font-weight: 760; }
 .fs-key-failopen { border-radius: 2px; background: var(--blue); border-color: #8d2527; border-width: 3px; }
+
+/* Skill 32: SQL versus NoSQL selection */
+.er-box { stroke: var(--ink); stroke-width: 2.5; fill: var(--white); }
+.er-box.is-customers { fill: var(--blue); }
+.er-box.is-orders { fill: var(--mint); }
+.er-title { fill: var(--ink); font-size: 18px; font-weight: 820; }
+.er-attr { fill: var(--ink); font-size: 15px; font-weight: 620; font-family: var(--mono); }
+.er-attr.is-key { font-weight: 800; text-decoration: underline; }
+.er-line { stroke: var(--ink); stroke-width: 2; }
+.er-rel { stroke: var(--ink); stroke-width: 2.4; fill: none; }
+.er-card { fill: var(--ink); font-size: 15px; font-weight: 800; }
+.kv-cell { stroke: var(--ink); stroke-width: 2; fill: var(--white); }
+.kv-cell.is-key { fill: var(--yellow); }
+.kv-cell.is-value { fill: var(--paper); }
+.kv-text { fill: var(--ink); font-size: 15px; font-weight: 680; font-family: var(--mono); }
+.kv-head { fill: var(--muted); font-size: 14px; font-weight: 760; }
+.db32-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin: .8rem 0 0; }
+.db32-store { border: var(--edge); background: var(--white); padding: .6rem .7rem; }
+.db32-store.is-idle { opacity: .45; }
+.db32-store h4 { margin: 0 0 .4rem; font-size: .95rem; }
+.db32-store table { width: 100%; border-collapse: collapse; font: 600 .82rem var(--mono); margin: 0 0 .5rem; }
+.db32-store caption { text-align: left; font: 760 .82rem system-ui, sans-serif; padding: 0 0 .2rem; }
+.db32-store th, .db32-store td { border: 1.5px solid var(--ink); padding: .15rem .4rem; text-align: left; }
+.db32-store th { background: var(--paper); }
+.db32-store tr.is-lit td { background: var(--yellow); font-weight: 800; }
+.db32-store tr.is-rejected td { background: var(--coral); text-decoration: line-through; }
+.db32-scroll { max-height: 260px; overflow: auto; }
+.db32-result { margin: .7rem 0 0; font-weight: 700; }
+.db32-select { display: inline-flex; align-items: center; gap: .4rem; font-weight: 680; }
+.db32-select select { min-height: 2.4rem; }
