@@ -152,7 +152,7 @@
         path: ["c-lb", "lb-" + pool],
         drop,
         kind: image ? "image" : "orders",
-        tag: (image ? "/images" : "/orders") + (r.two ? " · c" + (second ? 2 : 1) : "")
+        tag: r.two ? "c" + (second ? 2 : 1) : ""
       }];
     }
 
