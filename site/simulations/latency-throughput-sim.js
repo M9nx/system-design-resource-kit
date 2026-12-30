@@ -249,6 +249,20 @@
     }));
 
     form.addEventListener("input", () => syncPresets());
+    // form.reset() fires no input event, so redraw from the restored defaults after Reset lab.
+    // The FlowSim Reset button clears its own counters; also return the wave view to the start.
+    function restoreDefaults() {
+      sim.burst.resetWave();
+      syncPresets();
+    }
+    function afterResetClick(event) {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || !target.closest("[data-lesson-lab-reset], [data-fs-reset]")) return;
+      restoreDefaults();
+      queueMicrotask(restoreDefaults);
+      requestAnimationFrame(restoreDefaults);
+    }
+    section.addEventListener("click", afterResetClick);
     syncPresets();
   }
 
