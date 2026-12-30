@@ -16,6 +16,7 @@ test("skill 32 shows the ER diagram, the key-value map and the comparison table"
   const diagram = page.locator('[data-skill-diagram="db32-model"]');
   await expect(diagram).toBeVisible();
   await expect(diagram).toContainText("customer_id (FK)");
+  await expect(diagram).toContainText("NOT NULL");
   await expect(diagram).toContainText("orders.customer_id references customers.id");
   await expect(diagram).toContainText("session:4");
   const table = page.locator('[data-skill-diagram="db32-compare"]');

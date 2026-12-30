@@ -40,7 +40,7 @@
 
   function modelDiagram() {
     const W = 960;
-    const H = 330;
+    const H = 336;
     const p = [];
     p.push('<rect class="sd-bg" x="0" y="0" width="' + W + '" height="' + H + '"></rect>');
     p.push('<line class="l23-split" x1="560" y1="16" x2="560" y2="314" stroke="var(--ink)" stroke-dasharray="6 6" opacity=".5"></line>');
@@ -48,7 +48,7 @@
     p.push('<text class="c4-deploy-title" x="760" y="36" text-anchor="middle">Key-value store</text>');
 
     p.push(erBox(40, 70, 190, "customers", [["id (PK)", true], ["name", false]], "is-customers"));
-    p.push(erBox(350, 70, 190, "orders", [["id (PK)", true], ["customer_id (FK)", true]], "is-orders"));
+    p.push(erBox(350, 70, 190, "orders", [["id (PK)", true], ["customer_id (FK)", true], ["NOT NULL", false]], "is-orders"));
     // one-to-many: customers 1 ----< orders
     p.push('<path class="er-rel" d="M 230 112 L 350 112"></path>');
     // one side: a single bar; many side: a crow's foot
@@ -56,10 +56,10 @@
     p.push('<path class="er-rel" d="M 332 112 L 350 100 M 332 112 L 350 112 M 332 112 L 350 124"></path>');
     p.push('<text class="er-card" x="252" y="104" text-anchor="middle">1</text>');
     p.push('<text class="er-card" x="326" y="100" text-anchor="middle">*</text>');
-    p.push('<text class="sd-note" x="290" y="200" text-anchor="middle">orders.customer_id references customers.id</text>');
-    p.push('<text class="sd-note" x="290" y="224" text-anchor="middle">A foreign key requires the customer row to exist.</text>');
-    p.push('<text class="sd-note" x="290" y="262" text-anchor="middle">A read of one customer joins that customer row</text>');
-    p.push('<text class="sd-note" x="290" y="284" text-anchor="middle">with the order rows that name it.</text>');
+    p.push('<text class="sd-note" x="290" y="228" text-anchor="middle">orders.customer_id references customers.id</text>');
+    p.push('<text class="sd-note" x="290" y="250" text-anchor="middle">customer_id is NOT NULL and must match an existing customer.</text>');
+    p.push('<text class="sd-note" x="290" y="288" text-anchor="middle">A read of one customer joins that customer row</text>');
+    p.push('<text class="sd-note" x="290" y="310" text-anchor="middle">with the order rows that name it.</text>');
 
     const kx = 610;
     const vx = 760;
@@ -91,7 +91,7 @@
       ["One customer", "Reads the customer row and that customer's order rows: 1 + orders per customer.", "Reads 1 session key."],
       ["Every customer", "Reads every customer row and every order row.", "Reads one session key per customer."],
       ["Related rows", "A join pairs the customer row with the order rows whose customer_id matches.", "No join. The value is whatever was stored under the key."],
-      ["Write check", "A foreign key rejects an order whose customer_id names no customer row.", "The key is chosen by the application. The store does not check another record."]
+      ["Write check", "customer_id is NOT NULL, and a foreign key rejects an order whose customer_id names no customer row.", "The key is chosen by the application. The store does not check another record."]
     ];
     return '<figure class="sd-figure lb-types" data-skill-diagram="db32-compare">' +
       '<figcaption class="sd-caption"><span class="sd-kind">Table</span> Relational read versus key lookup</figcaption><table>' +
@@ -156,7 +156,7 @@
     if (!lit) {
       result = "Press Step to send the request.";
     } else if (view.insert && !session) {
-      result = "Insert rejected: customer_id " + (settings.customers + 1) + " does not appear in customers. The foreign key keeps orders tied to existing customers.";
+      result = "Insert rejected: customer_id " + (settings.customers + 1) + " does not appear in customers. customer_id is NOT NULL, so the foreign key keeps every order tied to an existing customer.";
     } else if (session) {
       result = one
         ? "Session lookup for customer " + target + " opened 1 key."
