@@ -329,7 +329,6 @@
     heading.textContent = "Watch where each request goes";
     holder.append(heading);
     holder.insertAdjacentHTML("beforeend", controlsMarkup());
-    holder.querySelector("[data-placement-internal]").closest("label").hidden = true;
     const mount = document.createElement("div");
     holder.append(mount);
     output.before(holder);
