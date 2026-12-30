@@ -89,6 +89,7 @@
       <button type="button" class="button primary fs-play" data-fs-play aria-pressed="false">Play</button>
       <button type="button" class="button" data-fs-step>Step</button>
       <button type="button" class="button" data-fs-reset>Reset</button>
+      ${options.probe ? '<button type="button" class="button" data-fs-probe>' + (options.probe.label || "Probe") + "</button>" : ""}
       <label class="fs-speed">Speed
         <select data-fs-speed>
           <option value="0.5">0.5×</option>
@@ -397,6 +398,10 @@
       const lastEdge = edges.find(edge => edge.id === pathIds[pathIds.length - 1]);
       const finish = () => {
         packet.remove();
+        if (route.background) {
+          if (lastEdge) arrive(lastEdge.to, drop);
+          return;
+        }
         if (lastEdge) {
           if (drop) state.dropped += 1;
           else state.counts.set(lastEdge.to, (state.counts.get(lastEdge.to) || 0) + 1);
@@ -410,7 +415,7 @@
         const point = end.getPointAtLength(length * 0.5);
         packet.setAttribute("transform", `translate(${point.x} ${point.y})`);
         if (!animate) {
-          routeEdges.slice(0, -1).forEach(edge => {
+          if (!route.background) routeEdges.slice(0, -1).forEach(edge => {
             if (edge) state.counts.set(edge.to, (state.counts.get(edge.to) || 0) + 1);
           });
           finish();
@@ -440,7 +445,7 @@
             motionPath: { path: segment, align: segment, alignOrigin: [0.5, 0.5] }
           }, index === 0 ? 0 : "+=0.04");
           const edge = routeEdges[index];
-          if (edge && index < segments.length - 1) timeline.call(() => {
+          if (edge && index < segments.length - 1 && !route.background) timeline.call(() => {
             state.counts.set(edge.to, (state.counts.get(edge.to) || 0) + 1);
             arrive(edge.to, false);
             renderCounters();
@@ -510,6 +515,29 @@
       }, interval / speed);
     }
 
+    // Probes run on their own clock, separate from request ticks.
+    let probeTimer = 0;
+    let probeTick = 0;
+    function scheduleProbe() {
+      clearTimeout(probeTimer);
+      if (!playing || !options.probe) return;
+      probeTimer = setTimeout(() => {
+        if (!playing) return;
+        runProbe(!reduced);
+        scheduleProbe();
+      }, (options.probe.interval ?? interval) / speed);
+    }
+
+    function runProbe(animate) {
+      if (!options.probe) return Promise.resolve();
+      probeTick += 1;
+      const routes = options.probe.route(probeTick, { down: new Set(state.down), nodes, edges }) || [];
+      const current = generation;
+      return Promise.all(routes.map(route => travel({ ...route, background: true }, animate))).then(() => {
+        if (current === generation) options.probe.onDone?.(probeTick);
+      });
+    }
+
     function setPlaying(next) {
       playing = next;
       const button = controls.querySelector("[data-fs-play]");
@@ -517,6 +545,7 @@
       button.setAttribute("aria-pressed", playing ? "true" : "false");
       root.classList.toggle("is-playing", playing);
       schedule();
+      scheduleProbe();
     }
 
     function toggle(id) {
@@ -535,6 +564,7 @@
       packetLayer.replaceChildren();
       burstLayer.replaceChildren();
       state.tick = 0;
+      probeTick = 0;
       state.sent = 0;
       state.dropped = 0;
       state.counts.clear();
@@ -548,10 +578,12 @@
       runTick(!reduced);
     });
     controls.querySelector("[data-fs-reset]").addEventListener("click", reset);
+    controls.querySelector("[data-fs-probe]")?.addEventListener("click", () => runProbe(!reduced));
     controls.querySelector("[data-fs-speed]").addEventListener("change", event => {
       speed = Number(event.target.value) || 1;
       tweens.forEach(tween => tween.timeScale?.(speed));
       schedule();
+      scheduleProbe();
     });
 
     const onVisibility = () => {
@@ -591,6 +623,7 @@
       },
       destroy() {
         setPlaying(false);
+        clearTimeout(probeTimer);
         tweens.forEach(tween => tween.kill());
         document.removeEventListener("visibilitychange", onVisibility);
         host.replaceChildren();
