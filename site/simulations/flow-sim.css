@@ -148,3 +148,30 @@
 .fs-key-probe { background: #6250ba; border-radius: 2px; }
 .fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
 .fs-node.is-full .fs-node-box { stroke: #8d2527; }
+
+/* Skill 18: gRPC call types, byte table and message simulation */
+.l18-msg { font-size: 13px; }
+.l18-note { font-size: 14px; }
+.l18-lane { fill: var(--ink); font-size: 16px; font-weight: 820; }
+.l18-side { fill: var(--ink); font-size: 13px; font-weight: 650; }
+.l18-controls { display: flex; gap: .8rem; margin: .6rem 0; font-weight: 700; }
+.l18-controls select { font: inherit; padding: .25rem .4rem; border: var(--edge); background: var(--white); }
+.l18-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .8rem; margin: .8rem 0 0; }
+.l18-rpc, .l18-message { border: var(--edge); background: var(--white); padding: .6rem .7rem; }
+.l18-rpc h4, .l18-message h4 { margin: 0 0 .4rem; font-size: .95rem; }
+.l18-rpc p, .l18-message p { margin: 0 0 .3rem; }
+.l18-message ul { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .3rem; }
+.l18-message li { display: flex; justify-content: space-between; gap: .6rem; border: 1.5px solid var(--ink); padding: .2rem .45rem; font-size: .86rem; }
+.l18-message li.is-field { background: var(--mint); }
+.l18-message li.is-omitted { background: var(--coral); }
+.l18-bytes { display: flex; flex-wrap: wrap; gap: .3rem; }
+.l18-bytes span { border: 1.5px solid var(--ink); padding: .2rem .45rem; font-family: ui-monospace, monospace; font-size: .84rem; }
+.l18-prefix { background: var(--yellow); }
+.l18-field { background: var(--mint); }
+.l18-wire { font-size: .86rem; color: var(--muted); }
+.fs-key-reply { background: #2f5fd0; }
+.fs-packet.is-reply circle:not(.fs-packet-core) { fill: #2f5fd0; }
+
+/* Keep comparison tables scrolling inside their own container on narrow screens */
+.lb-types-scroll { overflow-x: auto; max-width: 100%; }
+.lb-types { max-width: 100%; min-width: 0; }
