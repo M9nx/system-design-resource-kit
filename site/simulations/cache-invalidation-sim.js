@@ -1,0 +1,91 @@
+/* Skill 28: UML sequence diagrams and animated simulation for cache invalidation. */
+(() => {
+  const esc = value => String(value).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+  const LANES = [
+    { id: "writer", label: "Writer", kind: "client", x: 95 },
+    { id: "reader", label: "Reader", kind: "client", x: 265 },
+    { id: "app", label: "App", kind: "api", x: 455 },
+    { id: "cache", label: "Cache", kind: "health", x: 655 },
+    { id: "db", label: "Database", kind: "inventory", x: 855 }
+  ];
+
+  function seqDefs(prefix) {
+    return '<defs>' +
+      '<marker id="' + prefix + '-solid" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" class="sd-arrow-filled"/></marker>' +
+      '<marker id="' + prefix + '-open" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" class="sd-arrow-open"/></marker>' +
+    "</defs>";
+  }
+
+  function laneX(id) {
+    return LANES.find(l => l.id === id).x;
+  }
+
+  function seqShell(prefix, height, aria, messages, footer) {
+    const heads = LANES.map(l => {
+      const w = 132;
+      const x = l.x - w / 2;
+      return '<g>' +
+        '<rect class="sd-head-shadow" x="' + (x + 4) + '" y="22" width="' + w + '" height="42" rx="4"/>' +
+        '<rect class="sd-head is-' + l.kind + '" x="' + x + '" y="18" width="' + w + '" height="42" rx="4"/>' +
+        '<text class="sd-head-label" x="' + l.x + '" y="45" text-anchor="middle">' + esc(l.label) + "</text>" +
+        '<line class="sd-life" x1="' + l.x + '" y1="60" x2="' + l.x + '" y2="' + (height - 44) + '"/>' +
+      "</g>";
+    }).join("");
+
+    const msgs = messages.map(m => {
+      const x1 = laneX(m.from);
+      const x2 = laneX(m.to);
+      const mid = (x1 + x2) / 2;
+      const marker = m.reply ? prefix + "-open" : prefix + "-solid";
+      const cls = "sd-msg" + (m.reply ? " is-reply" : "");
+      return '<g>' +
+        '<line class="' + cls + '" x1="' + x1 + '" y1="' + m.y + '" x2="' + x2 + '" y2="' + m.y + '" marker-end="url(#' + marker + ')"/>' +
+        '<text class="sd-msg-label" x="' + mid + '" y="' + (m.y - 8) + '" text-anchor="middle">' + esc(m.label) + "</text>" +
+      "</g>";
+    }).join("");
+
+    return '<svg class="sd-svg" viewBox="0 0 960 ' + height + '" role="img" aria-label="' + esc(aria) + '">' +
+      seqDefs(prefix) +
+      '<rect class="sd-bg" x="0" y="0" width="960" height="' + height + '"/>' +
+      heads +
+      msgs +
+      '<text class="sd-note" x="28" y="' + (height - 16) + '">' + esc(footer) + "</text>" +
+    "</svg>";
+  }
+
+  function raceDiagram() {
+    const svg = seqShell("inv28-race", 408, "UML sequence diagram showing a stale cache refill race without a version guard", [
+      { from: "writer", to: "cache", y: 102, label: "1. DEL key (before DB update)" },
+      { from: "reader", to: "cache", y: 146, label: "2. GET key (miss)" },
+      { from: "app", to: "db", y: 190, label: "3. SELECT price -> 100 (v1)" },
+      { from: "db", to: "reader", y: 230, label: "4. returns old 100 (v1)", reply: true },
+      { from: "writer", to: "db", y: 274, label: "5. UPDATE price = 80 (gen 2)" },
+      { from: "reader", to: "cache", y: 318, label: "6. Late SET key = 100 (STALE!)" }
+    ], "Without a guard, deleting first lets a concurrent reader load 100 and write it back after the store already has 80.");
+    return '<figure class="sd-figure" data-skill-diagram="seq-invalidation-race"><figcaption class="sd-caption"><span class="sd-kind">UML Sequence</span> Race without guard: late reader refills stale 100</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
+  }
+
+  function guardDiagram() {
+    const svg = seqShell("inv28-guard", 452, "UML sequence diagram showing a version guard rejecting a stale cache refill", [
+      { from: "reader", to: "cache", y: 102, label: "1. GET key (miss)" },
+      { from: "reader", to: "db", y: 146, label: "2. SELECT -> 100 (v1)" },
+      { from: "writer", to: "db", y: 190, label: "3. UPDATE price = 80 (gen 2)" },
+      { from: "writer", to: "cache", y: 234, label: "4. DEL key (generation = 2)" },
+      { from: "reader", to: "cache", y: 278, label: "5. SET 100 (v1 == gen 2?)" },
+      { from: "cache", to: "reader", y: 318, label: "6. REJECTED (v1 != gen 2)", reply: true },
+      { from: "app", to: "db", y: 362, label: "7. Next reader misses -> loads 80 (v2) -> SET 80" }
+    ], "A delete cannot remove a refill that has not happened yet. Checking version == generation rejects the stale SET.");
+    return '<figure class="sd-figure" data-skill-diagram="seq-invalidation-guard"><figcaption class="sd-caption"><span class="sd-kind">UML Sequence</span> With version guard: UPDATE then DEL, and reject stale v1 refill</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
+  }
+
+  function connect(root, row) {
+    if (row !== 28 || !root || !globalThis.FlowSim) return;
+    const walkthrough = root.querySelector("#walkthrough");
+    if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
+      walkthrough.insertAdjacentHTML("beforeend", raceDiagram() + guardDiagram());
+    }
+  }
+
+  globalThis.CacheInvalidationSim = { connect };
+})();
