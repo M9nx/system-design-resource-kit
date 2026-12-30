@@ -61,3 +61,44 @@ test("skill 17 follows the lab when polls time out and when the browser sends no
   await expect(page.locator(".l17-poll")).toHaveCount(12);
   await expect(bars(page)).toHaveText(["18 exchanges", "7 exchanges", "1 exchanges"]);
 });
+
+test("skill 17 Reset lab restores the drawing, counters, timeline and chart to the defaults", async ({ page }) => {
+  const sim = await openSkill17(page);
+  await setNumber(page, "events", 20);
+  await setNumber(page, "timeout", 15);
+  await setNumber(page, "outgoing", 0);
+  for (let k = 0; k < 4; k++) await sim.locator("[data-fs-step]").click();
+  await expect(sim.locator(".fs-counters dd").first()).toHaveText("4");
+  await expect(card(page, "lp")).toHaveText("6");
+
+  await page.locator("[data-lesson-lab-reset]").click();
+  await expect(page.locator('#simulator input[name="events"]')).toHaveValue("5");
+  await expect(page.locator('#simulator input[name="outgoing"]')).toHaveValue("6");
+  await expect(sim.locator(".fs-counters dd")).toHaveText(["0", "0", "0"]);
+  await expect(sim.locator("[data-fs-tick]")).toHaveText("Step 0");
+  await expect(details(page)).toContainText(["6 messages to send", "12 poll starts", "1 stream request", "1 handshake", "11 events before 60 s"]);
+  await expect(page.locator(".l17-poll")).toHaveCount(12);
+  await expect(page.locator(".l17-poll.is-timeout")).toHaveCount(0);
+  await expect(card(page, "lp")).toHaveText("18");
+  await expect(card(page, "sse")).toHaveText("7");
+  await expect(card(page, "ws")).toHaveText("1");
+  await expect(bars(page)).toHaveText(["18 exchanges", "7 exchanges", "1 exchanges"]);
+  await expect(stats(page)).toHaveText(["11", "12", "6"]);
+});
+
+test("skill 17 diagrams stay inside their own scroll container at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSkill17(page);
+  const scroll = page.locator('[data-skill-diagram="l17-exchanges"] .lb-types-scroll');
+  await expect(scroll).toHaveCSS("overflow-x", "auto");
+  // The page can already be wider than 390 px because of the code editor, so compare with the diagrams removed.
+  const widths = await page.evaluate(() => {
+    const withDiagrams = document.documentElement.scrollWidth;
+    const figures = [...document.querySelectorAll("#walkthrough [data-skill-diagram]")];
+    figures.forEach(f => { f.style.display = "none"; });
+    const withoutDiagrams = document.documentElement.scrollWidth;
+    figures.forEach(f => { f.style.display = ""; });
+    return { withDiagrams, withoutDiagrams };
+  });
+  expect(widths.withDiagrams).toBe(widths.withoutDiagrams);
+});
