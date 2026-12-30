@@ -57,8 +57,8 @@
       '<text class="c4-desc" x="730" y="204">refresh (not a lock).</text>',
       '<text class="c4-type" x="730" y="236">[Lock safety]</text>',
       '<text class="c4-desc" x="730" y="256">Lock TTL must outlast worst</text>',
-      '<text class="c4-desc" x="730" y="274">DB read; cold cache restarts</text>',
-      '<text class="c4-desc" x="730" y="292">trigger the exact same herd.</text>',
+      '<text class="c4-desc" x="730" y="274">DB read. A cold cache misses</text>',
+      '<text class="c4-desc" x="730" y="292">many keys; lock = 1 read/key.</text>',
       '<text class="sd-note" x="22" y="352">Single-flight lock: one miss takes the lock and reads the DB while the remaining 99 wait and read the refilled key.</text>',
       "</svg>"
     ].join("");
