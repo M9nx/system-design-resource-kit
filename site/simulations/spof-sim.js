@@ -200,7 +200,10 @@
     });
 
     function redraw() {
-      sim.update(buildGraph(readFailure(root), state));
+      const graph = buildGraph(readFailure(root), state);
+      sim.update(graph);
+      const cur = new Set(sim.down());
+      graph.nodes.forEach(n => { if (Boolean(n.down) !== cur.has(n.id)) sim.toggle(n.id); });
     }
     sim.spof = { redraw };
     return sim;
@@ -252,14 +255,14 @@
       const st = computeState(failure, state);
       const bars = output.querySelectorAll(".lesson-bars li");
       const stats = output.querySelectorAll(".lesson-stats dd");
-      const statusEl = output.querySelector("[data-lesson-lab-status]");
+      const statusEl = section.querySelector("[data-lesson-lab-status]");
       if (state.apiBDown && bars.length >= 2 && stats.length >= 2) {
         const sharedCap = (st.entryADown || st.dbPrimaryDown) ? 0 : st.healthyApis * 250;
         const indepCap = st.healthyApis * 250;
         bars[0].querySelector("b").textContent = sharedCap + " requests/s";
-        bars[0].querySelector("i").style.width = (sharedCap / 500 * 100) + "%";
+        bars[0].querySelector(".bar-fill")?.style.setProperty("--bar-size", (sharedCap / 500 * 100) + "%");
         bars[1].querySelector("b").textContent = indepCap + " requests/s";
-        bars[1].querySelector("i").style.width = (indepCap / 500 * 100) + "%";
+        bars[1].querySelector(".bar-fill")?.style.setProperty("--bar-size", (indepCap / 500 * 100) + "%");
         stats[0].textContent = sharedCap === 0 ? "Checkout unavailable" : "Checkout can run";
         stats[1].textContent = indepCap === 0 ? "Checkout unavailable" : (indepCap < 400 ? "Below 400 requests/s peak" : "Can meet 400 requests/s peak");
         if (statusEl) statusEl.textContent = indepCap === 0
