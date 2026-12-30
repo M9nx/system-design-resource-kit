@@ -32,14 +32,14 @@ test("skill 8 simulation syncs with link split, round-trip time and CP/AP policy
   await page.locator("[data-cap-split]").click();
   await expect(sim.locator('[data-fs-node="link"]')).toHaveClass(/is-down/);
   await expect(sim.locator('[data-fs-node="buyer"]')).toContainText("No ack (refused)");
-  await expect(sim.locator('[data-fs-node="regB"]')).toContainText("Refused (cannot verify)");
+  await expect(sim.locator('[data-fs-node="regB"]')).toContainText("Refused (unverified)");
   await expect(bars.nth(0)).toHaveText("No acknowledgment");
   await expect(stats.nth(0)).toHaveText("Refused under this policy");
 
   // Switch to AP/Local during split -> A acks in 20 ms, B still shows 2
   await page.locator('[data-cap-policy="ap"]').click();
   await expect(sim.locator('[data-fs-node="buyer"]')).toContainText("20 ms (local ack)");
-  await expect(sim.locator('[data-fs-node="regB"]')).toContainText("2 seats (conflict risk!)");
+  await expect(sim.locator('[data-fs-node="regB"]')).toContainText("2 seats (conflict!)");
   await expect(bars.nth(1)).toHaveText("20 ms");
   await expect(stats.nth(1)).toHaveText("2 available seats");
 });
@@ -63,7 +63,7 @@ test("skill 8 Reset lab restores the healthy link, CP policy and lab chart", asy
   await page.locator("[data-cap-split]").click();
   await page.locator('[data-cap-policy="ap"]').click();
   await expect(sim.locator('[data-fs-node="link"]')).toHaveClass(/is-down/);
-  await expect(sim.locator('[data-fs-node="regB"]')).toContainText("2 seats (conflict risk!)");
+  await expect(sim.locator('[data-fs-node="regB"]')).toContainText("2 seats (conflict!)");
   await page.locator("[data-lesson-lab-reset]").click();
   await defaults();
 
