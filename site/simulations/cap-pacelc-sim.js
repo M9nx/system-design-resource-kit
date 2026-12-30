@@ -122,7 +122,7 @@
         { from: "regA", to: "buyer", y: 184, label: "No ack / refused (fast error != availability)", reply: true },
         { from: "reader", to: "regB", y: 210, label: "Read seats -> Refused (cannot verify)" },
         { from: "buyer", to: "regA", y: 290, label: "Reserve seat -> A acks locally in 20 ms (seats=1)" },
-        { from: "reader", to: "regB", y: 332, label: "Read seats -> B still shows 2 (both sides can sell last seat)", reply: true }
+        { from: "reader", to: "regB", y: 332, label: "B still shows 2 (last seat can be sold twice)", reply: true }
       ],
       "Under CP, both regions cannot sell the last seat. Under AP, both sides stay available but risk conflicting sales."
     );
