@@ -130,11 +130,26 @@
     return '<figure class="sd-figure" data-skill-diagram="c4-write-behind"><figcaption class="sd-caption"><span class="sd-kind">C4 Dynamic</span> Write-behind (write-back): write cache now, flush DB later</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
+
+  function valuesTable() {
+    const rows = [
+      ["Cache-aside (after write)", "Empty (DEL key)", "80", "No — DB already has 80; next read misses and loads 80"],
+      ["Write-through (after ack)", "80", "80", "No — DB committed 80 before ack (not atomic if SET fails)"],
+      ["Write-behind (before flush)", "80 (dirty)", "100", "Yes — cache holds the only copy of 80 until flush"],
+      ["Write-behind (after flush)", "80", "80", "No — async flush wrote 80 to the durable store"]
+    ];
+    return '<figure class="lb-types" data-skill-diagram="cache-strategy-values">' +
+      '<figcaption class="sd-caption"><span class="sd-kind">Table</span> Cache value and store value after writing 100 -> 80</figcaption>' +
+      '<div class="sd-scroll"><table><thead><tr><th scope="col">Strategy &amp; moment</th><th scope="col">Cache value</th><th scope="col">Store value</th><th scope="col">Lost if cache fails?</th></tr></thead><tbody>' +
+      rows.map(row => '<tr><th scope="row">' + esc(row[0]) + "</th><td>" + esc(row[1]) + "</td><td>" + esc(row[2]) + "</td><td>" + esc(row[3]) + "</td></tr>").join("") +
+      "</tbody></table></div></figure>";
+  }
+
   function connect(root, row) {
     if (row !== 26 || !root || !globalThis.FlowSim) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
-      walkthrough.insertAdjacentHTML("beforeend", cacheAsideDiagram() + writeThroughDiagram() + writeBehindDiagram());
+      walkthrough.insertAdjacentHTML("beforeend", cacheAsideDiagram() + writeThroughDiagram() + writeBehindDiagram() + valuesTable());
     }
   }
 
