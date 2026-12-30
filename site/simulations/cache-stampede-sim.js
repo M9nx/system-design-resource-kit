@@ -65,11 +65,74 @@
     return '<figure class="sd-figure" data-skill-diagram="c4-stampede-singleflight"><figcaption class="sd-caption"><span class="sd-kind">C4 Dynamic</span> Single-flight lock: 1 winner reads the DB while 99 wait</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
+
+  function sequenceAndBarDiagram() {
+    const p = "cs31-seq";
+    const lanes = [
+      { id: "c1", label: "Client 1", kind: "client", x: 74 },
+      { id: "c2", label: "Client 2", kind: "client", x: 196 },
+      { id: "c3", label: "Client 3", kind: "client", x: 318 },
+      { id: "cache", label: "Cache", kind: "health", x: 454 },
+      { id: "db", label: "Database", kind: "inventory", x: 590 }
+    ];
+    const lx = id => lanes.find(l => l.id === id).x;
+    const heads = lanes.map(l => {
+      const w = 104;
+      const x = l.x - w / 2;
+      return "<g>" +
+        '<rect class="sd-head-shadow" x="' + (x + 4) + '" y="22" width="' + w + '" height="38" rx="4"/>' +
+        '<rect class="sd-head is-' + l.kind + '" x="' + x + '" y="18" width="' + w + '" height="38" rx="4"/>' +
+        '<text class="sd-head-label" style="font-size:15px" x="' + l.x + '" y="42" text-anchor="middle">' + esc(l.label) + "</text>" +
+        '<line class="sd-life" x1="' + l.x + '" y1="56" x2="' + l.x + '" y2="328"/>' +
+      "</g>";
+    }).join("");
+    const msgs = [
+      { from: "c1", to: "cache", y: 94, label: "1. GET (miss) -> wins lock" },
+      { from: "c2", to: "cache", y: 132, label: "2. GET (locked) -> wait" },
+      { from: "c3", to: "cache", y: 168, label: "3. GET (locked) -> wait" },
+      { from: "c1", to: "db", y: 206, label: "4. 1 SELECT (only winner)" },
+      { from: "c1", to: "cache", y: 246, label: "5. SET key + release lock" },
+      { from: "cache", to: "c2", y: 286, label: "6. retry hit (C2 & C3)", reply: true }
+    ].map(m => {
+      const x1 = lx(m.from);
+      const x2 = lx(m.to);
+      const mid = (x1 + x2) / 2;
+      return "<g>" +
+        '<line class="sd-msg' + (m.reply ? " is-reply" : "") + '" x1="' + x1 + '" y1="' + m.y + '" x2="' + x2 + '" y2="' + m.y + '" marker-end="url(#' + p + '-arrow)"/>' +
+        '<text class="sd-msg-label" style="font-size:13.5px" x="' + mid + '" y="' + (m.y - 7) + '" text-anchor="middle">' + esc(m.label) + "</text>" +
+      "</g>";
+    }).join("");
+
+    // Right panel: DB reads bar for 100-request burst
+    const barPanel = [
+      '<rect class="c4-deploy" x="668" y="18" width="270" height="310" rx="6"/>',
+      '<text class="c4-deploy-title" x="684" y="46">DB reads (100-req burst)</text>',
+      '<text class="c4-desc" x="684" y="80">No lock (stampede)</text>',
+      '<rect x="684" y="90" width="228" height="28" fill="#c2452d" stroke="#161514" stroke-width="2" rx="3"/>',
+      '<text class="c4-name" style="font-size:14px;fill:#fff" x="694" y="109">100 DB reads</text>',
+      '<text class="c4-desc" x="684" y="152">Single-flight lock (lab model)</text>',
+      '<rect x="684" y="162" width="12" height="28" fill="#16775a" stroke="#161514" stroke-width="2" rx="3"/>',
+      '<text class="c4-name" style="font-size:14px" x="704" y="181">1 DB read (99 wait)</text>',
+      '<text class="c4-type" x="684" y="226">[Facebook paper (leases)]</text>',
+      '<text class="c4-desc" x="684" y="246">17,000/s -> 1,300/s peak DB</text>',
+      '<text class="c4-desc" x="684" y="264">(rate-limited: 1 token / 10 s,</text>',
+      '<text class="c4-desc" x="684" y="282">not a 100 -> 1 blocking lock).</text>'
+    ].join("");
+
+    const svg = '<svg class="sd-svg" viewBox="0 0 960 364" role="img" aria-label="3-client UML sequence diagram next to a bar chart of database reads">' +
+      defs(p) +
+      '<rect class="sd-bg" x="0" y="0" width="960" height="364"/>' +
+      heads + msgs + barPanel +
+      '<text class="sd-note" x="22" y="348">3 representative clients keep the sequence readable; the bar on the right shows the 100-request burst impact.</text>' +
+    "</svg>";
+    return '<figure class="sd-figure" data-skill-diagram="seq-stampede-bar"><figcaption class="sd-caption"><span class="sd-kind">UML Sequence + Bar</span> 3-client lock handoff and DB reads comparison</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
+  }
+
   function connect(root, row) {
     if (row !== 31 || !root || !globalThis.FlowSim) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
-      walkthrough.insertAdjacentHTML("beforeend", c4StampedeDiagram());
+      walkthrough.insertAdjacentHTML("beforeend", c4StampedeDiagram() + sequenceAndBarDiagram());
     }
   }
 
