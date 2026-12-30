@@ -20,7 +20,7 @@ test("skill 5 stateless session overlay syncs with session mode and server failu
   const overlay = page.locator("[data-stateless-overlay]");
   await expect(overlay).toBeVisible();
   await expect(overlay.locator("[data-session-tier]")).toHaveText("Stateful (in-memory)");
-  await expect(overlay.locator("[data-session-note]")).toContainText("sticky");
+  await expect(overlay.locator("[data-session-note]")).toContainText("sticks the user to one box");
 
   // Trigger one API server down via lab checkbox
   await page.locator('#scaling-inputs [name="failure"]').check();
