@@ -148,3 +148,13 @@
 .fs-key-probe { background: #6250ba; border-radius: 2px; }
 .fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
 .fs-node.is-full .fs-node-box { stroke: #8d2527; }
+.sm-state { fill: var(--mint); stroke: var(--ink); stroke-width: 2.5; }
+.sm-start { fill: var(--ink); }
+.sm-label { font-size: 15px; }
+.hc-probe { stroke: #6250ba; }
+.health-round { font: 700 .86rem/1.4 var(--mono); padding: .3rem .55rem; border: var(--edge); background: var(--yellow); }
+.health-log { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .6rem; padding: 0; list-style: none; }
+.health-log[hidden] { display: none; }
+.health-log li { margin: 0; padding: .2rem .5rem; border: var(--edge); font-size: .82rem; font-weight: 680; background: var(--white); }
+.health-log li.is-fail { background: #f6d2cb; }
+.health-log li.is-ok { background: var(--mint); }
