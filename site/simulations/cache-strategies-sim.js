@@ -84,7 +84,7 @@
       c4Label(210, 198, "4. Ack (both)"),
       '<rect class="c4-deploy" x="712" y="26" width="226" height="276" rx="6"/>',
       '<text class="c4-deploy-title" x="726" y="52">App-managed pattern</text>',
-      '<text class="c4-desc" x="726" y="80">Shown here: AWS / Azure</text>',
+      '<text class="c4-desc" x="726" y="80">Shown here: ElastiCache-style</text>',
       '<text class="c4-desc" x="726" y="98">write-through (app writes DB</text>',
       '<text class="c4-desc" x="726" y="116">then cache). Redis-managed</text>',
       '<text class="c4-desc" x="726" y="134">write-through routes via cache.</text>',
