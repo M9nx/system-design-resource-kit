@@ -228,6 +228,16 @@
     return sim;
   }
 
+
+  function controlsMarkup() {
+    return '<div class="placement-options" role="group" aria-label="Stampede trigger">' +
+      '<div class="placement-modes" role="group" aria-label="Why the cache is empty">' +
+        '<button type="button" class="button" data-stampede-trigger="ttl" aria-pressed="true">TTL expired</button>' +
+        '<button type="button" class="button" data-stampede-trigger="cold" aria-pressed="false">Cold cache (restart)</button>' +
+      "</div>" +
+    "</div>";
+  }
+
   function connect(root, row) {
     if (row !== 31 || !root || !globalThis.FlowSim) return;
     const walkthrough = root.querySelector("#walkthrough");
@@ -243,19 +253,54 @@
     const heading = document.createElement("h3");
     heading.textContent = "Watch a burst hit the cache and database";
     holder.append(heading);
+    holder.insertAdjacentHTML("beforeend", controlsMarkup());
     const mount = document.createElement("div");
     holder.append(mount);
     output.before(holder);
 
+    const readout = document.createElement("ul");
+    readout.className = "placement-cache";
+    readout.setAttribute("aria-label", "Live burst database reads and waiters");
+    readout.dataset.stampedeReadout = "";
+
     const view = { trigger: "ttl" };
     const sim = mountStampedeSim(mount, () => readLabSettings(root), view);
+    sim.root.querySelector(".fs-stage").after(readout);
+
     const form = section.querySelector("[data-lesson-lab-form]");
-    const afterLab = () => queueMicrotask(() => sim.stampede.redraw());
+
+    function syncReadout() {
+      const settings = readLabSettings(root);
+      const s = computeState(settings);
+      readout.innerHTML = [
+        ["Trigger", view.trigger === "cold" ? "Cold empty cache (restart)" : "Hot key TTL expired"],
+        ["Database reads", s.reads + " of " + settings.requests + " requests"],
+        ["Waiting at cache", s.waiting + (s.waiting === 1 ? " caller" : " callers")]
+      ].map(([k, v]) => "<li><b>" + esc(k) + "</b><span>" + esc(v) + "</span></li>").join("");
+    }
+
+    holder.querySelectorAll("[data-stampede-trigger]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        view.trigger = btn.dataset.stampedeTrigger;
+        holder.querySelectorAll("[data-stampede-trigger]").forEach(other => other.setAttribute("aria-pressed", other === btn ? "true" : "false"));
+        sim.stampede.redraw();
+        syncReadout();
+      });
+    });
+
+    const afterLab = () => queueMicrotask(() => {
+      sim.stampede.redraw();
+      syncReadout();
+    });
+    mount.querySelector("[data-fs-reset]")?.addEventListener("click", afterLab);
     form.addEventListener("input", afterLab);
     form.querySelector("[data-lesson-lab-reset]")?.addEventListener("click", () => {
+      view.trigger = "ttl";
+      holder.querySelectorAll("[data-stampede-trigger]").forEach(btn => btn.setAttribute("aria-pressed", btn.dataset.stampedeTrigger === "ttl" ? "true" : "false"));
       sim.reset();
       afterLab();
     });
+    syncReadout();
   }
 
   globalThis.CacheStampedeSim = { connect };
