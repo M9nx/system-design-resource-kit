@@ -161,6 +161,7 @@
       mode = "memory";
       form.reset();
       form.dispatchEvent(new Event("input", { bubbles: true }));
+      sync();
     });
     form.addEventListener("input", sync);
     simSection.querySelectorAll("[data-scaling-preset]").forEach(btn => btn.addEventListener("click", () => queueMicrotask(sync)));
