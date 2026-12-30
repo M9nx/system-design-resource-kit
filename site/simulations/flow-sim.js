@@ -89,6 +89,7 @@
       <button type="button" class="button primary fs-play" data-fs-play aria-pressed="false">Play</button>
       <button type="button" class="button" data-fs-step>Step</button>
       <button type="button" class="button" data-fs-reset>Reset</button>
+      ${options.probe ? '<button type="button" class="button" data-fs-probe>' + (options.probe.label || "Probe") + "</button>" : ""}
       <label class="fs-speed">Speed
         <select data-fs-speed>
           <option value="0.5">0.5×</option>
@@ -121,9 +122,9 @@
     const legend = document.createElement("ul");
     legend.className = "fs-legend";
     legend.innerHTML = `
-      <li><i class="fs-key fs-key-request"></i>Request</li>
+      ${(options.legend || [{ key: "request", label: "Request" }]).map(item => '<li><i class="fs-key fs-key-' + item.key + '"></i>' + item.label + '</li>').join("")}
       <li><i class="fs-key fs-key-drop"></i>Unserved</li>
-      <li><i class="fs-key fs-key-down"></i>Out of rotation</li>
+      ${options.downLegend === false ? "" : '<li><i class="fs-key fs-key-down"></i>Out of rotation</li>'}
       ${options.toggleHint === false ? "" : "<li class=\"fs-legend-hint\">Select a server to take it out or bring it back.</li>"}`;
 
     const counters = document.createElement("dl");
@@ -154,7 +155,7 @@
         const start = TOP + (baseHeight - TOP - BOTTOM - block) / 2;
         list.forEach((node, ri) => {
           const column = columns[ci];
-          const w = column.nodeWidth || NODE_W;
+          const w = node.width || column.nodeWidth || NODE_W;
           const x = column.nodeX ?? (span * ci + span / 2 - w / 2);
           const cx = x + w / 2;
           const y = start + ri * (NODE_H + ROW_GAP);
@@ -242,6 +243,16 @@
         if (!down) path.setAttribute("marker-end", "url(#fs-arrow)");
         wireLayer.append(path);
         edgeEls.set(edge.id, path);
+        if (edge.label) {
+          const length = path.getTotalLength();
+          const middle = path.getPointAtLength(length / 2);
+          wireLayer.append(el("text", {
+            class: "fs-wire-label",
+            x: middle.x + (edge.labelDx || 0),
+            y: middle.y + (edge.labelDy ?? -9),
+            "text-anchor": "middle"
+          }, edge.label));
+        }
       });
 
       nodeLayer.replaceChildren();
@@ -259,8 +270,9 @@
         group.append(el("rect", { class: "fs-node-icon", x: 12, y: 13, width: 10, height: 10, rx: 2 }));
         const label = el("text", { class: "fs-node-label", x: 30, y: 24 }, node.label);
         group.append(label);
-        const detail = el("text", { class: "fs-node-detail", x: 12, y: 48, "data-fs-detail": "" }, down ? "Out of rotation" : (node.detail || ""));
+        const detail = el("text", { class: "fs-node-detail", x: 12, y: 48, "data-fs-detail": "" }, down ? (node.downDetail || "Out of rotation") : (node.detail || ""));
         group.append(detail);
+        if (node.detail2) group.append(el("text", { class: "fs-node-detail", x: 12, y: 66, "data-fs-detail2": "" }, node.detail2));
         if (node.toggle) {
           group.setAttribute("role", "button");
           group.setAttribute("tabindex", "0");
@@ -321,12 +333,12 @@
         wrap.append(dt, dd);
         counters.append(wrap);
       });
-      root.querySelector("[data-fs-tick]").textContent = "Request " + state.tick;
+      root.querySelector("[data-fs-tick]").textContent = (options.tickLabel || "Request") + " " + state.tick;
       nodes.forEach(node => {
         const group = nodeEls.get(node.id);
         if (!group || !node.showCount) return;
         const detail = group.querySelector("[data-fs-detail]");
-        if (state.down.has(node.id)) detail.textContent = "Out of rotation";
+        if (state.down.has(node.id)) detail.textContent = node.downDetail || "Out of rotation";
         else detail.textContent = node.detail || "";
       });
       renderNodeCounts();
@@ -373,10 +385,23 @@
       if (route.kind) packet.classList.add("is-" + route.kind);
       packet.append(el("circle", { class: "fs-packet-core", r: 4 }));
       if (route.note) packet.append(el("text", { y: 4, "text-anchor": "middle" }, route.note));
+      if (route.tag) {
+        packet.classList.add("has-tag");
+        const tag = el("g", { class: "fs-packet-tag" });
+        const label = el("text", { y: -18, "text-anchor": "middle" }, route.tag);
+        tag.append(label);
+        packet.append(tag);
+        const width = route.tag.length * 7.4 + 12;
+        tag.insertBefore(el("rect", { x: -width / 2, y: -32, width, height: 19, rx: 3 }), label);
+      }
       packetLayer.append(packet);
       const lastEdge = edges.find(edge => edge.id === pathIds[pathIds.length - 1]);
       const finish = () => {
         packet.remove();
+        if (route.background) {
+          if (lastEdge) arrive(lastEdge.to, drop);
+          return;
+        }
         if (lastEdge) {
           if (drop) state.dropped += 1;
           else state.counts.set(lastEdge.to, (state.counts.get(lastEdge.to) || 0) + 1);
@@ -390,7 +415,7 @@
         const point = end.getPointAtLength(length * 0.5);
         packet.setAttribute("transform", `translate(${point.x} ${point.y})`);
         if (!animate) {
-          routeEdges.slice(0, -1).forEach(edge => {
+          if (!route.background) routeEdges.slice(0, -1).forEach(edge => {
             if (edge) state.counts.set(edge.to, (state.counts.get(edge.to) || 0) + 1);
           });
           finish();
@@ -420,7 +445,7 @@
             motionPath: { path: segment, align: segment, alignOrigin: [0.5, 0.5] }
           }, index === 0 ? 0 : "+=0.04");
           const edge = routeEdges[index];
-          if (edge && index < segments.length - 1) timeline.call(() => {
+          if (edge && index < segments.length - 1 && !route.background) timeline.call(() => {
             state.counts.set(edge.to, (state.counts.get(edge.to) || 0) + 1);
             arrive(edge.to, false);
             renderCounters();
@@ -490,6 +515,29 @@
       }, interval / speed);
     }
 
+    // Probes run on their own clock, separate from request ticks.
+    let probeTimer = 0;
+    let probeTick = 0;
+    function scheduleProbe() {
+      clearTimeout(probeTimer);
+      if (!playing || !options.probe) return;
+      probeTimer = setTimeout(() => {
+        if (!playing) return;
+        runProbe(!reduced);
+        scheduleProbe();
+      }, (options.probe.interval ?? interval) / speed);
+    }
+
+    function runProbe(animate) {
+      if (!options.probe) return Promise.resolve();
+      probeTick += 1;
+      const routes = options.probe.route(probeTick, { down: new Set(state.down), nodes, edges }) || [];
+      const current = generation;
+      return Promise.all(routes.map(route => travel({ ...route, background: true }, animate))).then(() => {
+        if (current === generation) options.probe.onDone?.(probeTick);
+      });
+    }
+
     function setPlaying(next) {
       playing = next;
       const button = controls.querySelector("[data-fs-play]");
@@ -497,6 +545,7 @@
       button.setAttribute("aria-pressed", playing ? "true" : "false");
       root.classList.toggle("is-playing", playing);
       schedule();
+      scheduleProbe();
     }
 
     function toggle(id) {
@@ -515,6 +564,7 @@
       packetLayer.replaceChildren();
       burstLayer.replaceChildren();
       state.tick = 0;
+      probeTick = 0;
       state.sent = 0;
       state.dropped = 0;
       state.counts.clear();
@@ -528,10 +578,12 @@
       runTick(!reduced);
     });
     controls.querySelector("[data-fs-reset]").addEventListener("click", reset);
+    controls.querySelector("[data-fs-probe]")?.addEventListener("click", () => runProbe(!reduced));
     controls.querySelector("[data-fs-speed]").addEventListener("change", event => {
       speed = Number(event.target.value) || 1;
       tweens.forEach(tween => tween.timeScale?.(speed));
       schedule();
+      scheduleProbe();
     });
 
     const onVisibility = () => {
@@ -571,6 +623,7 @@
       },
       destroy() {
         setPlaying(false);
+        clearTimeout(probeTimer);
         tweens.forEach(tween => tween.kill());
         document.removeEventListener("visibilitychange", onVisibility);
         host.replaceChildren();
