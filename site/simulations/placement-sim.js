@@ -63,8 +63,8 @@
     if (dns) {
       groups.forEach((group, g) => {
         const hidden = g !== (view.lookupGroup || 0);
-        edges.push({ id: "resolver-dns-" + g, from: "resolver-" + g, to: "dns", dashed: true, offset: -12, hidden });
-        edges.push({ id: "dns-resolver-" + g, from: "dns", to: "resolver-" + g, dashed: true, offset: 12, hidden });
+        edges.push({ id: "resolver-dns-" + g, from: "resolver-" + g, to: "dns", dashed: true, hidden });
+        edges.push({ id: "dns-resolver-" + g, from: "dns", to: "resolver-" + g, dashed: true, hidden });
         if (group.api !== null) {
           edges.push({ id: "resolver-api-" + g, from: "resolver-" + g, to: "api-" + group.api, kind: "bypass", exit: "left" });
         }
