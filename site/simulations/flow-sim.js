@@ -196,8 +196,14 @@
           group.setAttribute("aria-pressed", down ? "true" : "false");
           group.setAttribute("aria-label", `${node.label}: ${down ? "out of rotation, select to bring back" : "in rotation, select to take out"}`);
           group.classList.add("is-toggle");
-          const activate = () => {};
-
+          const activate = () => toggle(node.id);
+          group.addEventListener("click", activate);
+          group.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              activate();
+            }
+          });
         }
         nodeLayer.append(group);
         nodeEls.set(node.id, group);
@@ -214,7 +220,7 @@
         const box = layout.get(node.id);
         if (!group || !box) return;
         const down = state.down.has(node.id);
-        const badge = el("g", { "data-fs-count-badge": "", class: "fs-badge" + (down ? " is-down" : ""), transform: "translate(" + (box.w - 16) + " -10)" });
+        const badge = el("g", { "data-fs-count-badge": "", class: "fs-badge" + (down ? " is-down" : ""), transform: "translate(" + (box.w - 10) + " -15)" });
         const value = String(state.counts.get(node.id) || 0);
         const w = Math.max(30, 14 + value.length * 9);
         badge.append(el("rect", { x: -w + 16, y: 0, width: w, height: 22, rx: 11 }));

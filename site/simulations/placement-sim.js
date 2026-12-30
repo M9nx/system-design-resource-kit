@@ -17,11 +17,11 @@
       { id: "public-lb", column: "public", kind: "balancer", label: "Public LB", detail: "Spreads API calls" }
     ];
     for (let i = 0; i < apiCopies; i += 1) {
-      nodes.push({ id: "api-" + i, column: "api", kind: "api", label: "API " + names(i), showCount: true, detail: API_CAP + "/s cap" });
+      nodes.push({ id: "api-" + i, column: "api", kind: "api", label: "API " + names(i), toggle: true, showCount: true, detail: API_CAP + "/s cap" });
     }
     nodes.push({ id: "internal-lb", column: "internal", kind: "balancer", label: "Internal LB", detail: "Spreads inventory" });
     for (let j = 0; j < inventoryCopies; j += 1) {
-      nodes.push({ id: "inv-" + j, column: "inventory", kind: "inventory", label: "Inventory " + names(j), showCount: true, detail: INVENTORY_CAP + "/s cap" });
+      nodes.push({ id: "inv-" + j, column: "inventory", kind: "inventory", label: "Inventory " + names(j), toggle: true, showCount: true, detail: INVENTORY_CAP + "/s cap" });
     }
     const edges = [{ id: "c-lb", from: "clients", to: "public-lb" }];
     for (let i = 0; i < apiCopies; i += 1) {
