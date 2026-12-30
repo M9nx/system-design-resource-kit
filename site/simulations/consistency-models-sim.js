@@ -23,7 +23,7 @@
 
   function sequenceDiagram() {
     const prefix = "cm9-seq";
-    const height = 468;
+    const height = 488;
     const heads = LANES.map(l => {
       const w = 128;
       const x = l.x - w / 2;
@@ -39,10 +39,10 @@
       { from: "writer", to: "leader", y: 102, label: "0 ms: Original post committed" },
       { from: "replier", to: "leader", y: 148, label: "50 ms: Reply committed (depends on post)" },
       { from: "leader", to: "follower", y: 194, label: "100 ms: Reply arrives first (out of order)" },
-      { from: "reader", to: "follower", y: 244, label: "120 ms: Read -> Eventual: Reply | Causal: holds Reply (neither)" },
+      { from: "reader", to: "follower", y: 244, label: "120 ms read: eventual = Reply; causal holds it" },
       { from: "reader", to: "leader", y: 288, label: "120 ms: Read leader (Strong) -> Post + Reply", reply: true },
       { from: "leader", to: "follower", y: 336, label: "180 ms: Original post arrives -> Causal releases both" },
-      { from: "reader", to: "follower", y: 386, label: "200 ms: Read -> All three models show Post + Reply", reply: true }
+      { from: "reader", to: "follower", y: 386, label: "200 ms read: all show Post + Reply", reply: true }
     ];
 
     const msgHtml = msgs.map(m => {
@@ -61,7 +61,8 @@
       seqDefs(prefix) +
       '<rect class="sd-bg" x="0" y="0" width="960" height="' + height + '"/>' +
       heads + msgHtml +
-      '<text class="sd-note" x="24" y="' + (height - 16) + '">Strong here means linearizability (not serializability). A causal replica must hold the reply until its dependency arrives — never show it first and fix it later.</text>' +
+      '<text class="sd-note" x="24" y="' + (height - 18) + '">Strong here means linearizability (not serializability). A causal replica must hold the reply until its dependency</text>' +
+      '<text class="sd-note" x="24" y="' + (height + 2) + '">arrives; it never shows the reply first and fixes it later.</text>' +
       "</svg>";
     return '<figure class="sd-figure" data-skill-diagram="seq-consistency-order"><figcaption class="sd-caption"><span class="sd-kind">UML Sequence</span> Out-of-order replication: Post (0 ms), Reply (50 ms), Read (120 ms vs 200 ms)</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
@@ -80,10 +81,10 @@
   }
 
   const COLUMNS = [
-    { id: "writers", label: "Writers" },
-    { id: "leader", label: "Leader" },
-    { id: "follower", label: "Follower" },
-    { id: "reader", label: "Reader" }
+    { id: "writers", label: "Writers", nodeX: 16, nodeWidth: 200 },
+    { id: "leader", label: "Leader", nodeX: 256, nodeWidth: 200 },
+    { id: "follower", label: "Follower", nodeX: 506, nodeWidth: 200 },
+    { id: "reader", label: "Reader", nodeX: 744, nodeWidth: 200 }
   ];
 
   function readSettings(root) {
@@ -111,7 +112,7 @@
   function buildGraph(s, model) {
     const st = computeState(s, model);
     const followerDetail = st.replyParked
-      ? "Reply parked (waiting for Post @ " + s.parent + "ms)"
+      ? "Reply held for Post @ " + s.parent + " ms"
       : st.outOfOrder
         ? "Has Reply only (Post @ " + s.parent + "ms)"
         : s.at >= Math.max(s.parent, s.reply)
