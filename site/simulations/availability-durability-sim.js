@@ -276,6 +276,20 @@
     }));
 
     form.addEventListener("input", sync);
+    // Reset lab (form.reset) fires no input event; restore the incident view toggles and counters too.
+    function restoreDefaults() {
+      view.copyCDown = false;
+      view.lastAction = "normal";
+      sync();
+    }
+    function afterResetClick(event) {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || !target.closest("[data-lesson-lab-reset], [data-fs-reset]")) return;
+      restoreDefaults();
+      queueMicrotask(restoreDefaults);
+      requestAnimationFrame(restoreDefaults);
+    }
+    section.addEventListener("click", afterResetClick);
     sync();
   }
 
