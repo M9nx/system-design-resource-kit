@@ -42,3 +42,35 @@ test("skill 6 worker pool presets and lab inputs stay synced with simulation", a
   await sim.locator("[data-fs-step]").click();
   await expect(sim.locator(".fs-counters dd").first()).toHaveText("1");
 });
+
+test("skill 6 Reset lab and FlowSim Reset redraw the burst simulation from the defaults", async ({ page }) => {
+  const sim = await openSkill6(page);
+  const stats = page.locator("#simulator .lesson-stats dd");
+  const defaults = async () => {
+    await expect(sim.locator('[data-fs-node="done"]')).toContainText("30/s · p95 400 ms");
+    await expect(sim.locator('[data-fs-node="queue"]')).toContainText("9 waiting · 4 waves");
+    await expect(sim.locator('[data-fs-node="w6"]')).toHaveCount(0);
+    await expect(sim.locator('[data-fs-node="w3"]')).toBeVisible();
+    await expect(page.locator('[data-lt-workers="3"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-lt-workers="6"]')).toHaveAttribute("aria-pressed", "false");
+    await expect(stats.nth(0)).toHaveText("400 ms");
+    await expect(stats.nth(2)).toHaveText("30 requests/s");
+    await expect(page.locator('[data-lesson-lab-form] [name="workers"]')).toHaveValue("3");
+  };
+  await defaults();
+
+  await page.locator('[data-lt-workers="6"]').click();
+  await sim.locator("[data-fs-step]").click();
+  await expect(sim.locator('[data-fs-node="done"]')).toContainText("60/s · p95 200 ms");
+  await page.locator("[data-lesson-lab-reset]").click();
+  await defaults();
+  await expect(sim.locator("[data-fs-tick]")).toHaveText("Request 0");
+
+  await page.locator('[data-lesson-lab-form] [name="workers"]').fill("6");
+  await page.locator('[data-lesson-lab-form] [name="workers"]').dispatchEvent("input");
+  await sim.locator("[data-fs-step]").click();
+  await expect(sim.locator('[data-fs-node="w6"]')).toBeVisible();
+  await sim.locator("[data-fs-reset]").click();
+  await defaults();
+  await expect(sim.locator("[data-fs-tick]")).toHaveText("Request 0");
+});
