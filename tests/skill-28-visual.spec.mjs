@@ -46,6 +46,10 @@ test("skill 28 simulation syncs with guard, delete order and TTL expiry", async 
   await page.locator("[data-inv-ttl]").click();
   await expect(sim.locator('[data-fs-node="cache"]')).toContainText("Expired (TTL)");
   await expect(status).toContainText("TTL expired");
+  await expect(storedBar).toHaveText("Expired (TTL)");
+  await expect(page.locator("#simulator .lesson-stats dd").first()).toHaveText("No (expired by TTL)");
   await sim.locator("[data-fs-step]").click();
   await expect(sim.locator('[data-fs-node="cache"]')).toContainText("80 (fresh)");
+  await expect(storedBar).toHaveText("80");
+  await expect(page.locator("#simulator .lesson-stats dd").first()).toHaveText("Yes");
 });
