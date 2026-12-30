@@ -148,3 +148,18 @@
 .fs-key-probe { background: #6250ba; border-radius: 2px; }
 .fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
 .fs-node.is-full .fs-node-box { stroke: #8d2527; }
+
+/* Skill 35: replication */
+.r35-panel { fill: var(--white); stroke: var(--ink); stroke-width: 2; }
+.r35-name { font-size: 17px; }
+.r35-region { font-size: 15px; }
+.r35-label { font-size: 13px; }
+.r35-note { font-size: 13px; }
+.r35-head { font-size: 16px; }
+.r35-msg { font-size: 13px; }
+.r35-split { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 6; opacity: .45; }
+.r35-select { display: inline-flex; align-items: center; gap: .4rem; font-weight: 680; }
+.r35-select select { min-height: 2.4rem; }
+.r35-result { margin: .6rem 0 0; font-weight: 700; }
+.r35-options [hidden] { display: none; }
+.sd-msg { fill: none; }
