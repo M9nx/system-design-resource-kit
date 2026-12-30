@@ -151,12 +151,160 @@
     );
   }
 
+  const COLUMNS = [
+    { id: "clients", label: "Clients" },
+    { id: "regA", label: "Region A" },
+    { id: "link", label: "Inter-Region Link" },
+    { id: "regB", label: "Region B" }
+  ];
+
+  function readSettings(root) {
+    const form = root.querySelector("[data-lesson-lab-form]");
+    const split = Boolean(form?.elements.namedItem("split")?.checked);
+    const roundTrip = Math.max(0, Number(form?.elements.namedItem("roundTrip")?.valueAsNumber) || 0);
+    return { split, roundTrip };
+  }
+
+  function computeView(s, policy) {
+    const out = globalThis.partitionOutcomes
+      ? globalThis.partitionOutcomes(s.split, s.roundTrip)
+      : { coordinatedMs: s.split ? null : 20 + s.roundTrip, localMs: 20, localReply: s.split || s.roundTrip > 20 ? "2 available seats" : "1 available seat" };
+    if (policy === "cp") {
+      return {
+        ackText: s.split ? "No ack (refused)" : out.coordinatedMs + " ms (20 + " + s.roundTrip + " RTT)",
+        seatsA: s.split ? "2 seats (write refused)" : "1 seat (coordinated)",
+        seatsB: s.split ? "Refused (cannot verify)" : "1 seat (synced)",
+        blocked: s.split
+      };
+    }
+    const stale = out.localReply.startsWith("2");
+    return {
+      ackText: out.localMs + " ms (local ack)",
+      seatsA: "1 seat (local write)",
+      seatsB: stale ? (s.split ? "2 seats (conflict risk!)" : "2 seats (stale @ +10ms)") : "1 seat (propagated)",
+      blocked: false
+    };
+  }
+
+  function buildGraph(s, policy) {
+    const v = computeView(s, policy);
+    const nodes = [
+      { id: "buyer", column: "clients", kind: "client", label: "Buyer A", detail: v.ackText },
+      { id: "reader", column: "clients", kind: "client", label: "Reader B", detail: "Reads @ +10 ms" },
+      { id: "regA", column: "regA", kind: "api", label: "Replica A", detail: v.seatsA },
+      { id: "link", column: "link", kind: "dns", label: s.split ? "Link SPLIT" : "Link Healthy", detail: s.split ? "Messages dropped" : s.roundTrip + " ms RTT", down: s.split },
+      { id: "regB", column: "regB", kind: "db", label: "Replica B", detail: v.seatsB }
+    ];
+    const edges = [
+      { id: "b-a", from: "buyer", to: "regA" },
+      { id: "a-l", from: "regA", to: "link", dashed: s.split },
+      { id: "l-b", from: "link", to: "regB", dashed: s.split },
+      { id: "r-b", from: "reader", to: "regB", kind: "bypass" }
+    ];
+    return { columns: COLUMNS, nodes, edges };
+  }
+
+  function mountCapSim(host, root, state) {
+    let sim;
+    const initial = buildGraph(readSettings(root), state.policy);
+
+    function route() {
+      const s = readSettings(root);
+      if (state.policy === "cp") {
+        if (s.split) {
+          return [
+            { path: ["b-a", "a-l"], note: "NO ACK", drop: true },
+            { path: ["r-b"], note: "REFUSED", drop: true, delay: 200 }
+          ];
+        }
+        return [
+          { path: ["b-a", "a-l", "l-b"], note: (20 + s.roundTrip) + "ms" },
+          { path: ["r-b"], note: "1 seat", delay: 260 }
+        ];
+      }
+      // AP / local mode
+      const out = globalThis.partitionOutcomes ? globalThis.partitionOutcomes(s.split, s.roundTrip) : { localReply: "2 available seats" };
+      const stale = out.localReply.startsWith("2");
+      return [
+        { path: ["b-a"], note: "20ms" },
+        { path: ["a-l"], note: s.split ? "SPLIT" : "ASYNC", drop: s.split, delay: 140 },
+        { path: ["r-b"], note: stale ? "2 STALE" : "1 seat", drop: s.split, delay: 260 }
+      ];
+    }
+
+    sim = globalThis.FlowSim.mount(host, {
+      ...initial,
+      route,
+      label: "Two-region seat reservation simulation for CAP and PACELC",
+      sentLabel: "Reservations stepped",
+      dropLabel: "Refused / split",
+      toggleHint: false,
+      legendHint: "Toggle CP vs AP and break the inter-region link to compare consistency, latency and availability."
+    });
+
+    function redraw() {
+      sim.update(buildGraph(readSettings(root), state.policy));
+    }
+    sim.cap = { redraw };
+    return sim;
+  }
+
+  function controlsMarkup() {
+    return '<div class="placement-options" role="group" aria-label="Consistency policy and link state">' +
+      '<div class="placement-modes" role="group" aria-label="Policy">' +
+        '<button type="button" class="button" data-cap-policy="cp" aria-pressed="true">CP / Wait (coordinated)</button>' +
+        '<button type="button" class="button" data-cap-policy="ap" aria-pressed="false">AP / Local (fast local ack)</button>' +
+      "</div>" +
+      '<button type="button" class="button" data-cap-split aria-pressed="false">Break link (partition)</button>' +
+    "</div>";
+  }
+
   function connect(root, row) {
     if (row !== 8 || !root) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
       walkthrough.insertAdjacentHTML("beforeend", deploymentDiagram() + capSequence() + pacelcSequence());
     }
+    const section = root.querySelector("#simulator");
+    const output = section?.querySelector("[data-lesson-lab-output]");
+    const form = section?.querySelector("[data-lesson-lab-form]");
+    if (!section || !output || !form || !globalThis.FlowSim || section.querySelector("[data-cap-sim]")) return;
+
+    const state = { policy: "cp" };
+    const holder = document.createElement("div");
+    holder.className = "placement-sim";
+    holder.dataset.capSim = "";
+    holder.innerHTML = '<h3>Watch both regions reserve seats across a healthy or split link</h3>' +
+      '<p class="meta">Both replicas start with 2 seats. Switch between CP/Wait and AP/Local, or break the link to compare with the lab chart below.</p>' +
+      controlsMarkup() +
+      '<div data-cap-host></div>';
+    output.before(holder);
+
+    const sim = mountCapSim(holder.querySelector("[data-cap-host]"), root, state);
+    const policyBtns = holder.querySelectorAll("[data-cap-policy]");
+    const splitBtn = holder.querySelector("[data-cap-split]");
+
+    function sync() {
+      const s = readSettings(root);
+      policyBtns.forEach(btn => btn.setAttribute("aria-pressed", String(btn.dataset.capPolicy === state.policy)));
+      splitBtn.setAttribute("aria-pressed", String(s.split));
+      splitBtn.textContent = s.split ? "Restore healthy link" : "Break link (partition)";
+      sim.cap.redraw();
+    }
+
+    policyBtns.forEach(btn => btn.addEventListener("click", () => {
+      state.policy = btn.dataset.capPolicy;
+      sync();
+    }));
+
+    splitBtn.addEventListener("click", () => {
+      const chk = form.elements.namedItem("split");
+      chk.checked = !chk.checked;
+      form.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    form.addEventListener("input", sync);
+    sync();
   }
 
   globalThis.CapPacelcSim = { connect };
