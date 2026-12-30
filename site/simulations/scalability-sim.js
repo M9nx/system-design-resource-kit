@@ -25,9 +25,9 @@
   function deploymentSnapshotsDiagram() {
     const p = "sc5-deploy";
     const svg = [
-      '<svg class="sd-svg" viewBox="0 0 960 510" role="img" aria-label="C4 Deployment diagram showing three scaling snapshots: one small API, one larger vertical API, and three horizontal API copies behind a load balancer, all sharing one database">',
+      '<svg class="sd-svg" viewBox="0 0 960 530" role="img" aria-label="C4 Deployment diagram showing three scaling snapshots: one small API, one larger vertical API, and three horizontal API copies behind a load balancer, all sharing one database">',
       arrowDefs(p),
-      '<rect class="sd-bg" x="0" y="0" width="960" height="510"/>',
+      '<rect class="sd-bg" x="0" y="0" width="960" height="530"/>',
 
       // Snapshot 1: Single small API
       '<rect class="c4-deploy" x="18" y="18" width="290" height="444" rx="6"/>',
@@ -67,7 +67,8 @@
       arrow(887, 322, 840, 344, p, "", 0, 0),
       c4Box(660, 346, 260, 92, "inventory", "Shared Database", "[1 primary · 650 RPS cap]", ["More API copies do NOT scale DB", "4 copies = 1000 API, still 650 DB"]),
 
-      '<text class="sd-note" x="20" y="490">C4 Deployment places the load balancer and instance copies on deployment nodes. Scale up usually requires a stop; scale out still shares one 650 RPS database.</text>',
+      '<text class="sd-note" x="20" y="488">C4 Deployment places the load balancer and instance copies on deployment nodes.</text>',
+      '<text class="sd-note" x="20" y="510">Scale up usually requires a stop; scale out still shares one 650 RPS database.</text>',
       "</svg>"
     ].join("");
     return '<figure class="sd-figure" data-skill-diagram="c4-scaling-deployment"><figcaption class="sd-caption"><span class="sd-kind">C4 Deployment</span> Three scaling snapshots: one small API, scale up, and scale out behind a load balancer</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
