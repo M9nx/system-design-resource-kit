@@ -16,3 +16,22 @@ test("skill 10 shows estimation table, quantity flow chart, live unit table and 
   await expect(live).toContainText("5.33 MB/s");
   await expect(live).toContainText("42.67 Mbps");
 });
+
+test("skill 10 Reset lab recalculates the live unit table back to the defaults", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#skills/10");
+  const live = page.locator("[data-estimation-live]");
+  const stats = page.locator("#simulator .lesson-stats dd");
+  await expect(live).toContainText("1,440,000");
+  await page.locator('[data-lesson-lab-form] [name="users"]').fill("240000");
+  await page.locator('[data-lesson-lab-form] [name="users"]').dispatchEvent("input");
+  await expect(live).toContainText("2,880,000");
+  await page.locator("[data-lesson-lab-reset]").click();
+  await expect(live).toContainText("1,440,000");
+  await expect(live).not.toContainText("2,880,000");
+  await expect(live).toContainText("2.67 MB/s");
+  await expect(live).toContainText("21.33 Mbps");
+  await expect(live).toContainText("7.2 GB");
+  await expect(stats.nth(0)).toHaveText("1,440,000");
+  await expect(page.locator('[data-lesson-lab-form] [name="users"]')).toHaveValue("120000");
+});
