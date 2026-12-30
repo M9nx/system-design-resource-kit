@@ -229,3 +229,31 @@
 .p37-select { display: inline-flex; align-items: center; gap: .4rem; font-weight: 680; }
 .p37-select select { min-height: 2.4rem; }
 .p37-result { margin: .6rem 0 0; font-weight: 700; }
+
+/* Skill 38: consistent hashing ring */
+.h38-ring { fill: none; stroke: var(--ink); stroke-width: 3; }
+.h38-clock { fill: none; stroke: #5b6470; stroke-width: 2; }
+.h38-zero { stroke: var(--ink); stroke-width: 2; }
+.h38-arc { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 7 5; }
+.h38-arc.is-moved { stroke: #b3261e; stroke-width: 3.5; stroke-dasharray: none; }
+.h38-head { fill: var(--ink); }
+.h38-head-moved { fill: #b3261e; }
+.h38-head-clock { fill: #5b6470; }
+.h38-node { stroke: var(--ink); stroke-width: 2.5; }
+.h38-node.is-a { fill: #7cc4f5; }
+.h38-node.is-b { fill: #b9a6f2; }
+.h38-node.is-c { fill: #8fd694; }
+.h38-node.is-added { stroke: #1f6b2a; stroke-width: 3; stroke-dasharray: 4 2; }
+.h38-key { fill: #ffd84d; stroke: var(--ink); stroke-width: 2; }
+.h38-key.is-moved { fill: #ff9f43; }
+.h38-label { fill: var(--ink); font-size: 15px; font-weight: 760; }
+.h38-label.is-added { fill: #1f6b2a; }
+.h38-keylabel { fill: var(--ink); font-size: 14px; font-weight: 700; }
+.h38-keylabel.is-moved { fill: #b3261e; }
+.h38-small { fill: var(--ink); font-size: 13px; font-weight: 620; }
+.h38-options { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; margin: .4rem 0 .8rem; }
+.h38-options label { display: inline-flex; align-items: center; gap: .4rem; font-weight: 680; }
+.h38-result { margin: .6rem 0; font-weight: 700; }
+.h38-table { border-collapse: collapse; margin: .4rem 0 .8rem; }
+.h38-table th, .h38-table td { border: 2px solid var(--ink); padding: .3rem .7rem; text-align: left; }
+.h38-table tr.is-moved td { background: #ffe3c2; }
