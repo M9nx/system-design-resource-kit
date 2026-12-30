@@ -128,12 +128,134 @@
     return '<figure class="sd-figure" data-skill-diagram="seq-stampede-bar"><figcaption class="sd-caption"><span class="sd-kind">UML Sequence + Bar</span> 3-client lock handoff and DB reads comparison</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
+
+  const COLUMNS = [
+    { id: "burst", label: "Burst" },
+    { id: "app", label: "App" },
+    { id: "cache", label: "Cache" },
+    { id: "db", label: "Database" }
+  ];
+
+  function readLabSettings(root) {
+    const form = root.querySelector("[data-lesson-lab-form]");
+    const req = Number(form?.elements.namedItem("requests")?.valueAsNumber);
+    const singleFlight = Boolean(form?.elements.namedItem("singleFlight")?.checked);
+    const refreshSucceeds = Boolean(form?.elements.namedItem("refreshSucceeds")?.checked);
+    return {
+      requests: Number.isFinite(req) ? Math.max(0, req) : 100,
+      singleFlight,
+      refreshSucceeds
+    };
+  }
+
+  function computeState(settings) {
+    const load = globalThis.stampedeLoad
+      ? globalThis.stampedeLoad(settings.requests, settings.singleFlight, settings.refreshSucceeds)
+      : {
+          reads: settings.requests <= 0 ? 0 : (settings.singleFlight && settings.refreshSucceeds ? 1 : settings.requests),
+          waiting: settings.requests <= 0 ? 0 : (settings.singleFlight && settings.refreshSucceeds ? Math.max(0, settings.requests - 1) : 0)
+        };
+    const coalesced = settings.requests > 0 && settings.singleFlight && settings.refreshSucceeds;
+    const failed = settings.requests > 0 && settings.singleFlight && !settings.refreshSucceeds;
+    return { ...load, coalesced, failed };
+  }
+
+  function buildGraph(settings, view) {
+    const s = computeState(settings);
+    const triggerDetail = view.trigger === "cold" ? "Cold cache (restart)" : "Hot key TTL expired";
+    const others = Math.max(0, settings.requests - 1);
+    const nodes = [
+      { id: "c1", column: "burst", kind: "client", label: "Caller 1", detail: settings.requests === 0 ? "0 requests" : s.coalesced ? "Wins lock (1)" : s.failed ? "Refresh fails" : "Miss -> DB" },
+      { id: "c2", column: "burst", kind: "client", label: "Other callers", detail: s.coalesced ? s.waiting + " wait at cache" : others + " also hit DB" },
+      { id: "c3", column: "burst", kind: "client", label: "Trigger", detail: triggerDetail },
+      { id: "app", column: "app", kind: "api", label: "App tier", detail: s.coalesced ? "Single-flight ON" : s.failed ? "Lock failed -> herd" : "No lock (herd)" },
+      { id: "cache", column: "cache", kind: "cache", label: "Cache", detail: s.coalesced ? "Lock token: 1 loader" : view.trigger === "cold" ? "Empty (cold start)" : "Expired (miss)", pinned: s.coalesced },
+      { id: "db", column: "db", kind: "db", label: "Database", detail: "DB reads: " + s.reads }
+    ];
+    const edges = [
+      { id: "c1-a", from: "c1", to: "app" },
+      { id: "c2-a", from: "c2", to: "app" },
+      { id: "c3-a", from: "c3", to: "app", quiet: settings.requests === 0 },
+      { id: "a-cache", from: "app", to: "cache" },
+      { id: "a-db", from: "app", to: "db", kind: "bypass", quiet: settings.requests === 0 },
+      { id: "cache-db", from: "cache", to: "db", dashed: true, quiet: s.coalesced || settings.requests === 0 }
+    ];
+    return { columns: COLUMNS, nodes, edges };
+  }
+
+  function mountStampedeSim(host, readSettings, view) {
+    const initial = buildGraph(readSettings(), view);
+    let sim;
+    function route() {
+      const settings = readSettings();
+      const s = computeState(settings);
+      if (settings.requests <= 0) return [];
+      if (s.coalesced) {
+        return [
+          { path: ["c1-a", "a-cache"], note: "LOCK" },
+          { path: ["a-db"], note: "1", after: { index: 0, node: "app" } },
+          { path: ["c2-a", "a-cache"], note: "WAIT", delay: 140 },
+          { path: ["c3-a", "a-cache"], note: "WAIT", delay: 260 }
+        ];
+      }
+      if (s.failed) {
+        return [
+          { path: ["c1-a", "a-db"], note: "FAIL", drop: true },
+          { path: ["c2-a", "a-cache", "cache-db"], note: "DB", delay: 180 },
+          { path: ["c3-a", "a-cache", "cache-db"], note: "DB", delay: 300 }
+        ];
+      }
+      return [
+        { path: ["c1-a", "a-cache", "cache-db"], note: "DB" },
+        { path: ["c2-a", "a-cache", "cache-db"], note: "DB", delay: 120 },
+        { path: ["c3-a", "a-cache", "cache-db"], note: "DB", delay: 240 }
+      ];
+    }
+
+    sim = globalThis.FlowSim.mount(host, {
+      ...initial,
+      route,
+      label: "Cache stampede and single-flight lock simulation",
+      sentLabel: "Bursts",
+      dropLabel: "Failed refreshes",
+      legendHint: "Toggle One refresh in flight to compare a herd against a single-flight lock."
+    });
+
+    function redraw() {
+      sim.update(buildGraph(readSettings(), view));
+    }
+    sim.stampede = { redraw };
+    return sim;
+  }
+
   function connect(root, row) {
     if (row !== 31 || !root || !globalThis.FlowSim) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
       walkthrough.insertAdjacentHTML("beforeend", c4StampedeDiagram() + sequenceAndBarDiagram());
     }
+    const section = root.querySelector("#simulator");
+    const output = section?.querySelector("[data-lesson-lab-output]");
+    if (!section || !output || section.querySelector("[data-cache-stampede-sim]")) return;
+    const holder = document.createElement("div");
+    holder.className = "placement-sim";
+    holder.dataset.cacheStampedeSim = "";
+    const heading = document.createElement("h3");
+    heading.textContent = "Watch a burst hit the cache and database";
+    holder.append(heading);
+    const mount = document.createElement("div");
+    holder.append(mount);
+    output.before(holder);
+
+    const view = { trigger: "ttl" };
+    const sim = mountStampedeSim(mount, () => readLabSettings(root), view);
+    const form = section.querySelector("[data-lesson-lab-form]");
+    const afterLab = () => queueMicrotask(() => sim.stampede.redraw());
+    form.addEventListener("input", afterLab);
+    form.querySelector("[data-lesson-lab-reset]")?.addEventListener("click", () => {
+      sim.reset();
+      afterLab();
+    });
   }
 
   globalThis.CacheStampedeSim = { connect };
