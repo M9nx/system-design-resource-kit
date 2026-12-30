@@ -55,7 +55,7 @@
     let timer = 0;
     let inFlight = 0;
     const tweens = new Set();
-    const reduced = false;
+    const reduced = reducedMotion();
 
     const root = document.createElement("div");
     root.className = "fs-sim";
