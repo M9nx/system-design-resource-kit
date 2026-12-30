@@ -295,6 +295,33 @@
     return sim;
   }
 
+
+  function renderLab(root, settings, down) {
+    const output = root.querySelector("#simulator [data-lesson-lab-output]");
+    const status = root.querySelector("[data-lesson-lab-status]");
+    if (!output || !status || output.querySelector(".lesson-chart") === null) return;
+    const r = computeState(settings, down);
+    const bars = [
+      ["Durable store", r.durable],
+      ["Next read", r.nextRead]
+    ];
+    output.querySelectorAll(".lesson-bars li").forEach((li, i) => {
+      if (!bars[i]) return;
+      li.querySelector(".bar-label b").textContent = String(bars[i][1]);
+      li.querySelector(".bar-fill").style.setProperty("--bar-size", bars[i][1] + "%");
+    });
+    const dds = output.querySelectorAll(".lesson-stats dd");
+    if (dds[0]) dds[0].textContent = r.lostLabel;
+    status.textContent = r.status;
+  }
+
+  function controlsMarkup() {
+    return '<div class="placement-options" role="group" aria-label="Write-behind flush controls">' +
+      '<button type="button" class="button" data-cache-flush>Flush write-behind to DB now</button>' +
+      '<button type="button" class="button" data-cache-kill aria-pressed="false">Kill cache</button>' +
+    "</div>";
+  }
+
   function connect(root, row) {
     if (row !== 26 || !root || !globalThis.FlowSim) return;
     const walkthrough = root.querySelector("#walkthrough");
@@ -310,18 +337,62 @@
     const heading = document.createElement("h3");
     heading.textContent = "Watch how each strategy updates the cache and store";
     holder.append(heading);
+    holder.insertAdjacentHTML("beforeend", controlsMarkup());
     const mount = document.createElement("div");
     holder.append(mount);
     output.before(holder);
 
-    const sim = mountStrategySim(mount, () => readLabSettings(root));
+    const readout = document.createElement("ul");
+    readout.className = "placement-cache";
+    readout.setAttribute("aria-label", "Live cache and store values");
+    readout.dataset.cacheValues = "";
+
+    const sim = mountStrategySim(mount, () => readLabSettings(root), () => syncLab());
+    sim.root.querySelector(".fs-stage").after(readout);
+
     const form = section.querySelector("[data-lesson-lab-form]");
-    const afterLab = () => queueMicrotask(() => sim.strategies.redraw());
+    const flushBtn = holder.querySelector("[data-cache-flush]");
+    const killBtn = holder.querySelector("[data-cache-kill]");
+
+    function syncLab() {
+      const settings = readLabSettings(root);
+      const down = new Set(sim.down());
+      const r = computeState(settings, down);
+      renderLab(root, settings, down);
+      const cacheDown = down.has("cache");
+      flushBtn.disabled = settings.strategy !== "back" || settings.flushed || cacheDown;
+      killBtn.setAttribute("aria-pressed", cacheDown ? "true" : "false");
+      killBtn.textContent = cacheDown ? "Restore cache" : "Kill cache";
+      readout.innerHTML = [
+        ["Cache value", r.cacheVal],
+        ["Store value", String(r.durable)],
+        ["Next read", String(r.nextRead)]
+      ].map(([k, v]) => "<li><b>" + esc(k) + "</b><span>" + esc(v) + "</span></li>").join("");
+    }
+
+    flushBtn.addEventListener("click", () => {
+      const box = form.elements.namedItem("flushed");
+      if (box && !box.checked) {
+        box.checked = true;
+        form.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
+
+    killBtn.addEventListener("click", () => {
+      sim.toggle("cache");
+    });
+
+    const afterLab = () => queueMicrotask(() => {
+      sim.strategies.redraw();
+      syncLab();
+    });
+    mount.querySelector("[data-fs-reset]")?.addEventListener("click", afterLab);
     form.addEventListener("input", afterLab);
     form.querySelector("[data-lesson-lab-reset]")?.addEventListener("click", () => {
       sim.reset();
       afterLab();
     });
+    syncLab();
   }
 
   globalThis.CacheStrategiesSim = { connect };
