@@ -148,3 +148,9 @@
 .fs-key-probe { background: #6250ba; border-radius: 2px; }
 .fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
 .fs-node.is-full .fs-node-box { stroke: #8d2527; }
+.l23-head { font-size: 16px; }
+.l23-msg { font-size: 14px; }
+.l23-note { font-size: 14px; }
+.l23-panel { fill: var(--ink); font-size: 18px; font-weight: 820; }
+.l23-split { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 7; opacity: .35; }
+.layer-options label.is-disabled { opacity: .5; }
