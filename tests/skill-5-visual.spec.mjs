@@ -56,4 +56,11 @@ test("skill 5 Request Flow Reset returns the session overlay and controls to the
   await expect(overlay.locator('[data-session-mode="shared"]')).toHaveAttribute("aria-pressed", "false");
   await expect(overlay.locator("[data-session-tier]")).toHaveText("Stateful (in-memory)");
   await expect(flow.locator(".flow-scenes button").first()).toHaveAttribute("aria-pressed", "true");
+  // Reset also clears the lab failure so no drawing, lab card or status still shows a down server.
+  await expect(page.locator('#scaling-inputs [name="failure"]')).not.toBeChecked();
+  await expect(flow.locator("[data-session-lost]")).toHaveCount(0);
+  await expect(flow.locator('[data-session-tag="lost"]')).toHaveCount(0);
+  await expect(overlay.locator("[data-session-fail]")).toHaveText("At risk if API A stops");
+  await expect(page.locator("#scaling-flows .is-down")).toHaveCount(0);
+  await expect(page.locator("#scaling-status")).toContainText("At 600 RPS");
 });
