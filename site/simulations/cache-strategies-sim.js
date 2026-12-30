@@ -58,9 +58,9 @@
       '<text class="c4-desc" x="726" y="138">7. App -> Cache: SET key = 80</text>',
       '<text class="c4-desc" x="726" y="166">8. App -> Client: return 80</text>',
       '<text class="c4-type" x="726" y="210">[Key rule]</text>',
-      '<text class="c4-desc" x="726" y="232">Cache-aside writes DEL the</text>',
-      '<text class="c4-desc" x="726" y="250">cached key; they do not SET</text>',
-      '<text class="c4-desc" x="726" y="268">the new value on update.</text>',
+      '<text class="c4-desc" x="726" y="232">Cache-aside writes usually DEL</text>',
+      '<text class="c4-desc" x="726" y="250">the key rather than SET the new</text>',
+      '<text class="c4-desc" x="726" y="268">value, to avoid racing writers.</text>',
       '<text class="sd-note" x="22" y="344">Cache-aside: UPDATE the durable store first, then DEL the cached copy so the next read reloads 80.</text>',
       "</svg>"
     ].join("");
