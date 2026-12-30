@@ -98,12 +98,158 @@
     return '<figure class="sd-figure" data-skill-diagram="charts-latency-throughput"><figcaption class="sd-caption"><span class="sd-kind">Charts</span> Throughput ceiling and p50 / p95 latency under increasing load</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
+  const COLUMNS = [
+    { id: "clients", label: "Clients" },
+    { id: "queue", label: "Queue" },
+    { id: "workers", label: "Workers" },
+    { id: "done", label: "Completed" }
+  ];
+
+  function readSettings(root) {
+    const form = root.querySelector("[data-lesson-lab-form]");
+    const jobs = Math.max(1, Number(form?.elements.namedItem("jobs")?.valueAsNumber) || 12);
+    const workers = Math.max(1, Number(form?.elements.namedItem("workers")?.valueAsNumber) || 3);
+    const duration = Math.max(1, Number(form?.elements.namedItem("duration")?.valueAsNumber) || 100);
+    return { jobs, workers, duration };
+  }
+
+  function computeBurst(s) {
+    const b = globalThis.workerBurst
+      ? globalThis.workerBurst(s.jobs, s.workers, s.duration)
+      : {
+          waves: Math.ceil(s.jobs / s.workers),
+          duration: Math.ceil(s.jobs / s.workers) * s.duration,
+          p95: Math.ceil(Math.ceil(0.95 * s.jobs) / s.workers) * s.duration,
+          completionsPerSecond: s.jobs * 1000 / (Math.ceil(s.jobs / s.workers) * s.duration)
+        };
+    const queuedAfterWave1 = Math.max(0, s.jobs - s.workers);
+    return { ...b, queuedAfterWave1 };
+  }
+
+  function buildGraph(s, waveIndex) {
+    const b = computeBurst(s);
+    const visibleWorkers = Math.min(s.workers, 6);
+    const activeWave = waveIndex > 0 ? ((waveIndex - 1) % b.waves) + 1 : 0;
+    const remaining = activeWave > 0 ? Math.max(0, s.jobs - activeWave * s.workers) : b.queuedAfterWave1;
+    const nodes = [
+      { id: "burst", column: "clients", kind: "client", label: "Burst (" + s.jobs + " reqs)", detail: "All arrive at t = 0 ms" },
+      { id: "queue", column: "queue", kind: "dns", label: "Waiting queue", detail: remaining + " waiting · " + b.waves + " wave" + (b.waves === 1 ? "" : "s") }
+    ];
+    const edges = [{ id: "c-q", from: "burst", to: "queue" }];
+    for (let i = 0; i < visibleWorkers; i += 1) {
+      const id = "w" + (i + 1);
+      const extra = i === visibleWorkers - 1 && s.workers > visibleWorkers ? " (+" + (s.workers - visibleWorkers) + ")" : "";
+      nodes.push({ id, column: "workers", kind: "api", label: "Worker " + (i + 1) + extra, detail: s.duration + " ms / req" });
+      edges.push({ id: "q-" + id, from: "queue", to: id });
+      edges.push({ id: id + "-d", from: id, to: "done" });
+    }
+    const rps = Math.round(b.completionsPerSecond * 10) / 10;
+    nodes.push({
+      id: "done",
+      column: "done",
+      kind: "db",
+      label: "Completed",
+      detail: rps + "/s · p95 " + b.p95 + " ms"
+    });
+    return { columns: COLUMNS, nodes, edges };
+  }
+
+  function mountBurstSim(host, root) {
+    let waveStep = 0;
+    let sim;
+    const initial = buildGraph(readSettings(root), waveStep);
+
+    function route(tick) {
+      const s = readSettings(root);
+      const b = computeBurst(s);
+      waveStep = tick;
+      const waveNum = ((tick - 1) % b.waves) + 1;
+      const elapsed = waveNum * s.duration;
+      const visibleWorkers = Math.min(s.workers, 6);
+      const jobsInWave = Math.min(s.workers, Math.max(1, s.jobs - (waveNum - 1) * s.workers));
+      const count = Math.min(visibleWorkers, jobsInWave);
+      const packets = [];
+      for (let i = 0; i < count; i += 1) {
+        const wId = "w" + (i + 1);
+        packets.push({
+          path: ["c-q", "q-" + wId, wId + "-d"],
+          note: i === 0 ? elapsed + "ms" : "W" + waveNum,
+          delay: i * 55
+        });
+      }
+      queueMicrotask(() => redraw());
+      return packets;
+    }
+
+    sim = globalThis.FlowSim.mount(host, {
+      ...initial,
+      route,
+      label: "Animated worker burst simulation showing queue wait and completion latency",
+      sentLabel: "Waves stepped",
+      dropLabel: "Dropped",
+      toggleHint: false,
+      legendHint: "Each wave runs up to the worker count in parallel; packet clock shows cumulative latency."
+    });
+
+    function redraw() {
+      sim.update(buildGraph(readSettings(root), waveStep));
+    }
+    sim.burst = { redraw, resetWave: () => { waveStep = 0; redraw(); } };
+    return sim;
+  }
+
+  function controlsMarkup() {
+    return '<div class="placement-options" role="group" aria-label="Worker pool presets">' +
+      '<div class="placement-modes" role="group" aria-label="Worker count">' +
+        '<button type="button" class="button" data-lt-workers="3" aria-pressed="true">3 workers · burst 12 (30/s, 400 ms)</button>' +
+        '<button type="button" class="button" data-lt-workers="6" aria-pressed="false">6 workers · burst 12 (60/s, 200 ms)</button>' +
+      "</div>" +
+    "</div>";
+  }
+
   function connect(root, row) {
     if (row !== 6 || !root) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
       walkthrough.insertAdjacentHTML("beforeend", requestFlowDiagram() + curvesDiagram());
     }
+    const section = root.querySelector("#simulator");
+    const output = section?.querySelector("[data-lesson-lab-output]");
+    const form = section?.querySelector("[data-lesson-lab-form]");
+    if (!section || !output || !form || !globalThis.FlowSim || section.querySelector("[data-latency-throughput-sim]")) return;
+
+    const holder = document.createElement("div");
+    holder.className = "placement-sim";
+    holder.dataset.latencyThroughputSim = "";
+    holder.innerHTML = '<h3>Watch the burst drain through the queue</h3>' +
+      '<p class="meta">Each step runs one wave of workers. Dots wait in the queue until a worker is free; the clock on the lead packet shows its end-to-end latency.</p>' +
+      controlsMarkup() +
+      '<div data-lt-host></div>';
+    output.before(holder);
+
+    const sim = mountBurstSim(holder.querySelector("[data-lt-host]"), root);
+    const buttons = holder.querySelectorAll("[data-lt-workers]");
+
+    function syncPresets() {
+      const s = readSettings(root);
+      buttons.forEach(btn => {
+        const w = Number(btn.dataset.ltWorkers);
+        btn.setAttribute("aria-pressed", String(s.workers === w && s.jobs === 12 && s.duration === 100));
+      });
+      sim.burst.redraw();
+    }
+
+    buttons.forEach(btn => btn.addEventListener("click", () => {
+      const w = Number(btn.dataset.ltWorkers);
+      form.elements.namedItem("jobs").value = "12";
+      form.elements.namedItem("workers").value = String(w);
+      form.elements.namedItem("duration").value = "100";
+      form.dispatchEvent(new Event("input", { bubbles: true }));
+      sim.burst.resetWave();
+    }));
+
+    form.addEventListener("input", () => syncPresets());
+    syncPresets();
   }
 
   globalThis.LatencyThroughputSim = { connect };
