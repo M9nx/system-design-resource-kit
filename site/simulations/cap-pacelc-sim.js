@@ -243,7 +243,10 @@
     });
 
     function redraw() {
-      sim.update(buildGraph(readSettings(root), state.policy));
+      const graph = buildGraph(readSettings(root), state.policy);
+      sim.update(graph);
+      const cur = new Set(sim.down());
+      graph.nodes.forEach(n => { if (Boolean(n.down) !== cur.has(n.id)) sim.toggle(n.id); });
     }
     sim.cap = { redraw };
     return sim;
