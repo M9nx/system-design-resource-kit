@@ -165,6 +165,7 @@
       route,
       legend: [{ key: "request", label: "/orders request" }, { key: "image", label: "/images request" }],
       toggleHint: false,
+      downLegend: false,
       counters: [
         { id: "orders", label: "Arrived at orders", nodes: ["orders"] },
         { id: "media", label: "Arrived at media", nodes: ["media"] }
