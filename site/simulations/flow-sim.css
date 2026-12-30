@@ -148,3 +148,11 @@
 .fs-key-probe { background: #6250ba; border-radius: 2px; }
 .fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
 .fs-node.is-full .fs-node-box { stroke: #8d2527; }
+
+/* Skill 14: DNS sequence and lookup simulation */
+.l14-head { font-size: 16px; }
+.l14-msg { font-size: 14px; }
+.l14-note { font-size: 14px; }
+.l14-panel { fill: var(--ink); font-size: 16px; font-weight: 820; }
+.l14-result { margin: .7rem 0 0; font-weight: 700; }
+.fs-key-dns { background: #6250ba; }
