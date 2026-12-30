@@ -152,10 +152,10 @@
   }
 
   const COLUMNS = [
-    { id: "clients", label: "Clients" },
-    { id: "regA", label: "Region A" },
-    { id: "link", label: "Inter-Region Link" },
-    { id: "regB", label: "Region B" }
+    { id: "clients", label: "Clients", nodeWidth: 210 },
+    { id: "regA", label: "Region A", nodeWidth: 210 },
+    { id: "link", label: "Inter-Region Link", nodeWidth: 210 },
+    { id: "regB", label: "Region B", nodeWidth: 210 }
   ];
 
   function readSettings(root) {
@@ -171,9 +171,9 @@
       : { coordinatedMs: s.split ? null : 20 + s.roundTrip, localMs: 20, localReply: s.split || s.roundTrip > 20 ? "2 available seats" : "1 available seat" };
     if (policy === "cp") {
       return {
-        ackText: s.split ? "No ack (refused)" : out.coordinatedMs + " ms (20 + " + s.roundTrip + " RTT)",
-        seatsA: s.split ? "2 seats (write refused)" : "1 seat (coordinated)",
-        seatsB: s.split ? "Refused (cannot verify)" : "1 seat (synced)",
+        ackText: s.split ? "No ack (refused)" : out.coordinatedMs + " ms (20+" + s.roundTrip + " RTT)",
+        seatsA: s.split ? "Refused: 2 seats" : "1 seat (coordinated)",
+        seatsB: s.split ? "Refused (unverified)" : "1 seat (synced)",
         blocked: s.split
       };
     }
@@ -181,7 +181,7 @@
     return {
       ackText: out.localMs + " ms (local ack)",
       seatsA: "1 seat (local write)",
-      seatsB: stale ? (s.split ? "2 seats (conflict risk!)" : "2 seats (stale @ +10ms)") : "1 seat (propagated)",
+      seatsB: stale ? (s.split ? "2 seats (conflict!)" : "2 seats (stale)") : "1 seat (propagated)",
       blocked: false
     };
   }
