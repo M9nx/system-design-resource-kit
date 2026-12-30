@@ -148,3 +148,18 @@
 .fs-key-probe { background: #6250ba; border-radius: 2px; }
 .fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
 .fs-node.is-full .fs-node-box { stroke: #8d2527; }
+
+/* Skill 20: proxy deployment views, allowed and rejected sequence, intermediary simulation */
+.l20-inner { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 4 4; }
+.l20-inner-label { fill: var(--muted); font-size: 14px; font-weight: 750; }
+.l20-msg { font-size: 15px; }
+.l20-note { font-size: 14px; }
+.l20-cross { stroke: #8d2527; stroke-width: 3; fill: none; }
+.l20-stop { fill: #8d2527; font-size: 14px; font-weight: 700; }
+.l20-reject { stroke: #8d2527; }
+.l20-result { border: var(--edge); background: var(--white); padding: .6rem .7rem; margin: .8rem 0 0; }
+.l20-result p { margin: 0 0 .5rem; font-weight: 700; }
+.l20-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .5rem; margin: 0; }
+.l20-facts div { border: 1.5px solid var(--ink); padding: .3rem .5rem; background: var(--paper); }
+.l20-facts dt { font-size: .8rem; color: var(--muted); }
+.l20-facts dd { margin: 0; font-weight: 800; }
