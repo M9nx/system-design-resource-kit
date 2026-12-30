@@ -199,6 +199,41 @@
     const result = holder.querySelector("[data-h38-result]");
     const table = holder.querySelector("[data-h38-table]");
 
+    // The lab chart, stats and status follow the same ring state as the drawing.
+    // In the lesson state (no removal, no virtual nodes) the lab keeps its own text and numbers.
+    const labStatus = section.querySelector("[data-lesson-lab-status]");
+    function syncLab(added, removed, vn, rows) {
+      if (!output || !labStatus || !output.querySelector(".lesson-chart")) return;
+      if (!removed && !vn) {
+        const after = added ? [30, 40, 80] : [40, 80];
+        const pair = [10, 50].map(k => clockwiseOwner(k, [40, 80]) !== clockwiseOwner(k, after));
+        const moved = pair.filter(Boolean).length;
+        setLab(moved, 2 - moved, [clockwiseOwner(10, after), clockwiseOwner(50, after)],
+          added ? "Key 10 moves from 40 to 30. Key 50 stays at 80." : "Key 10 stays at 40. Key 50 stays at 80.");
+        return;
+      }
+      const nodes = vn ? vnodeNodes(added, removed) : lessonNodes(added, removed);
+      const base = vn ? vnodeNodes(false, false) : lessonNodes(false, false);
+      const two = rows.filter(r => r.key !== 90);
+      const moved = two.filter(r => r.moved).length;
+      const name = (pos, list) => vn ? ownerName(pos, list) : String(pos);
+      const status = two.map(r => "Key " + r.key + (r.moved ? " moves from " : " stays at ") + name(r.start, base) + (r.moved ? " to " + name(r.now, nodes) : "") + ".").join(" ");
+      const owners = two.map(r => vn ? ownerName(r.now, nodes) : r.now);
+      setLab(moved, two.length - moved, owners, status);
+    }
+    function setLab(moved, stayed, owners, status) {
+      const values = [moved, stayed];
+      output.querySelectorAll(".lesson-bars li").forEach((li, i) => {
+        if (values[i] === undefined) return;
+        li.querySelector(".bar-label b").textContent = values[i] + " keys";
+        li.querySelector(".bar-fill").style.setProperty("--bar-size", (values[i] * 50) + "%");
+      });
+      output.querySelectorAll(".lesson-stats dd").forEach((dd, i) => {
+        if (owners[i] !== undefined) dd.textContent = String(owners[i]);
+      });
+      labStatus.textContent = status;
+    }
+
     function draw() {
       const added = add.checked, removed = remove.checked, vn = vnode.checked;
       holder.querySelector("[data-h38-add-label]").textContent = vn ? "Add node C" : "Add node at 30";
@@ -219,7 +254,8 @@
       const moved = rows.filter(r => r.moved).length;
       const parts = rows.map(r => "Key " + r.key + (r.moved ? " moves from " : " stays at ") + ownerName(r.start, base) + (r.moved ? " to " + ownerName(r.now, nodes) : "") + ".");
       result.textContent = parts.join(" ") + " " + moved + " of " + rows.length + " keys moved.";
-      if (vn || removed || k90.checked) result.textContent += " The lab chart below counts only keys 10 and 50 on the lesson ring.";
+      if (k90.checked && !vn && !removed) result.textContent += " The lab chart below counts only keys 10 and 50 on the lesson ring.";
+      syncLab(added, removed, vn, rows);
       table.innerHTML = "<thead><tr><th>Key</th><th>Owner at start</th><th>Owner now</th><th>Moved</th></tr></thead><tbody>" +
         rows.map(r => '<tr' + (r.moved ? ' class="is-moved"' : "") + "><td>" + r.key + "</td><td>" + esc(ownerName(r.start, base)) + "</td><td>" + esc(ownerName(r.now, nodes)) + "</td><td>" + (r.moved ? "Yes" : "No") + "</td></tr>").join("") +
         "</tbody>";
