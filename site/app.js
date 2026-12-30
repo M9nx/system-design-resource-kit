@@ -716,6 +716,7 @@ function skillPage(row) {
   if (illustrated) globalThis.ConsistencyModelsSim?.connect(main, row);
   if (illustrated) globalThis.EstimationDiagram?.connect(main, row);
   if (illustrated) globalThis.RequirementsDiagram?.connect(main, row);
+  if (illustrated) globalThis.SpofSim?.connect(main, row);
   if (scalability || illustrated) connectQuizzes(main);
   if (packRecord) stopSkillPack = attachSkillPack(packRecord);
   main.querySelectorAll("[data-jump]").forEach(button => button.addEventListener("click", () => {
