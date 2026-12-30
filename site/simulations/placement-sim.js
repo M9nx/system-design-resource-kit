@@ -225,6 +225,7 @@
         const detail = host.querySelector('[data-fs-node="resolver-' + g + '"] [data-fs-detail]');
         if (detail) detail.textContent = resolverDetail(settings, group);
       });
+      onChange();
     }
 
     function route(tick, state) {
@@ -619,8 +620,30 @@
     const sim = mountPlacement(mount, () => readLabSettings(root), view, () => syncLab());
     const form = section.querySelector("[data-lesson-lab-form]");
 
+    const cachePanel = document.createElement("ul");
+    cachePanel.className = "placement-cache";
+    cachePanel.setAttribute("aria-label", "Cached DNS answers by resolver group");
+    cachePanel.hidden = true;
+    sim.root.querySelector(".fs-stage").after(cachePanel);
+
+    function renderCache() {
+      cachePanel.hidden = view.mode !== "dns";
+      if (cachePanel.hidden) {
+        cachePanel.replaceChildren();
+        return;
+      }
+      cachePanel.innerHTML = (view.resolvers || []).map((group, g) => {
+        const cache = group.remaining === 0
+          ? "cache expired; next request asks DNS again"
+          : "cached for " + group.remaining + (group.remaining === 1 ? " request" : " requests") + " (teaching value)";
+        return '<li data-resolver-cache="' + g + '"><b>Resolver group ' + (g + 1) + " → " +
+          (group.api === null ? "no healthy API" : "API " + names(group.api)) + "</b><span>" + cache + "</span></li>";
+      }).join("");
+    }
+
     function syncLab() {
       renderLab(root, readLabSettings(root), view, new Set(sim.down()));
+      renderCache();
     }
     function syncGraph() {
       sim.placement.redraw();
