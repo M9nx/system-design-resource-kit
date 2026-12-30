@@ -288,6 +288,20 @@
 
     form.addEventListener("input", sync);
     form.addEventListener("change", sync);
+    // Reset lab (form.reset) fires no input event; restore design and API B toggles and redraw.
+    function restoreDefaults() {
+      state.design = "independent";
+      state.apiBDown = false;
+      sync();
+    }
+    function afterResetClick(event) {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || !target.closest("[data-lesson-lab-reset], [data-fs-reset]")) return;
+      restoreDefaults();
+      queueMicrotask(restoreDefaults);
+      requestAnimationFrame(restoreDefaults);
+    }
+    section.addEventListener("click", afterResetClick);
     sync();
   }
 
