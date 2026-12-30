@@ -121,9 +121,9 @@
     const legend = document.createElement("ul");
     legend.className = "fs-legend";
     legend.innerHTML = `
-      <li><i class="fs-key fs-key-request"></i>Request</li>
+      ${(options.legend || [{ key: "request", label: "Request" }]).map(item => '<li><i class="fs-key fs-key-' + item.key + '"></i>' + item.label + '</li>').join("")}
       <li><i class="fs-key fs-key-drop"></i>Unserved</li>
-      <li><i class="fs-key fs-key-down"></i>Out of rotation</li>
+      ${options.downLegend === false ? "" : '<li><i class="fs-key fs-key-down"></i>Out of rotation</li>'}
       ${options.toggleHint === false ? "" : "<li class=\"fs-legend-hint\">Select a server to take it out or bring it back.</li>"}`;
 
     const counters = document.createElement("dl");
@@ -154,7 +154,7 @@
         const start = TOP + (baseHeight - TOP - BOTTOM - block) / 2;
         list.forEach((node, ri) => {
           const column = columns[ci];
-          const w = column.nodeWidth || NODE_W;
+          const w = node.width || column.nodeWidth || NODE_W;
           const x = column.nodeX ?? (span * ci + span / 2 - w / 2);
           const cx = x + w / 2;
           const y = start + ri * (NODE_H + ROW_GAP);
@@ -242,6 +242,16 @@
         if (!down) path.setAttribute("marker-end", "url(#fs-arrow)");
         wireLayer.append(path);
         edgeEls.set(edge.id, path);
+        if (edge.label) {
+          const length = path.getTotalLength();
+          const middle = path.getPointAtLength(length / 2);
+          wireLayer.append(el("text", {
+            class: "fs-wire-label",
+            x: middle.x + (edge.labelDx || 0),
+            y: middle.y + (edge.labelDy ?? -9),
+            "text-anchor": "middle"
+          }, edge.label));
+        }
       });
 
       nodeLayer.replaceChildren();
@@ -259,8 +269,9 @@
         group.append(el("rect", { class: "fs-node-icon", x: 12, y: 13, width: 10, height: 10, rx: 2 }));
         const label = el("text", { class: "fs-node-label", x: 30, y: 24 }, node.label);
         group.append(label);
-        const detail = el("text", { class: "fs-node-detail", x: 12, y: 48, "data-fs-detail": "" }, down ? "Out of rotation" : (node.detail || ""));
+        const detail = el("text", { class: "fs-node-detail", x: 12, y: 48, "data-fs-detail": "" }, down ? (node.downDetail || "Out of rotation") : (node.detail || ""));
         group.append(detail);
+        if (node.detail2) group.append(el("text", { class: "fs-node-detail", x: 12, y: 66, "data-fs-detail2": "" }, node.detail2));
         if (node.toggle) {
           group.setAttribute("role", "button");
           group.setAttribute("tabindex", "0");
@@ -321,12 +332,12 @@
         wrap.append(dt, dd);
         counters.append(wrap);
       });
-      root.querySelector("[data-fs-tick]").textContent = "Request " + state.tick;
+      root.querySelector("[data-fs-tick]").textContent = (options.tickLabel || "Request") + " " + state.tick;
       nodes.forEach(node => {
         const group = nodeEls.get(node.id);
         if (!group || !node.showCount) return;
         const detail = group.querySelector("[data-fs-detail]");
-        if (state.down.has(node.id)) detail.textContent = "Out of rotation";
+        if (state.down.has(node.id)) detail.textContent = node.downDetail || "Out of rotation";
         else detail.textContent = node.detail || "";
       });
       renderNodeCounts();
@@ -373,6 +384,15 @@
       if (route.kind) packet.classList.add("is-" + route.kind);
       packet.append(el("circle", { class: "fs-packet-core", r: 4 }));
       if (route.note) packet.append(el("text", { y: 4, "text-anchor": "middle" }, route.note));
+      if (route.tag) {
+        packet.classList.add("has-tag");
+        const tag = el("g", { class: "fs-packet-tag" });
+        const label = el("text", { y: -18, "text-anchor": "middle" }, route.tag);
+        tag.append(label);
+        packet.append(tag);
+        const width = route.tag.length * 7.4 + 12;
+        tag.insertBefore(el("rect", { x: -width / 2, y: -32, width, height: 19, rx: 3 }), label);
+      }
       packetLayer.append(packet);
       const lastEdge = edges.find(edge => edge.id === pathIds[pathIds.length - 1]);
       const finish = () => {
