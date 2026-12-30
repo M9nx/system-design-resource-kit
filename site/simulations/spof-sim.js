@@ -106,12 +106,186 @@
     return '<figure class="sd-figure" data-skill-diagram="c4-spof-dynamic"><figcaption class="sd-caption"><span class="sd-kind">C4 Dynamic</span> Numbered checkout path: healthy vs single database failure</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
+  const COLUMNS = [
+    { id: "client", label: "Clients" },
+    { id: "entry", label: "Traffic Entry" },
+    { id: "api", label: "API Tier" },
+    { id: "db", label: "Database" }
+  ];
+
+  function readFailure(root) {
+    const form = root.querySelector("[data-lesson-lab-form]");
+    return String(form?.elements.namedItem("failure")?.value || "zone");
+  }
+
+  function computeState(failure, state) {
+    const base = globalThis.failoverCapacity
+      ? globalThis.failoverCapacity(failure)
+      : { sharedPath: ["zone", "database", "balancer"].includes(failure) ? 0 : (failure === "api" ? 250 : 500), independentPath: ["zone", "api"].includes(failure) ? 250 : 500 };
+    const apiADown = failure === "api" || failure === "zone";
+    const apiBDown = state.apiBDown;
+    const entryADown = failure === "balancer" || failure === "zone";
+    const dbPrimaryDown = failure === "database" || failure === "zone";
+    const independent = state.design === "independent";
+
+    const healthyApis = (apiADown ? 0 : 1) + (apiBDown ? 0 : 1);
+    let capacity = 0;
+    if (independent) {
+      capacity = healthyApis * 250;
+    } else {
+      capacity = (entryADown || dbPrimaryDown) ? 0 : healthyApis * 250;
+    }
+    const promoted = independent && dbPrimaryDown;
+    return { base, apiADown, apiBDown, entryADown, dbPrimaryDown, independent, healthyApis, capacity, promoted };
+  }
+
+  function buildGraph(failure, state) {
+    const st = computeState(failure, state);
+    const nodes = [
+      { id: "client", column: "client", kind: "client", label: "Checkout (400/s)", detail: st.capacity === 0 ? "0/s (Unavailable)" : st.capacity + "/s (" + (st.capacity < 400 ? "below 400 peak" : "meets 400 peak") + ")" },
+      { id: "entryA", column: "entry", kind: "balancer", label: "Entry A (Zone A)", detail: st.entryADown ? "Offline" : "Routing", down: st.entryADown },
+      { id: "entryB", column: "entry", kind: "balancer", label: "Entry B (Zone B)", detail: st.independent ? "Active AZ node" : "Not deployed (shared)", down: !st.independent, quiet: !st.independent },
+      { id: "apiA", column: "api", kind: "api", label: "API A (Zone A)", detail: st.apiADown ? "Offline" : (st.capacity === 0 ? "Idle (blocked)" : "250 req/s"), down: st.apiADown },
+      { id: "apiB", column: "api", kind: "api", label: "API B (Zone B)", detail: st.apiBDown ? "Offline" : (st.capacity === 0 ? "Idle (blocked)" : "250 req/s"), down: st.apiBDown },
+      { id: "dbPrimary", column: "db", kind: "db", label: "DB Primary (Zone A)", detail: st.dbPrimaryDown ? "Failed" : "Accepting writes", down: st.dbPrimaryDown },
+      { id: "dbStandby", column: "db", kind: "dns", label: "DB Standby (Zone B)", detail: !st.independent ? "None (shared design)" : (st.promoted ? "Promoted (after delay)" : "Standby (no reads)"), down: !st.independent, pinned: st.promoted }
+    ];
+    const edges = [
+      { id: "c-eA", from: "client", to: "entryA", dashed: st.entryADown },
+      { id: "c-eB", from: "client", to: "entryB", dashed: !st.independent, quiet: !st.independent },
+      { id: "eA-aA", from: "entryA", to: "apiA", dashed: st.entryADown || st.apiADown },
+      { id: "eA-aB", from: "entryA", to: "apiB", dashed: st.entryADown || st.apiBDown },
+      { id: "eB-aA", from: "entryB", to: "apiA", dashed: !st.independent || st.apiADown, quiet: !st.independent },
+      { id: "eB-aB", from: "entryB", to: "apiB", dashed: !st.independent || st.apiBDown, quiet: !st.independent },
+      { id: "aA-dP", from: "apiA", to: "dbPrimary", dashed: st.apiADown || st.dbPrimaryDown },
+      { id: "aB-dP", from: "apiB", to: "dbPrimary", dashed: st.apiBDown || st.dbPrimaryDown },
+      { id: "aA-dS", from: "apiA", to: "dbStandby", dashed: !st.promoted || st.apiADown, quiet: !st.promoted },
+      { id: "aB-dS", from: "apiB", to: "dbStandby", dashed: !st.promoted || st.apiBDown, quiet: !st.promoted }
+    ];
+    return { columns: COLUMNS, nodes, edges };
+  }
+
+  function mountSpofSim(host, root, state) {
+    let sim;
+    const initial = buildGraph(readFailure(root), state);
+
+    function route(tick) {
+      const failure = readFailure(root);
+      const st = computeState(failure, state);
+      if (st.capacity === 0) {
+        if (st.entryADown && !st.independent) {
+          return [{ path: ["c-eA"], note: "503", drop: true }];
+        }
+        const apiEdge = !st.apiADown ? "eA-aA" : "eA-aB";
+        const dbEdge = !st.apiADown ? "aA-dP" : "aB-dP";
+        return [{ path: ["c-eA", apiEdge, dbEdge], note: "DB ERR", drop: true }];
+      }
+      const useEntryB = st.independent && (st.entryADown || tick % 2 === 0);
+      const entry = useEntryB ? "eB" : "eA";
+      const useApiB = st.apiADown || (!st.apiBDown && tick % 2 === 0);
+      const api = useApiB ? "aB" : "aA";
+      const db = st.promoted ? "dS" : "dP";
+      const note = st.promoted ? "FAILOVER" : (st.capacity < 400 ? "250/s" : "OK");
+      return [{ path: ["c-" + entry, entry + "-" + api, api + "-" + db], note }];
+    }
+
+    sim = globalThis.FlowSim.mount(host, {
+      ...initial,
+      route,
+      label: "Single point of failure simulation across Zone A and Zone B",
+      sentLabel: "Checkouts stepped",
+      dropLabel: "Failed checkouts",
+      toggleHint: false,
+      legendHint: "Compare shared vs independent Multi-AZ designs as you fail API A, API B, entry, DB, or all of Zone A."
+    });
+
+    function redraw() {
+      sim.update(buildGraph(readFailure(root), state));
+    }
+    sim.spof = { redraw };
+    return sim;
+  }
+
+  function controlsMarkup() {
+    return '<div class="placement-options" role="group" aria-label="Architecture and fault toggles">' +
+      '<div class="placement-modes" role="group" aria-label="Design">' +
+        '<button type="button" class="button" data-spof-design="shared" aria-pressed="false">Shared design (SPOFs)</button>' +
+        '<button type="button" class="button" data-spof-design="independent" aria-pressed="true">Independent Multi-AZ</button>' +
+      "</div>" +
+      '<button type="button" class="button" data-spof-apib aria-pressed="false">Fail API B (Zone B)</button>' +
+    "</div>";
+  }
+
   function connect(root, row) {
     if (row !== 12 || !root) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
       walkthrough.insertAdjacentHTML("beforeend", deploymentDiagram() + dynamicCheckoutDiagram());
     }
+    const section = root.querySelector("#simulator");
+    const output = section?.querySelector("[data-lesson-lab-output]");
+    const form = section?.querySelector("[data-lesson-lab-form]");
+    if (!section || !output || !form || !globalThis.FlowSim || section.querySelector("[data-spof-sim]")) return;
+
+    const state = { design: "independent", apiBDown: false };
+    const holder = document.createElement("div");
+    holder.className = "placement-sim";
+    holder.dataset.spofSim = "";
+    holder.innerHTML = '<h3>Watch checkout traffic react to a failed component or zone</h3>' +
+      '<p class="meta">Switch between the shared and independent Multi-AZ designs while picking any failure in the dropdown above (or failing API B).</p>' +
+      controlsMarkup() +
+      '<div data-spof-host></div>';
+    output.before(holder);
+
+    const sim = mountSpofSim(holder.querySelector("[data-spof-host]"), root, state);
+    const designBtns = holder.querySelectorAll("[data-spof-design]");
+    const apiBBtn = holder.querySelector("[data-spof-apib]");
+
+    function sync() {
+      const failure = readFailure(root);
+      designBtns.forEach(btn => btn.setAttribute("aria-pressed", String(btn.dataset.spofDesign === state.design)));
+      apiBBtn.setAttribute("aria-pressed", String(state.apiBDown));
+      apiBBtn.textContent = state.apiBDown ? "Restore API B" : "Fail API B (Zone B)";
+      sim.spof.redraw();
+
+      // Keep lab chart/stats synced when API B is toggled down
+      const st = computeState(failure, state);
+      const bars = output.querySelectorAll(".lesson-bars li");
+      const stats = output.querySelectorAll(".lesson-stats dd");
+      const statusEl = output.querySelector("[data-lesson-lab-status]");
+      if (state.apiBDown && bars.length >= 2 && stats.length >= 2) {
+        const sharedCap = (st.entryADown || st.dbPrimaryDown) ? 0 : st.healthyApis * 250;
+        const indepCap = st.healthyApis * 250;
+        bars[0].querySelector("b").textContent = sharedCap + " requests/s";
+        bars[0].querySelector("i").style.width = (sharedCap / 500 * 100) + "%";
+        bars[1].querySelector("b").textContent = indepCap + " requests/s";
+        bars[1].querySelector("i").style.width = (indepCap / 500 * 100) + "%";
+        stats[0].textContent = sharedCap === 0 ? "Checkout unavailable" : "Checkout can run";
+        stats[1].textContent = indepCap === 0 ? "Checkout unavailable" : (indepCap < 400 ? "Below 400 requests/s peak" : "Can meet 400 requests/s peak");
+        if (statusEl) statusEl.textContent = indepCap === 0
+          ? "Both API servers are offline: checkout cannot run in either design."
+          : "API B is offline: surviving capacity drops to " + indepCap + " requests/s.";
+      }
+    }
+
+    designBtns.forEach(btn => btn.addEventListener("click", () => {
+      state.design = btn.dataset.spofDesign;
+      sync();
+    }));
+
+    apiBBtn.addEventListener("click", () => {
+      state.apiBDown = !state.apiBDown;
+      if (!state.apiBDown) {
+        // Re-trigger lab form input to restore baseline lab chart/stats/status cleanly
+        form.dispatchEvent(new Event("input", { bubbles: true }));
+      } else {
+        sync();
+      }
+    });
+
+    form.addEventListener("input", sync);
+    form.addEventListener("change", sync);
+    sync();
   }
 
   globalThis.SpofSim = { connect };
