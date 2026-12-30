@@ -55,7 +55,9 @@ test("homepage loads with the curriculum credit and skill count", async ({ page 
   const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
   expect(policy).toContain("https://api.github.com");
   expect(policy).toContain("worker-src 'self' blob:");
-  expect(policy).toContain("'wasm-unsafe-eval'");
+  expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval'");
+  expect(policy).not.toMatch(/script-src[^;]*unsafe-inline/);
+  expect(policy).toContain("style-src 'self' 'unsafe-inline'");
   expect(policy).not.toMatch(/'unsafe-eval'/);
   const app = await page.locator("script[src*='app.']").first().getAttribute("src");
   expect(app).toMatch(/app\.[0-9a-f]{12}\.js$/);
@@ -162,9 +164,17 @@ test("cache stampede lesson runs its lab, quiz, and coding check", async ({ page
   await page.goto("/#skills/26");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cache strategies (cache-aside, write-through, write-back)");
   await expect(page.locator("[data-lesson-lab-status]")).toContainText("The next read loads 80");
+  await fillCode(page, "function lostUpdate(strategy, flushed) {\n  return strategy === \"back\" && flushed === false;\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expect(result).toHaveText("3 of 3 tests passed.");
+  await expect(result).toHaveAttribute("data-result", "correct");
   await page.goto("/#skills/28");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cache invalidation");
   await expect(page.locator("[data-lesson-lab-status]")).toContainText("That price is stored again");
+  await fillCode(page, "function acceptsRefill(readVersion, currentGeneration) {\n  return readVersion === currentGeneration;\n}\n");
+  await page.getByRole("button", { name: "Run tests" }).click();
+  await expect(result).toHaveText("3 of 3 tests passed.");
+  await expect(result).toHaveAttribute("data-result", "correct");
 });
 
 test("phase pages list only that phase's skills", async ({ page }) => {

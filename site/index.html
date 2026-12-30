@@ -83,6 +83,8 @@
   <script defer src="./study-progress.js"></script>
   <script defer src="./email-config.js"></script>
   <script defer src="./email-ui.js"></script>
+  <script defer src="./boot.js"></script>
+  <script defer src="./repo-stats.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -138,20 +140,5 @@
       </nav>
     </div>
   </footer>
-  <script>
-    fetch("https://api.github.com/repos/M9nx/system-design-resource-kit")
-      .then(response => response.ok ? response.json() : null)
-      .then(repo => {
-        if (!repo) return;
-        const count = new Intl.NumberFormat("en");
-        const label = (id, value, one, many) => {
-          const text = document.querySelector("#" + id + " span");
-          if (text && Number.isFinite(value)) text.textContent = count.format(value) + " " + (value === 1 ? one : many);
-        };
-        label("repo-stars", repo.stargazers_count, "star", "stars");
-        label("repo-forks", repo.forks_count, "fork", "forks");
-      })
-      .catch(() => {});
-  </script>
 </body>
 </html>
