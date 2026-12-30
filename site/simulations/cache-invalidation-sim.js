@@ -96,12 +96,144 @@
       "</tbody></table></div></figure>";
   }
 
+
+  const COLUMNS = [
+    { id: "clients", label: "Clients" },
+    { id: "app", label: "App" },
+    { id: "cache", label: "Cache" },
+    { id: "db", label: "Database" }
+  ];
+
+  function readLabSettings(root) {
+    const form = root.querySelector("[data-lesson-lab-form]");
+    const guard = Boolean(form?.elements.namedItem("guard")?.checked);
+    const rv = Number(form?.elements.namedItem("readVersion")?.valueAsNumber);
+    const cg = Number(form?.elements.namedItem("currentGeneration")?.valueAsNumber);
+    return {
+      guard,
+      readVersion: Number.isFinite(rv) ? rv : 1,
+      currentGeneration: Number.isFinite(cg) ? cg : 2
+    };
+  }
+
+  function computeState(settings, view) {
+    const outcome = globalThis.refillOutcome
+      ? globalThis.refillOutcome(settings.guard, settings.readVersion, settings.currentGeneration)
+      : {
+          loaded: settings.readVersion >= settings.currentGeneration ? 80 : 100,
+          stored: (!settings.guard || settings.readVersion === settings.currentGeneration)
+            ? (settings.readVersion >= settings.currentGeneration ? 80 : 100)
+            : null
+        };
+    const rejected = outcome.stored === null;
+    const stale = outcome.stored === 100;
+    const cacheText = view.ttlExpired
+      ? "Expired (TTL) — next GET misses"
+      : rejected
+        ? "Empty (v" + settings.readVersion + " rejected)"
+        : stale
+          ? "100 (STALE refill)"
+          : "80 (fresh)";
+    return { ...outcome, rejected, stale, cacheText };
+  }
+
+  function buildGraph(settings, view) {
+    const s = computeState(settings, view);
+    const orderText = view.order === "before" ? "DEL before UPDATE" : "UPDATE then DEL";
+    const nodes = [
+      { id: "writer", column: "clients", kind: "client", label: "Writer", detail: "Save 80 (gen " + settings.currentGeneration + ")" },
+      { id: "reader", column: "clients", kind: "client", label: "Reader", detail: "Loaded " + s.loaded + " (v" + settings.readVersion + ")" },
+      { id: "app", column: "app", kind: "api", label: "App server", detail: orderText + (settings.guard ? " + guard" : "") },
+      { id: "cache", column: "cache", kind: "cache", label: "Cache", detail: s.cacheText, pinned: s.stale && !view.ttlExpired },
+      { id: "db", column: "db", kind: "db", label: "Database", detail: "Store: 80 (gen " + settings.currentGeneration + ")" }
+    ];
+    const edges = [
+      { id: "w-a", from: "writer", to: "app" },
+      { id: "r-a", from: "reader", to: "app" },
+      { id: "a-cache", from: "app", to: "cache", dashed: view.ttlExpired || s.rejected },
+      { id: "a-db", from: "app", to: "db", kind: "bypass" }
+    ];
+    return { columns: COLUMNS, nodes, edges };
+  }
+
+  function mountInvalidationSim(host, readSettings, view, onStep) {
+    const initial = buildGraph(readSettings(), view);
+    let sim;
+    function route(tick) {
+      const settings = readSettings();
+      const s = computeState(settings, view);
+      if (view.ttlExpired) {
+        view.ttlExpired = false;
+        queueMicrotask(() => {
+          redraw();
+          onStep?.();
+        });
+        return [
+          { path: ["r-a", "a-cache"], note: "MISS" },
+          { path: ["a-db"], note: "80", after: { index: 0, node: "app" } },
+          { path: ["a-cache"], note: "SET", delay: 360 }
+        ];
+      }
+      if (view.order === "before") {
+        return [
+          { path: ["w-a", "a-cache"], note: "DEL" },
+          { path: ["r-a", "a-db"], note: "v" + settings.readVersion, delay: 140 },
+          { path: ["w-a", "a-db"], note: "80", delay: 260 },
+          { path: ["r-a", "a-cache"], note: s.rejected ? "REJ" : String(s.loaded), drop: s.rejected, delay: 420 }
+        ];
+      }
+      return [
+        { path: ["w-a", "a-db"], note: "80" },
+        { path: ["a-cache"], note: "DEL", after: { index: 0, node: "app" } },
+        { path: ["r-a", "a-db"], note: "v" + settings.readVersion, delay: 220 },
+        { path: ["r-a", "a-cache"], note: s.rejected ? "REJ" : String(s.loaded), drop: s.rejected, delay: 400 }
+      ];
+    }
+
+    sim = globalThis.FlowSim.mount(host, {
+      ...initial,
+      route,
+      label: "Cache invalidation writer and reader race simulation",
+      sentLabel: "Race cycles",
+      dropLabel: "Rejected refills",
+      legendHint: "Red packets mark a late refill rejected by the version guard."
+    });
+
+    function redraw() {
+      sim.update(buildGraph(readSettings(), view));
+    }
+    sim.invalidation = { redraw };
+    return sim;
+  }
+
   function connect(root, row) {
     if (row !== 28 || !root || !globalThis.FlowSim) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
       walkthrough.insertAdjacentHTML("beforeend", raceDiagram() + guardDiagram() + scoreboardTable());
     }
+    const section = root.querySelector("#simulator");
+    const output = section?.querySelector("[data-lesson-lab-output]");
+    if (!section || !output || section.querySelector("[data-cache-invalidation-sim]")) return;
+    const holder = document.createElement("div");
+    holder.className = "placement-sim";
+    holder.dataset.cacheInvalidationSim = "";
+    const heading = document.createElement("h3");
+    heading.textContent = "Watch the writer and reader race on the cache";
+    holder.append(heading);
+    const mount = document.createElement("div");
+    holder.append(mount);
+    output.before(holder);
+
+    const view = { order: "before", ttlExpired: false };
+    const sim = mountInvalidationSim(mount, () => readLabSettings(root), view);
+    const form = section.querySelector("[data-lesson-lab-form]");
+    const afterLab = () => queueMicrotask(() => sim.invalidation.redraw());
+    form.addEventListener("input", afterLab);
+    form.querySelector("[data-lesson-lab-reset]")?.addEventListener("click", () => {
+      sim.reset();
+      afterLab();
+    });
   }
 
   globalThis.CacheInvalidationSim = { connect };
