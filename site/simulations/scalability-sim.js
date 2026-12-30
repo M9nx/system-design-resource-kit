@@ -155,9 +155,12 @@
       mode = btn.dataset.sessionMode;
       sync();
     }));
-    // The Request Flow Reset returns to scene 1; also return the session mode to the default.
+    // The Request Flow Reset returns to scene 1; also return the session mode and the lab inputs
+    // (including the failure checkbox) to their defaults so the drawing, lab, and status agree.
     flow?.querySelector("[data-flow-reset]")?.addEventListener("click", () => {
       mode = "memory";
+      form.reset();
+      form.dispatchEvent(new Event("input", { bubbles: true }));
       sync();
     });
     form.addEventListener("input", sync);
