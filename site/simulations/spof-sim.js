@@ -56,12 +56,12 @@
       '<text class="c4-type" x="504" y="294">[Zone B — survives Zone A loss at 250/s]</text>',
       c4Box(504, 304, 116, 94, "balancer", "Entry B", "[AZ node]", ["Zone B"]),
       c4Box(636, 304, 130, 94, "api", "API B", "[250 req/s]", ["Below 400 peak"]),
-      c4Box(782, 304, 146, 94, "dns", "DB Standby", "[Multi-AZ]", ["Not a read replica", "Promotes on fail"]),
+      c4Box(782, 304, 146, 94, "dns", "DB Standby", "[Multi-AZ DB instance]", ["Not a read replica", "Promotes on fail"]),
       '<path class="c4-arrow" d="M 620 350 L 634 350" marker-end="url(#' + p + '-arr)"/>',
       '<path class="c4-arrow is-dashed" d="M 766 350 L 780 350" marker-end="url(#' + p + '-arr)"/>',
       '<path class="c4-arrow is-dashed" d="M 855 244 L 855 302" marker-end="url(#' + p + '-arr)"/>',
 
-      '<text class="sd-note" x="20" y="446">RDS Multi-AZ standby cannot serve reads. Failover takes time, promotion must prevent two primaries, and Zone B alone serves 250/s (&lt; 400/s peak).</text>',
+      '<text class="sd-note" x="20" y="446">RDS Multi-AZ DB instance: the standby serves no reads. Promotion takes time and must prevent two primaries; Zone B alone serves 250/s (&lt; 400/s peak).</text>',
       "</svg>"
     ].join("");
     return '<figure class="sd-figure" data-skill-diagram="c4-spof-deployment"><figcaption class="sd-caption"><span class="sd-kind">C4 Deployment</span> Shared SPOF topology vs Independent Multi-AZ deployment</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
