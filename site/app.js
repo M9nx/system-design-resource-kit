@@ -696,6 +696,7 @@ function skillPage(row) {
   if (illustrated) globalThis.CacheInvalidationSim?.connect(main, row);
   if (illustrated) globalThis.CacheStampedeSim?.connect(main, row);
   if (illustrated) globalThis.LayerSim?.connect(main, row);
+  if (illustrated) globalThis.HealthSim?.connect(main, row);
   if (scalability || illustrated) connectQuizzes(main);
   if (packRecord) stopSkillPack = attachSkillPack(packRecord);
   main.querySelectorAll("[data-jump]").forEach(button => button.addEventListener("click", () => {
