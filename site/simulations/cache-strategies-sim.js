@@ -145,12 +145,183 @@
       "</tbody></table></div></figure>";
   }
 
+
+  const COLUMNS = [
+    { id: "client", label: "Client" },
+    { id: "app", label: "App" },
+    { id: "cache", label: "Cache" },
+    { id: "db", label: "Database" }
+  ];
+
+  function readLabSettings(root) {
+    const form = root.querySelector("[data-lesson-lab-form]");
+    const strategy = form?.elements.namedItem("strategy")?.value || "aside";
+    const flushed = Boolean(form?.elements.namedItem("flushed")?.checked);
+    return { strategy, flushed };
+  }
+
+  function computeState(settings, down) {
+    const cacheDown = down.has("cache");
+    const { strategy, flushed } = settings;
+    if (strategy === "back" && !flushed) {
+      if (cacheDown) {
+        return {
+          durable: 100,
+          nextRead: 100,
+          cacheVal: "Lost (cache down)",
+          lostLabel: "Lost (cache died)",
+          status: "The cache failed before the write-behind flush reached the store. Price 80 is lost; the store and the next read both return 100."
+        };
+      }
+      return {
+        durable: 100,
+        nextRead: 80,
+        cacheVal: "80 (dirty, unflushed)",
+        lostLabel: "Yes",
+        status: "Write-behind shows 80 from the cache while the store still has 100. Losing the cache before the flush drops the new price."
+      };
+    }
+    if (strategy === "back") {
+      return {
+        durable: 80,
+        nextRead: 80,
+        cacheVal: cacheDown ? "Down (DB has 80)" : "80 (flushed)",
+        lostLabel: "No",
+        status: cacheDown
+          ? "The flush already stored 80 before the cache went down. The store and the next read still return 80."
+          : "The flush stored 80. A cache read and the store both return 80."
+      };
+    }
+    if (strategy === "through") {
+      return {
+        durable: 80,
+        nextRead: 80,
+        cacheVal: cacheDown ? "Down (DB has 80)" : "80",
+        lostLabel: "No",
+        status: cacheDown
+          ? "Write-through committed 80 to the database, while the cache SET failed because the cache is down. The next read falls back to 80."
+          : "Write-through stores 80 in the database and the cache before it finishes. The next read is 80."
+      };
+    }
+    return {
+      durable: 80,
+      nextRead: 80,
+      cacheVal: cacheDown ? "Down (DB has 80)" : "Empty (DEL) -> 80 on read",
+      lostLabel: "No",
+      status: cacheDown
+        ? "Cache-aside already wrote 80 to the database. With the cache down, reads go straight to the database and still return 80."
+        : "Cache-aside writes 80 to the store and drops the cached 100. The next read loads 80."
+    };
+  }
+
+  function buildGraph(settings, down) {
+    const s = computeState(settings, down);
+    const { strategy, flushed } = settings;
+    const isBack = strategy === "back";
+    const appDetail = strategy === "aside"
+      ? "UPDATE DB, DEL cache"
+      : strategy === "through"
+        ? "UPDATE DB, SET cache"
+        : flushed
+          ? "SET cache + flush"
+          : "SET cache (no flush)";
+    const nodes = [
+      { id: "client", column: "client", kind: "client", label: "Client", detail: "Price 100 -> 80" },
+      { id: "app", column: "app", kind: "api", label: "App server", detail: appDetail },
+      { id: "cache", column: "cache", kind: "cache", label: "Cache", detail: s.cacheVal, toggle: true, pinned: isBack && !flushed && !down.has("cache") },
+      { id: "db", column: "db", kind: "db", label: "Database", detail: "Durable: " + s.durable }
+    ];
+    const edges = [
+      { id: "c-a", from: "client", to: "app" },
+      { id: "a-cache", from: "app", to: "cache", dashed: strategy === "aside" },
+      { id: "a-db", from: "app", to: "db", kind: "bypass", quiet: isBack },
+      { id: "cache-db", from: "cache", to: "db", dashed: true, quiet: !isBack || !flushed }
+    ];
+    return { columns: COLUMNS, nodes, edges };
+  }
+
+  function mountStrategySim(host, readSettings, onChange) {
+    const initial = buildGraph(readSettings(), new Set());
+    let sim;
+    function route(tick, state) {
+      const { strategy, flushed } = readSettings();
+      const cacheDown = state.down.has("cache");
+      if (strategy === "aside") {
+        if (tick % 2 === 1) {
+          return [
+            { path: ["c-a", "a-db"], note: "80" },
+            { path: ["a-cache"], note: "DEL", drop: cacheDown, after: { index: 0, node: "app" } }
+          ];
+        }
+        const routes = [
+          { path: ["c-a", "a-cache"], note: "GET", drop: cacheDown },
+          { path: ["a-db"], note: "80", after: { index: 0, node: "app" } }
+        ];
+        if (!cacheDown) routes.push({ path: ["a-cache"], note: "SET", delay: 360 });
+        return routes;
+      }
+      if (strategy === "through") {
+        return [
+          { path: ["c-a", "a-db"], note: "80" },
+          { path: ["a-cache"], note: "SET", drop: cacheDown, after: { index: 0, node: "app" } }
+        ];
+      }
+      const routes = [{ path: ["c-a", "a-cache"], note: "80", drop: cacheDown }];
+      if (flushed && !cacheDown) {
+        routes.push({ path: ["cache-db"], note: "FL", after: { index: 0, node: "cache" } });
+      }
+      return routes;
+    }
+
+    sim = globalThis.FlowSim.mount(host, {
+      ...initial,
+      route,
+      label: "Cache strategy write and read simulation",
+      sentLabel: "Operations",
+      dropLabel: "Cache failures",
+      legendHint: "Click Cache to simulate losing it before a flush.",
+      onToggle: () => {
+        redraw();
+        onChange?.();
+      }
+    });
+
+    function redraw() {
+      const next = buildGraph(readSettings(), new Set(sim.down()));
+      sim.update(next);
+    }
+
+    sim.strategies = { redraw };
+    return sim;
+  }
+
   function connect(root, row) {
     if (row !== 26 || !root || !globalThis.FlowSim) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
       walkthrough.insertAdjacentHTML("beforeend", cacheAsideDiagram() + writeThroughDiagram() + writeBehindDiagram() + valuesTable());
     }
+    const section = root.querySelector("#simulator");
+    const output = section?.querySelector("[data-lesson-lab-output]");
+    if (!section || !output || section.querySelector("[data-cache-strategies-sim]")) return;
+    const holder = document.createElement("div");
+    holder.className = "placement-sim";
+    holder.dataset.cacheStrategiesSim = "";
+    const heading = document.createElement("h3");
+    heading.textContent = "Watch how each strategy updates the cache and store";
+    holder.append(heading);
+    const mount = document.createElement("div");
+    holder.append(mount);
+    output.before(holder);
+
+    const sim = mountStrategySim(mount, () => readLabSettings(root));
+    const form = section.querySelector("[data-lesson-lab-form]");
+    const afterLab = () => queueMicrotask(() => sim.strategies.redraw());
+    form.addEventListener("input", afterLab);
+    form.querySelector("[data-lesson-lab-reset]")?.addEventListener("click", () => {
+      sim.reset();
+      afterLab();
+    });
   }
 
   globalThis.CacheStrategiesSim = { connect };
