@@ -112,9 +112,9 @@
   function buildGraph(s, model) {
     const st = computeState(s, model);
     const followerDetail = st.replyParked
-      ? "Reply held for Post @ " + s.parent + " ms"
+      ? "Reply held for Post"
       : st.outOfOrder
-        ? "Has Reply only (Post @ " + s.parent + "ms)"
+        ? "Reply only, no Post"
         : s.at >= Math.max(s.parent, s.reply)
           ? "Has Post + Reply"
           : s.at >= s.parent
