@@ -148,3 +148,17 @@
 .fs-key-probe { background: #6250ba; border-radius: 2px; }
 .fs-packet.is-probe circle:not(.fs-packet-core) { fill: #6250ba; }
 .fs-node.is-full .fs-node-box { stroke: #8d2527; }
+
+/* Skill 37: partitioning */
+.p37-cell { fill: var(--white); stroke: var(--ink); stroke-width: 1.6; }
+.p37-cell.is-head { fill: var(--paper); }
+.p37-text { fill: var(--ink); font-size: 14px; font-weight: 620; }
+.p37-text.is-head { font-weight: 800; }
+.p37-title { font-size: 16px; }
+.p37-note { font-size: 14px; }
+.p37-box { font-size: 17px; }
+.p37-diamond { fill: var(--yellow); stroke: var(--ink); stroke-width: 2.5; }
+.p37-shadow { fill: var(--ink); }
+.p37-select { display: inline-flex; align-items: center; gap: .4rem; font-weight: 680; }
+.p37-select select { min-height: 2.4rem; }
+.p37-result { margin: .6rem 0 0; font-weight: 700; }
