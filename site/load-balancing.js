@@ -98,7 +98,7 @@ const loadBalancingLessons = {
     ],
     [
       "Hashing and consistent hashing",
-      "Maps a request key to a server. NGINX ip_hash hashes the first three octets of IPv4, so clients behind one /24 NAT share a server. Plain modulo hash or HAProxy balance source moves many keys when a server joins; consistent hashing moves about 1/N of keys."
+      "Maps a request key to a server. NGINX ip_hash hashes the first three octets of IPv4, so clients behind one /24 NAT share a server. Plain modulo hash moves many keys when a server joins. HAProxy balance source with the default hash-type map-based remaps many keys; with hash-type consistent only about 1/N move. NGINX hash $key consistent (ketama) is another consistent option, and consistent hashing moves about 1/N of keys."
     ]
   ],
   "example": [
@@ -119,7 +119,8 @@ const loadBalancingLessons = {
     "nginxHttp",
     "f5NginxLb",
     "envoyLb",
-    "haproxyConfig"
+    "haproxyConfig",
+    "nginxUpstream"
   ],
   "quiz": [
     [
