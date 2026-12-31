@@ -45,8 +45,8 @@ test("skill 11 renders requirements table, UML activity diagram, grader, and ani
   await expect(sim.locator('[data-fs-node="idemp"]')).not.toHaveClass(/is-down/);
   await expect(sim.locator('[data-fs-node="cache"]')).not.toHaveClass(/is-down/);
   await expect(sim.locator('[data-fs-node="replica"]')).not.toHaveClass(/is-down/);
-  await expect(page.locator("[data-req-sim-status]")).toContainText("Standby Replica");
-  await expect(page.locator("[data-req-sim-status]")).toContainText("Read Cache");
+  await expect(page.locator("[data-req-sim-status]")).toContainText("a standby replica");
+  await expect(page.locator("[data-req-sim-status]")).toContainText("a read cache");
   await expect(page.locator("[data-req-sim-status]")).toContainText("Verdict: Failed.");
 
   // Step increments counter
