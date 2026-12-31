@@ -151,5 +151,41 @@ const loadBalancingLabs = {
         status
       };
     }
+  },
+  25: {
+    title: "Test cart C7 failover under sticky sessions vs a shared store",
+    description: "Compare keeping cart C7 in Server A's local memory with a sticky cookie against storing C7 in a shared session store (5 ms teaching read). Toggle Fail Server A to watch what happens to the next request.",
+    fields: [
+      { key: "mode", label: "Session storage", value: "sticky", options: [
+        ["sticky", "Sticky cookie + Server A memory"],
+        ["shared", "Shared session store"]
+      ] },
+      { key: "failA", label: "Fail Server A", value: false }
+    ],
+    measure: ({ mode, failA }) => {
+      const res = stickySessionOutcome(mode, failA);
+      const status = res.mode === "sticky"
+        ? (res.failA
+          ? "Server A failed. The load balancer routes the next request to Server B even with the sticky cookie, and cart C7 in A's memory is lost."
+          : "Sticky cookie pins requests to Server A while healthy, where cart C7 lives in A's local memory (0 ms store read).")
+        : (res.failA
+          ? "Server A failed. The load balancer routes the next request to Server B, which reads cart C7 from the shared store in 5 ms. The cart stays intact."
+          : "Server A saves cart C7 in the shared store (5 ms read). Requests do not need to be pinned to A.");
+      return {
+        chart: "Session state and read overhead",
+        unit: "",
+        scale: 10,
+        bars: [
+          ["Cart C7 preserved (10 = yes, 0 = lost)", res.cartAvailable ? 10 : 0],
+          ["Shared-store read latency (ms)", res.storeReadMs]
+        ],
+        stats: [
+          ["Serving host", "Server " + res.target],
+          ["Cart C7 status", res.cartAvailable ? "Available" : "Lost"],
+          ["State location", res.cartLocation]
+        ],
+        status
+      };
+    }
   }
 };

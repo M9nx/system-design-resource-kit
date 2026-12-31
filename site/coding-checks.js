@@ -63,6 +63,9 @@ const skillCodingChecks = {
   24: { language: "javascript", signature: "function inRotation(failures, failureLimit, successes, successLimit)", tests: [
     ["inRotation(3, 2, 1, 2)", "false"], ["inRotation(1, 2, 0, 2)", "true"], ["inRotation(3, 2, 2, 2)", "true"]
   ] },
+  25: { language: "javascript", signature: "function cartSurvives(mode, failA)", tests: [
+    ["cartSurvives('sticky', false)", "true"], ["cartSurvives('sticky', true)", "false"], ["cartSurvives('shared', true)", "true"]
+  ] },
   26: { language: "javascript", signature: "function lostUpdate(strategy, flushed)", tests: [
     ["lostUpdate('back', false)", "true"], ["lostUpdate('back', true)", "false"], ["lostUpdate('through', false)", "false"]
   ] },

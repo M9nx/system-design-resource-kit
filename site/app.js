@@ -721,6 +721,8 @@ function skillPage(row) {
   if (illustrated) globalThis.SpofSim?.connect(main, row);
   if (illustrated) globalThis.LbAlgorithmsDiagram?.connect(main, row);
   if (illustrated) globalThis.LbAlgorithmsSim?.connect(main, row);
+  if (illustrated) globalThis.StickySessionsDiagram?.connect(main, row);
+  if (illustrated) globalThis.StickySessionsSim?.connect(main, row);
   if (scalability || illustrated) connectQuizzes(main);
   if (packRecord) stopSkillPack = attachSkillPack(packRecord);
   main.querySelectorAll("[data-jump]").forEach(button => button.addEventListener("click", () => {

@@ -131,7 +131,7 @@ runInContext(`
     checkRunner(supported.has(found.language), item.id + " is not wired to the shared runner");
     checkRunner(Array.isArray(found.tests) && found.tests.length > 0, item.id + " has no tests");
   }
-  checkRunner(live.filter(entry => entry.id.startsWith("skill:")).length === 27, "Expected 16 baseline skill checks plus skills 21, 22, 23, 24, 26, 28, 31, 32, 35, 37, and 38");
+  checkRunner(live.filter(entry => entry.id.startsWith("skill:")).length === 28, "Expected 16 baseline skill checks plus skills 21, 22, 23, 24, 25, 26, 28, 31, 32, 35, 37, and 38");
   for (const item of live) {
     checkRunner(supported.has(item.language), item.id + " language is not registered on the runner: " + item.language);
     checkRunner(typeof item.signature === "string" && item.signature, item.id + " is missing a signature");
@@ -206,7 +206,7 @@ runInContext(String.raw`
   expect(scalingOutcome(600, 4, 350, false).horizontal.excess === 250, "Wrong database bottleneck");
   expect(scalingOutcome(0, 1, 0, true).horizontal.served === 0, "Wrong zero-demand outcome");
   const deeperSkills = catalog.skills.filter(([row, category]) => row > 5 && ["Fundamentals", "Networking"].includes(category) && skillMeta.find(skill => skill.row === row).status !== "upcoming");
-  const illustrated = deeperSkills.concat([21, 22, 23, 24, 26, 28, 31, 32, 35, 37, 38].map(row => [row, catalog.skills.find(([id]) => id === row)[1]]));
+  const illustrated = deeperSkills.concat([21, 22, 23, 24, 25, 26, 28, 31, 32, 35, 37, 38].map(row => [row, catalog.skills.find(([id]) => id === row)[1]]));
   expect(skillLessons.size === illustrated.length, "Missing illustrated lesson");
   for (const [row, category] of illustrated) {
     const { lesson, lab, artwork } = skillLessons.get(row) ?? {};

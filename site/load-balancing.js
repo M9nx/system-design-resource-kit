@@ -154,5 +154,86 @@ const loadBalancingLessons = {
     "function pickServer(algorithm, index, activeA, activeB) {\n  if (algorithm === 'lc') return activeB < activeA ? 'B' : 'A';\n  return index % 2 === 0 ? 'A' : 'B';\n}\n\nconsole.assert(pickServer('rr', 0, 2, 0) === 'A');\nconsole.assert(pickServer('lc', 0, 2, 0) === 'B');\nconsole.assert(pickServer('lc', 1, 1, 1) === 'A');",
     "nginxHttp"
   ]
+},
+  25: {
+  "artTile": 2,
+  "summary": "See why keeping session state in local server memory fails on node replacement and how a shared session store lets any server take over.",
+  "art": [
+    "A load balancer routing a browser's cart C7 to Server A, then failing over to Server B with either lost local state or a shared session store",
+    "Stickiness pins requests while a host is healthy, but only a shared store keeps cart C7 when Server A fails."
+  ],
+  "heading": "Move session state out of server memory",
+  "intro": "Sticky sessions (session affinity) bind a client to one backend server, usually via a load-balancer cookie. In AWS Application Load Balancer, stickiness.enabled defaults to false; when enabled, the cookie duration defaults to 86400 s (1 day, configurable from 1 s to 604800 s / 7 days) and deregistration delay defaults to 300 s. NGINX Plus offers sticky cookie srv_id expires=1h, while open-source NGINX relies on ip_hash or generic hash. Later requests carrying the cookie skip the normal routing algorithm—but if the pinned target becomes unhealthy or is replaced, the load balancer routes the client to a new target anyway, and any cart kept only in the failed server's local memory is lost.",
+  "terms": [
+    [
+      "Sticky session (session affinity)",
+      "Routes later requests with a session cookie back to the same server while it stays healthy, skipping the normal routing algorithm."
+    ],
+    [
+      "Failover with local memory",
+      "When Server A fails or is deregistered, the load balancer sends the next request to Server B. Stickiness does not preserve cart C7 in A's RAM, so B sees an empty cart."
+    ],
+    [
+      "Shared session store",
+      "Stores session state such as cart C7 in an external store with expiry (for example Redis or Memcached, ~5 ms teaching read). Any healthy server can serve the next request."
+    ],
+    [
+      "Twelve-Factor stateless processes",
+      "Processes should share nothing locally; sticky sessions should not be used because replacing or scaling nodes drops in-memory state."
+    ]
+  ],
+  "example": [
+    "Follow cart C7 when Server A fails",
+    [
+      "A browser adds an item to cart C7 through the load balancer, which sends the first request to Server A.",
+      "In sticky mode, the load balancer sets a session cookie pointing to A and Server A holds cart C7 in local memory.",
+      "Server A fails. When the browser sends its next request, the load balancer sees A is unhealthy and routes the request to Server B.",
+      "Because Server B does not have A's memory, cart C7 is gone—even though sticky sessions were enabled.",
+      "With a shared session store instead, Server A saves cart C7 to the external store. When A fails and B handles the next request, B reads cart C7 from the store in about 5 ms and the cart survives."
+    ]
+  ],
+  "takeaway": [
+    "Keep app servers stateless and externalize session state",
+    "AWS ALB turns stickiness off by default for a reason: local session memory couples user state to one machine, breaks smooth deploys and autoscaling, and loses carts when a node dies. Store session data with an expiry in a shared store such as Redis or Memcached so any backend server can answer any request."
+  ],
+  "refs": [
+    "albTargetGroups",
+    "albSticky",
+    "stateless",
+    "awsRel05",
+    "f5NginxLb"
+  ],
+  "quiz": [
+    [
+      "In AWS Application Load Balancer, what happens when a request carries a stickiness cookie for Server A after Server A becomes unhealthy?",
+      [
+        "The load balancer holds the request until A recovers",
+        "The load balancer picks a new healthy target, and any state only in A's memory is lost",
+        "The load balancer copies A's RAM to Server B automatically"
+      ],
+      1,
+      "If the target is unhealthy or deregistered, the ALB picks a new target; stickiness does not keep local memory.",
+      "albSticky"
+    ],
+    [
+      "What is the default value of stickiness.enabled on an AWS Application Load Balancer target group?",
+      [
+        "true (86400 s)",
+        "false",
+        "true (300 s)"
+      ],
+      1,
+      "ALB stickiness.enabled defaults to false (when turned on, cookie duration defaults to 86400 s).",
+      "albTargetGroups"
+    ]
+  ],
+  "code": [
+    "JavaScript",
+    "Return true when cart C7 survives Server A failing. With a shared store ('shared'), the cart survives even when A fails. With 'sticky', the cart is lost if failA is true.",
+    "cartSurvives('sticky', false) → true\ncartSurvives('sticky', true) → false\ncartSurvives('shared', true) → true",
+    "A shared store keeps cart C7 regardless of whether A fails; sticky mode only keeps it while A stays up.",
+    "function cartSurvives(mode, failA) {\n  if (mode === 'shared') return true;\n  return !failA;\n}\n\nconsole.assert(cartSurvives('sticky', false) === true);\nconsole.assert(cartSurvives('sticky', true) === false);\nconsole.assert(cartSurvives('shared', true) === true);",
+    "stateless"
+  ]
 }
 };

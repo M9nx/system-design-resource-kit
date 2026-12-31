@@ -195,6 +195,16 @@ const skillCodingExplanations = {
     "Checks that 1 failure never removes the server.",
     "Checks that 2 successes return a server that already failed 3 times."
   ],
+  25: [
+    "Takes the session storage mode and whether Server A has failed.",
+    "Returns true immediately for a shared session store because Server B can load cart C7 after A fails.",
+    "In sticky mode with local memory, returns true only while Server A is still healthy.",
+    "Closes the failover check.",
+    null,
+    "Checks that sticky mode keeps the cart while Server A stays healthy.",
+    "Checks that sticky mode loses the cart when Server A fails.",
+    "Checks that a shared store preserves the cart after Server A fails."
+  ],
   26: [
     "Takes the write strategy and whether a write-behind flush has reached the store.",
     "Returns true only for write-back that has not flushed. Every other case already stored 80.",
