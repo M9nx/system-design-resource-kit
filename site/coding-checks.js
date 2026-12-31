@@ -69,6 +69,9 @@ const skillCodingChecks = {
   26: { language: "javascript", signature: "function lostUpdate(strategy, flushed)", tests: [
     ["lostUpdate('back', false)", "true"], ["lostUpdate('back', true)", "false"], ["lostUpdate('through', false)", "false"]
   ] },
+  27: { language: "javascript", signature: "function evictionResult(policy, clockSeconds, ttlSeconds)", tests: [
+    ["evictionResult('lru', 0, 10)", "'A'"], ["evictionResult('lfu', 0, 10)", "'B'"], ["evictionResult('ttl', 11, 10)", "'expired'"]
+  ] },
   28: { language: "javascript", signature: "function acceptsRefill(readVersion, currentGeneration)", tests: [
     ["acceptsRefill(1, 2)", "false"], ["acceptsRefill(2, 2)", "true"], ["acceptsRefill(1, 1)", "true"]
   ] },

@@ -93,5 +93,46 @@ const cachingLabs = {
         status
       };
     }
+  },
+  27: {
+    title: "Step through LRU, LFU, and TTL on a 2-slot cache",
+    description: "Compare LRU and LFU on sequence A, A, A, B, C (where LRU evicts A and LFU evicts B) or the skill example A, B, A, C (where LRU evicts B). Switch to TTL to see key A expire after 10 s even when Slot 2 is empty.",
+    fields: [
+      { key: "policy", label: "Policy", value: "lru", options: [
+        ["lru", "LRU (Least Recently Used)"],
+        ["lfu", "LFU (Least Frequently Used)"],
+        ["ttl", "TTL expiry (10 s)"]
+      ] },
+      { key: "sequence", label: "Access sequence", value: "aaabc", options: [
+        ["aaabc", "A, A, A, B, C (LRU vs LFU)"],
+        ["abac", "A, B, A, C (skill example)"]
+      ] },
+      { key: "step", label: "Step in sequence", value: 5, min: 1, max: 5 },
+      { key: "clock", label: "TTL clock (seconds)", value: 11, min: 0, max: 15 }
+    ],
+    measure: ({ policy, sequence, step, clock }) => {
+      const tr = evictionTrace(policy, sequence, step, clock);
+      const occupied = tr.slots.filter(Boolean).length;
+      const status = policy === "ttl"
+        ? (tr.hit
+          ? "At t=" + clock + " s (<= 10 s TTL), key A is still fresh and hits. Slot 2 is free."
+          : "At t=" + clock + " s (> 10 s TTL), key A has expired and misses even though Slot 2 is free.")
+        : (policy.toUpperCase() + " on [" + tr.sequenceLabel + "] at step " + tr.step + ": slots hold [" + tr.slots.map(s => s || "empty").join(", ") + "], state (" + tr.orderText + "), evicted: " + tr.evicted + ".");
+      return {
+        chart: "Cache occupancy and TTL clock",
+        unit: "",
+        scale: 15,
+        bars: [
+          ["Occupied slots (of 2)", occupied],
+          [policy === "ttl" ? "TTL clock (seconds)" : "TTL clock (unused by " + policy.toUpperCase() + ")", policy === "ttl" ? clock : 0]
+        ],
+        stats: [
+          ["Slots", tr.slots.map(s => s || "empty").join(", ")],
+          ["Order / counts", tr.orderText],
+          ["Evicted / expired", tr.evicted]
+        ],
+        status
+      };
+    }
   }
 };
