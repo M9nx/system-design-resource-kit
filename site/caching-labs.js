@@ -124,7 +124,7 @@ const cachingLabs = {
         scale: 15,
         bars: [
           ["Occupied slots (of 2)", occupied],
-          ["TTL clock (seconds)", policy === "ttl" ? clock : 0]
+          [policy === "ttl" ? "TTL clock (seconds)" : "TTL clock (unused by " + policy.toUpperCase() + ")", policy === "ttl" ? clock : 0]
         ],
         stats: [
           ["Slots", tr.slots.map(s => s || "empty").join(", ")],
