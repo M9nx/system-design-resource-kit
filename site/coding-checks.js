@@ -54,6 +54,9 @@ const skillCodingChecks = {
   21: { language: "javascript", signature: "function inventoryUnserved(apiRequests, callsEach, copies, perCopy)", tests: [
     ["inventoryUnserved(300, 2, 1, 200)", "400"], ["inventoryUnserved(300, 2, 3, 200)", "0"], ["inventoryUnserved(0, 2, 1, 200)", "0"]
   ] },
+  22: { language: "javascript", signature: "function pickServer(algorithm, index, activeA, activeB)", tests: [
+    ["pickServer('rr', 0, 2, 0)", "'A'"], ["pickServer('lc', 0, 2, 0)", "'B'"], ["pickServer('lc', 1, 1, 1)", "'A'"]
+  ] },
   23: { language: "javascript", signature: "function ordersPool(layer, orders, images)", tests: [
     ["ordersPool('l4', 80, 40)", "120"], ["ordersPool('l7', 80, 40)", "80"], ["ordersPool('l4', 0, 0)", "0"]
   ] },
