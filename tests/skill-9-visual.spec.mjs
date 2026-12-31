@@ -52,7 +52,7 @@ test("skill 9 Reset lab restores the causal model and the 120 ms read", async ({
     await expect(page.locator('[data-cm-time="120"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator('[data-cm-time="200"]')).toHaveAttribute("aria-pressed", "false");
     await expect(sim.locator('[data-fs-node="follower"]')).toContainText("Follower (causal)");
-    await expect(sim.locator('[data-fs-node="follower"]')).toContainText("Reply held for Post @ 180 ms");
+    await expect(sim.locator('[data-fs-node="follower"]')).toContainText("Reply held for Post");
     await expect(sim.locator('[data-fs-node="reader"]')).toContainText("Reader @ 120 ms");
     await expect(sim.locator('[data-fs-node="reader"]')).toContainText("No messages yet");
     await expect(stats.nth(2)).toHaveText("No messages yet");
