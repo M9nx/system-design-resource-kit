@@ -112,9 +112,9 @@
   function buildGraph(s, model) {
     const st = computeState(s, model);
     const followerDetail = st.replyParked
-      ? "Reply held for Post @ " + s.parent + " ms"
+      ? "Reply held for Post"
       : st.outOfOrder
-        ? "Has Reply only (Post @ " + s.parent + "ms)"
+        ? "Reply only, no Post"
         : s.at >= Math.max(s.parent, s.reply)
           ? "Has Post + Reply"
           : s.at >= s.parent
@@ -258,6 +258,8 @@
       const target = event.target instanceof Element ? event.target : null;
       if (!target || !target.closest("[data-lesson-lab-reset], [data-fs-reset]")) return;
       resetLabForm = Boolean(target.closest("[data-fs-reset]"));
+      // Reset lab also rewinds the playback so the request counter goes back to 0.
+      if (!resetLabForm) sim?.reset();
       restoreDefaults();
       queueMicrotask(restoreDefaults);
       requestAnimationFrame(() => {
