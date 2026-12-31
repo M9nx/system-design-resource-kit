@@ -503,6 +503,10 @@ figcaption { font-size: .94rem; font-weight: 740; }
   .pack-timeline { grid-template-columns: 1fr; }
 }
 @media (max-width: 37rem) {
+  /* The result count, studied count and sheet link wrapped onto three lines.
+     Put the sheet link on the first line, opposite the result count. */
+  .catalog-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+  .catalog-meta .source-links { grid-column: 2; grid-row: 1; justify-content: end; }
   /* Eight links wrapped onto three rows and pushed the page down by about
      190px. Keep them on one row that scrolls sideways instead. */
   .mast nav {
