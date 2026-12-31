@@ -60,6 +60,12 @@ function connectCompletion(group, id, pendingLabel, doneLabel) {
     const done = button.getAttribute("aria-pressed") !== "true";
     button.setAttribute("aria-pressed", String(done));
     button.textContent = done ? doneLabel : pendingLabel;
+    if (group === "done") {
+      const labels = main.querySelector(".reader-header .skill-labels");
+      const chip = labels?.querySelector("[data-studied-chip]");
+      if (done && labels && !chip) labels.insertAdjacentHTML("beforeend", '<span class="chip studied" data-studied-chip>Studied</span>');
+      if (!done && chip) chip.remove();
+    }
     studyProgress.update(progress => {
       if (done) progress[group].add(id);
       else progress[group].delete(id);
@@ -665,7 +671,7 @@ function skillPage(row) {
     <nav class="breadcrumbs" aria-label="Breadcrumb"><ol>
       <li><a href="#${skillCatalogPath}">Skills</a></li><li><a href="#phase-${phase}">Phase ${phase}: ${escapeHtml(phaseTitles[phase] || "")}</a></li><li><span aria-current="page">${escapeHtml(title)}</span></li>
     </ol></nav>
-    <header class="reader-header"><div class="skill-labels"><span class="chip">${escapeHtml(level)}</span><span class="chip muted-chip">${escapeHtml(category)}</span></div>
+    <header class="reader-header"><div class="skill-labels"><span class="chip">${escapeHtml(level)}</span><span class="chip muted-chip">${escapeHtml(category)}</span>${study.done.has(row) ? '<span class="chip studied" data-studied-chip>Studied</span>' : ""}</div>
       <h1 class="page-title">${escapeHtml(title)}</h1>
       ${skillMetaByRow.get(row) ? `<p class="meta">Status <span class="chip" data-skill-status="${skillMetaByRow.get(row).status}">${escapeHtml(skillMetaByRow.get(row).status)}</span></p>` : ""}
       <p>${escapeHtml(summary)}</p>
