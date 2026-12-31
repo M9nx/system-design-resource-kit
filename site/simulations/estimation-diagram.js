@@ -1,4 +1,4 @@
-/* Skill 10: Quantity flow chart and live unit-labelled estimation table (diagram/table only, no animation). */
+/* Skill 10: C4 Container diagram, quantity flow chart, and live unit-labelled estimation table. */
 (() => {
   const esc = value => String(value).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   const fmt = (n, d = 2) => new Intl.NumberFormat("en", { maximumFractionDigits: d }).format(n);
@@ -15,6 +15,73 @@
       '<text class="c4-type" x="' + (x + 10) + '" y="' + (y + 42) + '">' + esc(sub) + "</text>" +
       '<text class="c4-desc" x="' + (x + 10) + '" y="' + (y + 64) + '">' + esc(val) + "</text>" +
     "</g>";
+  }
+
+  function c4Box(x, y, w, h, kind, title, sub, lines) {
+    return '<g>' +
+      '<rect class="sd-head-shadow" x="' + (x + 4) + '" y="' + (y + 4) + '" width="' + w + '" height="' + h + '" rx="5"/>' +
+      '<rect class="c4-box is-' + kind + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5"/>' +
+      '<text class="c4-name" x="' + (x + 10) + '" y="' + (y + 24) + '">' + esc(title) + "</text>" +
+      '<text class="c4-type" x="' + (x + 10) + '" y="' + (y + 41) + '">' + esc(sub) + "</text>" +
+      lines.map((line, i) => '<text class="c4-desc" x="' + (x + 10) + '" y="' + (y + 60 + i * 16) + '">' + esc(line) + "</text>").join("") +
+    "</g>";
+  }
+
+  function c4ContainerDiagram() {
+    const p = "est10-c4";
+    const svg = [
+      '<svg class="sd-svg" viewBox="0 0 960 360" role="img" aria-label="C4 Container diagram for the bookstore catalog showing where each back-of-the-envelope estimate applies across readers, load balancer, catalog API, and storage">',
+      arrowDefs(p),
+      '<rect class="sd-bg" x="0" y="0" width="960" height="360"/>',
+
+      // Person outside system boundary
+      c4Box(18, 92, 178, 126, "client", "Readers", "[Person]", [
+        "120,000 DAU",
+        "12 reads / user / day",
+        "1 upload / 100 users"
+      ]),
+
+      // System boundary
+      '<rect class="c4-deploy" x="234" y="28" width="708" height="256" rx="8"/>',
+      '<text class="c4-deploy-title" x="250" y="54">Bookstore Catalog System</text>',
+      '<text class="c4-type" x="250" y="72">[Software System — where each capacity estimate applies]</text>',
+
+      c4Box(254, 96, 188, 122, "balancer", "Load Balancer", "[Container: Edge Proxy]", [
+        "Peak: ~66.7 req/s (4x)",
+        "Egress: 2.67 MB/s",
+        "(21.33 Mbps outbound)"
+      ]),
+
+      c4Box(486, 96, 198, 122, "api", "Catalog API", "[Container: App Service]", [
+        "1,440,000 reads / day",
+        "Avg: ~16.7 req/s",
+        "40 KB mean response"
+      ]),
+
+      c4Box(728, 96, 196, 122, "inventory", "Catalog & Object DB", "[Container: Storage]", [
+        "1,200 uploads / day",
+        "240 MB / day raw",
+        "7.2 GB / 30d (decimal)"
+      ]),
+
+      // Arrows between containers
+      '<path class="c4-arrow" d="M 196 156 L 250 156" marker-end="url(#' + p + '-arr)"/>',
+      '<text class="c4-arrow-label" x="223" y="144" text-anchor="middle">HTTPS</text>',
+
+      '<path class="c4-arrow" d="M 442 156 L 482 156" marker-end="url(#' + p + '-arr)"/>',
+      '<text class="c4-arrow-label" x="462" y="144" text-anchor="middle">Peak</text>',
+
+      '<path class="c4-arrow" d="M 684 156 L 724 156" marker-end="url(#' + p + '-arr)"/>',
+      '<text class="c4-arrow-label" x="704" y="144" text-anchor="middle">R/W</text>',
+
+      // Mapping callouts inside boundary
+      '<text class="sd-note" x="254" y="248">Egress bandwidth sizes edge/network · Peak RPS sizes API compute.</text>',
+      '<text class="sd-note" x="254" y="268">Daily uploads size storage (+ replicas &amp; indexes).</text>',
+      '<text class="sd-note" x="18" y="316">Each number maps to the component whose limit it tests.</text>',
+      '<text class="sd-note" x="18" y="336">86,400 s/day, decimal units.</text>',
+      "</svg>"
+    ].join("");
+    return '<figure class="sd-figure" data-skill-diagram="c4-estimation-containers"><figcaption class="sd-caption"><span class="sd-kind">C4 Container</span> Bookstore catalog containers showing where traffic, bandwidth, and storage estimates apply</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
   function quantityFlowDiagram() {
@@ -130,7 +197,7 @@
     if (row !== 10 || !root) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
-      walkthrough.insertAdjacentHTML("beforeend", baselineTable() + quantityFlowDiagram());
+      walkthrough.insertAdjacentHTML("beforeend", c4ContainerDiagram() + baselineTable() + quantityFlowDiagram());
     }
     connectLiveTable(root);
   }
