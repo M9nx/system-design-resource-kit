@@ -255,7 +255,12 @@ fieldset input { flex: 0 0 auto; }
 .featured-skill .button.primary { background: var(--ink); color: var(--white); box-shadow: 3px 3px 0 var(--white); }
 .featured-skill .button.primary:hover { background: var(--white); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 .skill-labels { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
-.breadcrumbs { display: flex; gap: 1rem; flex-wrap: wrap; font-weight: 690; margin-bottom: .8rem; }
+.breadcrumbs { font-weight: 690; margin-bottom: .8rem; }
+.breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .35rem; list-style: none; margin: 0; padding: 0; }
+.breadcrumbs li { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; }
+.breadcrumbs li:not(:last-child)::after { content: "/"; color: var(--muted); font-weight: 500; }
+.breadcrumbs a { display: inline-flex; align-items: center; min-height: 2.25rem; }
+.breadcrumbs [aria-current="page"] { color: var(--muted); overflow-wrap: anywhere; }
 .reader-header { border: var(--edge); box-shadow: var(--shadow); background: var(--yellow); padding: clamp(1rem, 4vw, 2rem); }
 .reader-header .page-title { margin-top: .52rem; }
 .reader-header .page-title + p { color: var(--ink); font-weight: 560; }
@@ -409,6 +414,8 @@ fieldset input { flex: 0 0 auto; }
 .skill-neighbors { display: flex; flex-wrap: wrap; gap: 1rem; }
 .skill-neighbors a { flex: 1 1 13rem; display: grid; gap: .35rem; text-decoration: none; font-size: 1.05rem; }
 .skill-neighbors a:hover { background: var(--yellow); }
+.skill-neighbors a.is-next { text-align: end; }
+.skill-neighbors a.is-next .eyebrow { justify-self: end; }
 .viz-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; padding: 0; gap: .5rem; margin-block: .65rem; }
 .viz-flow li { display: grid; place-items: center; text-align: center; background: var(--mint); border: var(--edge); padding: .55rem; font-weight: 680; overflow-wrap: anywhere; }
 figcaption { font-size: .94rem; font-weight: 740; }
@@ -490,6 +497,17 @@ figcaption { font-size: .94rem; font-weight: 740; }
   .pack-timeline { grid-template-columns: 1fr; }
 }
 @media (max-width: 37rem) {
+  /* Eight links wrapped onto three rows and pushed the page down by about
+     190px. Keep them on one row that scrolls sideways instead. */
+  .mast nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: .3rem;
+    margin: -.3rem;
+    scroll-padding-inline: .3rem;
+    scrollbar-width: none;
+  }
+  .mast nav a { flex: 0 0 auto; }
   .nav-full { display: none; }
   .nav-short { display: inline; }
   .hero-main { padding-block: 1.9rem 2.4rem; }

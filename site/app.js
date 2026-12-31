@@ -662,7 +662,9 @@ function skillPage(row) {
     : illustrated?.lesson.summary || packRecord?.definition || explanation;
   studyProgress.update(progress => { progress.last = row; });
   main.innerHTML = `<div class="shell content-section skill-reader">
-    <div class="breadcrumbs"><a href="#${skillCatalogPath}">Back to skills</a><a href="#phase-${phase}">Phase ${phase}</a></div>
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><ol>
+      <li><a href="#${skillCatalogPath}">Skills</a></li><li><a href="#phase-${phase}">Phase ${phase}: ${escapeHtml(phaseTitles[phase] || "")}</a></li><li><span aria-current="page">${escapeHtml(title)}</span></li>
+    </ol></nav>
     <header class="reader-header"><div class="skill-labels"><span class="chip">${escapeHtml(level)}</span><span class="chip muted-chip">${escapeHtml(category)}</span></div>
       <h1 class="page-title">${escapeHtml(title)}</h1>
       ${skillMetaByRow.get(row) ? `<p class="meta">Status <span class="chip" data-skill-status="${skillMetaByRow.get(row).status}">${escapeHtml(skillMetaByRow.get(row).status)}</span></p>` : ""}
@@ -684,8 +686,8 @@ function skillPage(row) {
         </section><section class="panel lesson-section" id="references" tabindex="-1">
           <h2>References</h2>${sourceLinks(sources, sheetLink("Skills Matrix", row))}
         </section>`}
-        <nav class="skill-neighbors" aria-label="Other skills">${neighbors.map((other, i) => other ? `
-          <a class="panel" href="#skills/${other[0]}"><span class="eyebrow">${i === 0 ? "Previous skill" : "Next skill"}</span><strong>${escapeHtml(other[2])}</strong></a>` : "").join("")}        </nav>
+        <nav class="skill-neighbors" aria-label="Previous and next skill">${neighbors.map((other, i) => other ? `
+          <a class="panel${i === 0 ? "" : " is-next"}" href="#skills/${other[0]}" rel="${i === 0 ? "prev" : "next"}"><span class="eyebrow">${i === 0 ? "← Previous skill" : "Next skill →"}</span><strong>${escapeHtml(other[2])}</strong></a>` : "").join("")}        </nav>
       </div>
     </div></div>`;
   connectCompletion("done", row, "Mark skill studied", "Studied · undo");
@@ -1123,6 +1125,14 @@ function render(focus = false) {
     if (link.dataset.section === active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+  // On narrow screens the nav is one scrollable row, so bring the current link into view.
+  const currentLink = document.querySelector(".mast nav [aria-current]");
+  const navRow = currentLink?.parentElement;
+  if (navRow && navRow.scrollWidth > navRow.clientWidth) {
+    const linkBox = currentLink.getBoundingClientRect();
+    const rowBox = navRow.getBoundingClientRect();
+    navRow.scrollLeft += linkBox.left - rowBox.left - (rowBox.width - linkBox.width) / 2;
+  }
   if (roadmapAnchor) {
     document.getElementById(page)?.scrollIntoView();
   } else if (focus) {
