@@ -214,6 +214,16 @@ const skillCodingExplanations = {
     "Checks that a finished flush keeps the new price.",
     "Checks that write-through does not lose the price when the flush flag is false."
   ],
+  27: [
+    "Takes the cache policy name, the current clock in seconds, and the TTL in seconds.",
+    "In TTL mode, returns expired once clockSeconds exceeds ttlSeconds, otherwise hit.",
+    "For capacity eviction after A, A, A, B, returns B under LFU and A under LRU.",
+    "Closes the eviction helper.",
+    null,
+    "Checks that LRU evicts A when C arrives after A, A, A, B.",
+    "Checks that LFU evicts B on the same sequence.",
+    "Checks that a 10 s TTL key expires at 11 s."
+  ],
   28: [
     "Takes the version the reader loaded and the generation now in effect.",
     "Accepts the refill only when those two numbers are equal.",

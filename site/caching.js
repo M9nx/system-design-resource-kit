@@ -73,5 +73,85 @@ const cachingLessons = {
       ["In the Facebook paper, how often did a memcached server return a new lease token for one key by default?", ["On every miss", "Once every 10 seconds", "Once every 300 seconds"], 1, "The paper's default configuration returned a token once every 10 seconds per key.", "facebookMemcache"]
     ],
     code: ["JavaScript", "Return how many database reads a burst makes when the shared refresh succeeds. singleFlight true means one read for a non-empty burst. Zero requests make zero reads.", "databaseReads(100, false) → 100\ndatabaseReads(100, true) → 1", "Return the request count when each caller reads. Return 1 only when a shared refresh covers at least one request.", "function databaseReads(requests, singleFlight) {\n  if (requests <= 0) return 0;\n  return singleFlight ? 1 : requests;\n}\n\nconsole.assert(databaseReads(100, false) === 100);\nconsole.assert(databaseReads(100, true) === 1);\nconsole.assert(databaseReads(0, true) === 0);", "facebookMemcache"]
-  }
+  },
+  27: {
+  "artTile": 3,
+  "summary": "Compare LRU, LFU, and TTL expiry on a two-slot cache and see how Redis approximates eviction and decays frequency counts.",
+  "art": [
+    "A two-slot cache choosing whether to evict key A or key B under LRU and LFU, plus a clock expiring key A after its 10 second TTL",
+    "LRU tracks recency, LFU tracks decaying frequency, and TTL expires entries by time even when free slots remain."
+  ],
+  "heading": "Separate capacity eviction from time-based expiry",
+  "intro": "A cache has finite memory, so it needs a rule for which key to remove when space runs out. Least Recently Used (LRU) evicts the key whose last access is oldest. Least Frequently Used (LFU) evicts the key accessed the fewest times—and in Redis, LFU counters decay over time (lfu-decay-time defaults to 1 minute with lfu-log-factor 10) so old hot keys do not stay pinned forever. Time to Live (TTL) is different: a key expires when its clock deadline passes, even when the cache has free slots. In Redis, maxmemory defaults to 0 (no limit on 64-bit) and maxmemory-policy defaults to noeviction; when LRU eviction is enabled, Redis samples keys (maxmemory-samples defaults to 5) rather than scanning an exact global list. In Memcached, TTL 0 means no expiry, and relative TTLs run up to 2592000 s (30 days).",
+  "terms": [
+    [
+      "LRU (Least Recently Used)",
+      "Evicts the key with the oldest last-access time. Redis approximates LRU by sampling maxmemory-samples (default 5) keys instead of maintaining an exact full-cache list."
+    ],
+    [
+      "LFU (Least Frequently Used)",
+      "Evicts the key with the lowest access frequency. Redis LFU counters decay over time (lfu-decay-time 1 minute, lfu-log-factor 10) so stale popular keys can leave."
+    ],
+    [
+      "TTL (Time to Live)",
+      "Expires a key by wall clock regardless of free memory. A key written with a 10 s TTL misses at 11 s even with an empty slot. volatile-ttl eviction only runs under memory pressure."
+    ],
+    [
+      "noeviction default",
+      "Redis defaults to maxmemory 0 on 64-bit and maxmemory-policy noeviction, returning errors on writes once a configured limit is reached unless an eviction policy is set."
+    ]
+  ],
+  "example": [
+    "Trace a 2-slot cache on A, A, A, B, C versus A, B, A, C",
+    [
+      "Take a cache with capacity 2. Notice that the two teaching sequences behave differently: always label which sequence you trace.",
+      "On sequence A, A, A, B, C with LRU: after step 4 (access B), the recency order is B (newest) then A (oldest). When C arrives at step 5, LRU evicts A—even though A was read three times—leaving slots [B, C].",
+      "On the exact same sequence A, A, A, B, C with LFU: A has 3 accesses and B has 1. When C arrives at step 5, LFU evicts B, leaving slots [A, C].",
+      "On the skill-example sequence A, B, A, C with LRU: step 3 refreshes A, making B the least recently used. When C arrives at step 4, B is evicted, leaving slots [A, C].",
+      "With TTL 10 s, write A at t=0 s and leave Slot 2 free. A read at t=11 s still misses because A expired by time, not capacity pressure."
+    ]
+  ],
+  "takeaway": [
+    "Pick the policy that matches access skew and freshness needs",
+    "Use LRU when recent items are most likely to be read again, and LFU when a stable hot set would otherwise be pushed out by one-time scans. Always pair eviction with TTL when freshness matters, remembering that TTL expiry runs by time even with free memory while volatile-ttl only runs when memory hits maxmemory."
+  ],
+  "refs": [
+    "redis",
+    "redisKeyspace",
+    "redisConf",
+    "memcachedBasic"
+  ],
+  "quiz": [
+    [
+      "On a 2-slot cache with access sequence A, A, A, B, C, which key does LRU evict when C arrives, and which key does LFU evict?",
+      [
+        "LRU evicts B; LFU evicts A",
+        "LRU evicts A; LFU evicts B",
+        "Both evict B"
+      ],
+      1,
+      "After B is accessed, A is older in recency (so LRU evicts A), while B has only 1 access vs A's 3 (so LFU evicts B).",
+      "redis"
+    ],
+    [
+      "Key A is stored with a 10 s TTL in a 2-slot cache while Slot 2 is empty. What happens on a read of A at t=11 s?",
+      [
+        "It hits because Slot 2 is still free",
+        "It misses because TTL expiry happens by time, even with free memory",
+        "It only expires if maxmemory-policy is volatile-ttl"
+      ],
+      1,
+      "TTL expiration is separate from memory eviction: once 10 s passes, A expires even when memory is free.",
+      "redisKeyspace"
+    ]
+  ],
+  "code": [
+    "JavaScript",
+    "Return the key evicted when 'C' arrives on a 2-slot cache after sequence A, A, A, B. Return 'A' for 'lru' and 'B' for 'lfu'. For 'ttl', return 'expired' when clockSeconds > ttlSeconds, else 'hit'.",
+    "evictionResult('lru', 0, 10) → 'A'\nevictionResult('lfu', 0, 10) → 'B'\nevictionResult('ttl', 11, 10) → 'expired'",
+    "Handle 'ttl' by comparing clockSeconds with ttlSeconds; otherwise compare 'lru' and 'lfu'.",
+    "function evictionResult(policy, clockSeconds, ttlSeconds) {\n  if (policy === 'ttl') return clockSeconds > ttlSeconds ? 'expired' : 'hit';\n  return policy === 'lfu' ? 'B' : 'A';\n}\n\nconsole.assert(evictionResult('lru', 0, 10) === 'A');\nconsole.assert(evictionResult('lfu', 0, 10) === 'B');\nconsole.assert(evictionResult('ttl', 11, 10) === 'expired');",
+    "redis"
+  ]
+}
 };
