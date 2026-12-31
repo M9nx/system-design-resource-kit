@@ -129,7 +129,7 @@ const loadBalancingLabs = {
       } else if (algorithm === "hash") {
         status = "Plain modulo hash sends every " + hashKey + " request to Server " + plan.rows[0].chosen + ". Adding Server C remaps " + plan.movedKeys + " of 6 sample keys (" + Math.round(plan.movedKeys * 100 / 6) + "%).";
       } else if (algorithm === "chash") {
-        status = "Consistent hash sends every " + hashKey + " request to Server " + plan.rows[0].chosen + ". Adding Server C remaps " + plan.movedKeys + " of 6 sample keys (about 1/3).";
+        status = "Consistent hash sends every " + hashKey + " request to Server " + plan.rows[0].chosen + ". Adding Server C remaps " + plan.movedKeys + " of 6 sample keys (about 1/3). Ring positions: A=10, B=50" + (addC ? ", C=80" : "") + " (teaching values).";
       } else {
         status = "Weighted round robin sends " + plan.counts.A + " to A, " + plan.counts.B + " to B" + (addC ? ", and " + plan.counts.C + " to C" : "") + " over " + plan.totalRequests + " requests (" + seq + ").";
       }

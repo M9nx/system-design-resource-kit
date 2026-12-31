@@ -46,6 +46,7 @@ function lbAlgorithmPlan(algorithm, activeA, activeB, hashKey, addC) {
 
   function pickConsistent(k, hasC) {
     const pos = k === 7 ? 25 : k === 8 ? 65 : (k * 17) % 100;
+    // Ring positions are teaching values.
     const ring = hasC ? [[10, "A"], [50, "B"], [80, "C"]] : [[10, "A"], [50, "B"]];
     for (const [p, name] of ring) {
       if (pos <= p) return name;
