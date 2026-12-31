@@ -234,5 +234,86 @@ const cachingLessons = {
     "function reloadsAfterRestart(store, persistence) {\n  if (store !== 'redis') return false;\n  return persistence === 'rdb' || persistence === 'aof';\n}\n\nconsole.assert(reloadsAfterRestart('memcached', 'rdb') === false);\nconsole.assert(reloadsAfterRestart('redis', 'off') === false);\nconsole.assert(reloadsAfterRestart('redis', 'aof') === true);",
     "redisPersistence"
   ]
+},
+  30: {
+  "artTile": 2,
+  "summary": "Trace one cover:7 request across browser cache, CDN edge, origin application cache, and database, with separate TTLs and Cache-Control: private rules.",
+  "art": [
+    "A request for cover:7 passing through browser cache, CDN edge, origin API with application cache, and database",
+    "Each layer has its own key, freshness rule, and storage permission; an edge miss can still hit the origin application cache."
+  ],
+  "heading": "Give each cache layer its own freshness rule and scope",
+  "intro": "A single HTTP request can pass through several caches before touching a database: a private browser cache on the user's device, a shared CDN edge cache closer to users, and an origin application cache (such as cache-aside Redis or Memcached with a 5-minute expiry). Under RFC 9111, private and shared caches follow different rules. Shared caches obey s-maxage before max-age, while browsers ignore s-maxage—so Cache-Control: max-age=7200, s-maxage=3600 gives the browser a 2-hour TTL and the CDN edge a 1-hour TTL (while static assets often use public, max-age=86400). A shared cache must never store a response marked Cache-Control: private, and responses carry Age in seconds and edge status headers such as CF-Cache-Status: HIT, MISS, or BYPASS. Note that a database buffer pool is internal storage memory, not an HTTP cache layer governed by Cache-Control.",
+  "terms": [
+    [
+      "Private cache (browser)",
+      "Stores responses for one user only. Ignores s-maxage and uses max-age (e.g. 7200 s = 2 h). May store Cache-Control: private responses."
+    ],
+    [
+      "Shared cache (CDN edge)",
+      "Serves many users from edge servers close to them. Uses s-maxage before max-age (e.g. 3600 s = 1 h), reports CF-Cache-Status (HIT, MISS, BYPASS), and must not store private responses."
+    ],
+    [
+      "Origin application cache",
+      "Sits beside the origin API (cache-aside, e.g. 5-minute expiry) keyed by domain objects like cover:7. An edge miss can still hit here without reading the database."
+    ],
+    [
+      "Database (source of truth)",
+      "Only queried when every higher cache misses. Its internal buffer pool speeds disk pages, but it is not an HTTP Cache-Control layer."
+    ]
+  ],
+  "example": [
+    "Trace cover:7 through browser, CDN edge, app cache, and DB",
+    [
+      "Using teaching latencies—browser 0 ms, CDN edge 20 ms, app cache 80 ms, DB 180 ms—follow a request for cover:7.",
+      "Browser fresh: the browser answers immediately in 0 ms and nothing leaves the device.",
+      "Browser stale, edge fresh (with private off): the CDN edge returns cover:7 in 20 ms with CF-Cache-Status: HIT. Origin API and DB stay idle.",
+      "Edge miss (or Cache-Control: private on, so edge cannot store it) with app cache fresh: the edge forwards to the origin API, which reads cover:7 from the application cache in 80 ms—no DB read needed.",
+      "All caches miss: the API reads cover:7 from the database (180 ms), fills the app cache, and fills the CDN edge on the way back only if Cache-Control: private is off."
+    ]
+  ],
+  "takeaway": [
+    "Tune TTLs per layer and never share private responses",
+    "Separate browser and edge freshness with max-age and s-maxage instead of assuming one TTL covers every hop. Mark user-specific responses Cache-Control: private so shared CDN edges bypass storage, and rely on an origin application cache to absorb edge misses before they reach the database."
+  ],
+  "refs": [
+    "httpCache",
+    "cdn",
+    "cfCacheControl",
+    "cfCacheResponses",
+    "cache"
+  ],
+  "quiz": [
+    [
+      "A response sends Cache-Control: max-age=7200, s-maxage=3600. How long may the browser and the CDN edge each treat it as fresh?",
+      [
+        "Both for 1 hour",
+        "Browser for 2 hours (7200 s) and CDN edge for 1 hour (3600 s)",
+        "Browser for 1 hour and CDN edge for 2 hours"
+      ],
+      1,
+      "Browsers ignore s-maxage and use max-age (2 h), while shared caches use s-maxage before max-age (1 h).",
+      "cfCacheControl"
+    ],
+    [
+      "What must a shared CDN edge cache do when a response carries Cache-Control: private?",
+      [
+        "Store it for 5 minutes",
+        "Not store it; only the browser's private cache may store it",
+        "Strip the header and serve it as HIT"
+      ],
+      1,
+      "RFC 9111 forbids shared caches from storing responses marked private; only private caches such as the browser may store them.",
+      "httpCache"
+    ]
+  ],
+  "code": [
+    "JavaScript",
+    "Return the answering layer latency in ms for cover:7 using teaching numbers: 0 for browser fresh, 20 for CDN edge fresh (only when isPrivate is false), 80 for app cache fresh, and 180 for DB.",
+    "layerLatency(true, false, false, false) → 0\nlayerLatency(false, true, false, false) → 20\nlayerLatency(false, true, true, true) → 80\nlayerLatency(false, false, false, false) → 180",
+    "Check browser first, then edge (only when not private), then app cache, then fall back to 180 ms for the DB.",
+    "function layerLatency(browserFresh, edgeFresh, appFresh, isPrivate) {\n  if (browserFresh) return 0;\n  if (edgeFresh && !isPrivate) return 20;\n  if (appFresh) return 80;\n  return 180;\n}\n\nconsole.assert(layerLatency(true, false, false, false) === 0);\nconsole.assert(layerLatency(false, true, false, false) === 20);\nconsole.assert(layerLatency(false, true, true, true) === 80);\nconsole.assert(layerLatency(false, false, false, false) === 180);",
+    "httpCache"
+  ]
 }
 };

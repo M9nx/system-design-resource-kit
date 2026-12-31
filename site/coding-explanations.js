@@ -243,6 +243,19 @@ const skillCodingExplanations = {
     "Checks that Redis comes back empty when persistence is off.",
     "Checks that Redis reloads when AOF persistence is turned on."
   ],
+  30: [
+    "Takes freshness flags for browser, CDN edge, and app cache, plus whether Cache-Control: private is set.",
+    "Returns 0 ms when the browser already has a fresh copy.",
+    "Returns 20 ms for a fresh CDN edge copy only when the response is not marked private.",
+    "Returns 80 ms when the origin application cache answers.",
+    "Falls back to 180 ms when all cache layers miss and the database answers.",
+    "Closes the latency helper.",
+    null,
+    "Checks a browser hit at 0 ms.",
+    "Checks a public CDN edge hit at 20 ms.",
+    "Checks that Cache-Control: private bypasses the edge and hits the app cache at 80 ms.",
+    "Checks an all-miss database read at 180 ms."
+  ],
   31: [
     "Takes the burst size and whether one shared refresh covers the burst.",
     "Returns zero when the burst is empty, before looking at the refresh flag.",
