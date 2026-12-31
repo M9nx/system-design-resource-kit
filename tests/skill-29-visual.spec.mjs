@@ -39,7 +39,7 @@ test("skill 29 renders C4 Container, features table, C4 Dynamic ranking, and syn
   await expect(page.locator('#walkthrough [data-skill-diagram="redis-memcached-features"] table')).toBeVisible();
   await expect(page.locator('#walkthrough [data-skill-diagram="c4-redis-ranking-dynamic"] svg')).toBeVisible();
 
-  // Defaults: page, redis, not restarted, persistence off -> hit, DB idle
+  // Defaults: page, redis, not restarted, RDB snapshots -> hit, DB idle
   await expect(page.locator("[data-rm-engine]")).toHaveText("Redis");
   await expect(page.locator("[data-rm-db]")).toHaveText("No (idle)");
   await expect(sim.locator('[data-fs-node="db"]')).toContainText("Idle (cache hit)");
@@ -57,6 +57,7 @@ test("skill 29 renders C4 Container, features table, C4 Dynamic ranking, and syn
 
   // Restart Redis with persistence off -> Empty; switch to AOF -> Reloaded
   await page.locator('[data-lesson-lab-form] [name="store"]').selectOption("redis");
+  await page.locator('[data-lesson-lab-form] [name="persistence"]').selectOption("off");
   await page.locator('[data-lesson-lab-form] [name="restarted"]').check();
   await expect(page.locator("[data-rm-restart]")).toHaveText("Empty");
   await page.locator('[data-lesson-lab-form] [name="persistence"]').selectOption("aof");
@@ -77,7 +78,7 @@ test("skill 29 Reset lab and FlowSim Reset restore defaults and counter", async 
     await expect(page.locator('[data-lesson-lab-form] [name="feature"]')).toHaveValue("page");
     await expect(page.locator('[data-lesson-lab-form] [name="store"]')).toHaveValue("redis");
     await expect(page.locator('[data-lesson-lab-form] [name="restarted"]')).not.toBeChecked();
-    await expect(page.locator('[data-lesson-lab-form] [name="persistence"]')).toHaveValue("off");
+    await expect(page.locator('[data-lesson-lab-form] [name="persistence"]')).toHaveValue("rdb");
     await expect(page.locator("[data-rm-db]")).toHaveText("No (idle)");
   };
 
@@ -122,4 +123,18 @@ test("skill 29 node text fits inside boxes at 1280px and 390px across all toggle
       }
     }
   }
+});
+
+test("skill 29 explains Redis 7 and 8 default persistence", async ({ page }) => {
+  await openSkill29(page);
+  const defaults = 'RDB snapshots are on by default (default save 3600 1 300 100 60 10000), while AOF is off by default (appendonly no). To turn persistence off, set save "" with AOF off.';
+  await expect(page.locator("#concept")).toContainText("In Redis 7 and 8, " + defaults);
+  const table = page.locator('[data-skill-diagram="redis-memcached-features"]');
+  await expect(table).toContainText("RDB on by default in Redis 7 and 8");
+  await expect(table).toContainText('save "" and AOF off');
+  await expect(page.locator('#walkthrough [data-skill-diagram="c4-redis-memcached-containers"]')).toContainText("Default RDB on · AOF off");
+  const persistence = page.locator('[data-lesson-lab-form] [name="persistence"]');
+  await expect(persistence).toHaveValue("rdb");
+  await expect(persistence.locator('option[value="off"]')).toHaveText('Off (save "", AOF off)');
+  await expect(page.locator("main")).not.toContainText("Redis is not durable unless");
 });
