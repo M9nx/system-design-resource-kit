@@ -1640,7 +1640,7 @@ globalThis.skillPack = {
       "category": "Caching",
       "level": "Core",
       "question": "What kind of data operation does the feature need?",
-      "definition": "Redis and Memcached can both store fast cache entries. Redis also offers structures such as sorted sets and has optional persistence.",
+      "definition": "Redis and Memcached can both store fast cache entries. Redis also offers structures such as sorted sets and uses RDB snapshots by default.",
       "workedExample": "A rendered page can be plain cached bytes. A ranking feature can use a Redis sorted set to update scores and read ordered results.",
       "stages": [
         "Feature",
@@ -1673,7 +1673,7 @@ globalThis.skillPack = {
         },
         "concept": {
           "src": "assets/concepts/skill-025.svg",
-          "alt": "Redis and Memcached can both store fast cache entries. Redis also offers structures such as sorted sets and has optional persistence. Follow the stages: Feature, Data shape, Result."
+          "alt": "Redis and Memcached can both store fast cache entries. Redis also offers structures such as sorted sets and uses RDB snapshots by default. Follow the stages: Feature, Data shape, Result."
         },
         "example": {
           "src": "assets/examples/skill-025.svg",

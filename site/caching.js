@@ -158,11 +158,11 @@ const cachingLessons = {
   "artTile": 0,
   "summary": "Compare Memcached and Redis for plain byte caching, sorted-set leaderboards, replication, and restart recovery.",
   "art": [
-    "An application server using Memcached for plain cached bytes and Redis for sorted-set rankings with optional RDB or AOF persistence",
-    "Both serve fast key-value hits, while Redis adds native data structures, replication, and optional persistence."
+    "An application server using Memcached for plain cached bytes and Redis for sorted-set rankings with RDB persistence on by default",
+    "Both serve fast key-value hits, while Redis adds native data structures, replication, and persistence (RDB snapshots on by default)."
   ],
   "heading": "Match the cache engine to data structures and restart rules",
-  "intro": "Both Redis and Memcached serve sub-millisecond in-memory reads (Memcached documents queries well under 1 ms) and handle cache-aside storage of plain serialized bytes such as a rendered HTML page under book:7 with a 5-minute expiry. Where they diverge is structure and durability. Memcached stores opaque key-value bytes only; its servers do not talk to each other, do not replicate, and leave server selection to the client. Redis adds native data structures such as sorted sets (ZADD in O(log N) and ZRANGE ... REV for ordered top-10 leaderboards), supports replication, and offers optional persistence—RDB snapshots (for example save 60 1000), Append Only File (AOF, with appendonly defaulting to no), both, or none. Redis is not durable unless persistence is turned on.",
+  "intro": "Both Redis and Memcached serve sub-millisecond in-memory reads (Memcached documents queries well under 1 ms) and handle cache-aside storage of plain serialized bytes such as a rendered HTML page under book:7 with a 5-minute expiry. Where they diverge is structure and durability. Memcached stores opaque key-value bytes only; its servers do not talk to each other, do not replicate, and leave server selection to the client. Redis adds native data structures such as sorted sets (ZADD in O(log N) and ZRANGE ... REV for ordered top-10 leaderboards), supports replication, and provides persistence through RDB snapshots, Append Only File (AOF), both, or none. In Redis 7 and 8, RDB snapshots are on by default (default save 3600 1 300 100 60 10000), while AOF is off by default (appendonly no). To turn persistence off, set save \"\" with AOF off.",
   "terms": [
     [
       "Plain key-value bytes (Memcached & Redis)",
@@ -174,7 +174,7 @@ const cachingLessons = {
     ],
     [
       "Persistence (RDB / AOF)",
-      "Memcached has no persistence and always restarts empty. Redis defaults to appendonly no; enabling RDB snapshots (e.g. save 60 1000) or AOF lets Redis reload data after a restart."
+      "Memcached has no persistence and always restarts empty. Redis 7 and 8 enable RDB snapshots by default (save 3600 1 300 100 60 10000); AOF is off by default (appendonly no). Turning off Redis persistence requires save \"\" together with appendonly no."
     ],
     [
       "Server selection & replication",
@@ -192,7 +192,7 @@ const cachingLessons = {
   ],
   "takeaway": [
     "Use Memcached for simple ephemeral bytes; use Redis when you need structures, replication, or reloadable state",
-    "Choose Memcached when you only need a fast, horizontally partitioned key-value byte cache where clients pick the node and empty restarts are acceptable. Choose Redis when native structures like sorted sets avoid rewriting blobs, or when replication and optional RDB/AOF persistence matter—and remember to turn persistence on explicitly if data must survive a restart."
+    "Choose Memcached when you only need a fast, horizontally partitioned key-value byte cache where clients pick the node and empty restarts are acceptable. Choose Redis when native structures like sorted sets avoid rewriting blobs, or when replication and RDB/AOF persistence matter—and remember that RDB snapshots are on by default, while AOF needs appendonly yes."
   ],
   "refs": [
     "sorted",
@@ -221,7 +221,7 @@ const cachingLessons = {
         "In Memcached via node-to-node replication"
       ],
       1,
-      "Memcached has no persistence or replication; Redis is not durable unless RDB or AOF persistence is turned on (appendonly defaults to no).",
+      "Memcached has no persistence or replication. In Redis 7 and 8, RDB snapshots are on by default (save 3600 1 300 100 60 10000) and AOF is off by default (appendonly no); turning persistence off needs save \"\" with AOF off.",
       "redisPersistence"
     ]
   ],

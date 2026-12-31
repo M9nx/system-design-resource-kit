@@ -42,7 +42,7 @@
       c4Box(386, 214, 246, 110, "balancer", "Redis", "[Container: Data Structures]", [
         "KV bytes + Sorted Sets",
         "ZADD / ZRANGE ... REV",
-        "Optional RDB / AOF + replication"
+        "Default RDB on · AOF off"
       ]),
 
       c4Box(708, 134, 214, 112, "inventory", "Database", "[Container: Primary DB]", [
@@ -75,7 +75,7 @@
     const rows = [
       ["Plain key-value bytes", "Yes (serialized bytes, <1 ms)", "Yes (strings/bytes)"],
       ["Sorted sets (top-10)", "No (app must sort or rewrite blob)", "Yes (ZADD O(log N), ZRANGE ... REV)"],
-      ["Persistence", "None (restarts empty)", "Optional: RDB (save 60 1000), AOF, both, or off"],
+      ["Persistence", "None (restarts empty)", "RDB on by default in Redis 7 and 8 (save 3600 1 300 100 60 10000); AOF off by default (appendonly no). Can enable both, or turn off with save \"\" and AOF off"],
       ["Replication", "No (servers do not talk to each other)", "Yes (primary-replica replication)"],
       ["Who picks the server", "Client hashes key to choose node", "Client or cluster routing"]
     ];

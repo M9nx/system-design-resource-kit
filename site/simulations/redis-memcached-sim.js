@@ -11,7 +11,7 @@
     const feature = form?.elements.namedItem("feature")?.value || "page";
     const store = form?.elements.namedItem("store")?.value || "redis";
     const restarted = Boolean(form?.elements.namedItem("restarted")?.checked);
-    const persistence = form?.elements.namedItem("persistence")?.value || "off";
+    const persistence = form?.elements.namedItem("persistence")?.value || "rdb";
     return { feature, store, restarted, persistence };
   }
 

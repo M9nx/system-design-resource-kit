@@ -148,10 +148,10 @@ const cachingLabs = {
         ["memcached", "Memcached"]
       ] },
       { key: "restarted", label: "Restart cache store", value: false },
-      { key: "persistence", label: "Redis persistence", value: "off", options: [
-        ["off", "Off (default appendonly no)"],
-        ["rdb", "RDB snapshot (save 60 1000)"],
-        ["aof", "AOF (Append Only File)"]
+      { key: "persistence", label: "Redis persistence", value: "rdb", options: [
+        ['off', 'Off (save "", AOF off)'],
+        ["rdb", "RDB snapshot (default save 3600 1 300 100 60 10000)"],
+        ["aof", "AOF (appendfsync everysec)"]
       ] }
     ],
     measure: ({ feature, store, restarted, persistence }) => {
