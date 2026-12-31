@@ -200,3 +200,23 @@ test("skill 29 RDB crash loses later writes and graceful restart saves everythin
     await expect(page.locator("[data-rm-db]")).toHaveText("No (idle)");
   }
 });
+
+test("skill 29 Memcached keeps data only across a graceful warm restart", async ({ page }) => {
+  await openSkill29(page);
+  await expect(page.locator("#concept")).toContainText("since Memcached 1.5.18, is a warm restart (-e with SIGUSR1), which keeps data across a graceful restart only.");
+  await expect(page.locator("main")).not.toContainText("always restarts empty");
+  await expect(page.locator('#references a[href="https://docs.memcached.org/features/restart/"]')).toBeVisible();
+  await expect(page.locator('[data-skill-diagram="redis-memcached-features"]')).toContainText("No (servers do not talk to each other)");
+
+  const control = name => page.locator('[data-lesson-lab-form] [name="' + name + '"]');
+  await control("store").selectOption("memcached");
+  await control("restarted").check();
+  for (const type of ["crash", "graceful"]) {
+    await control("restartType").selectOption(type);
+    await assertRestartViews(page, { store: "memcached", survival: "Empty", current: 0, restored: 0, node: "Empty: Memcached" });
+    await expect(page.locator("[data-rm-db]")).toHaveText("Yes");
+  }
+  await control("restartType").selectOption("warm");
+  await assertRestartViews(page, { store: "memcached", survival: "All 4 writes restored", current: 4, restored: 4, node: "Warm: 4/4 restored" });
+  await expect(page.locator("[data-rm-db]")).toHaveText("No (idle)");
+});
