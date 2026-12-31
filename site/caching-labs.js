@@ -134,5 +134,51 @@ const cachingLabs = {
         status
       };
     }
+  },
+  29: {
+    title: "Compare Redis and Memcached on cached pages, rankings, and restarts",
+    description: "Switch between caching rendered HTML under book:7 (5-minute expiry) and serving a top-10 leaderboard (scores 10, 12, 8, 14 + player:9 at 1840). Choose a crash or a graceful restart and a Redis persistence mode (off, RDB, AOF). Teaching example: the cache holds 4 writes. The last RDB snapshot holds the first 2, and AOF synced the first 3 before the final second. The illustrated read after a restart looks up the earliest write. The warm restart option assumes Memcached 1.5.18 or newer; for Redis, that option behaves like a graceful restart.",
+    fields: [
+      { key: "feature", label: "Workload", value: "page", options: [
+        ["page", "Rendered page (book:7)"],
+        ["ranking", "Top-10 ranking (leaderboard)"]
+      ] },
+      { key: "store", label: "Cache store", value: "redis", options: [
+        ["redis", "Redis"],
+        ["memcached", "Memcached"]
+      ] },
+      { key: "restarted", label: "Restart cache store", value: false },
+      { key: "restartType", label: "Restart type", value: "crash", options: [
+        ["crash", "Crash"],
+        ["graceful", "Graceful restart"],
+        ["warm", "Graceful warm restart (Memcached -e + SIGUSR1)"]
+      ] },
+      { key: "persistence", label: "Redis persistence", value: "rdb", options: [
+        ['off', 'Off (save "", AOF off)'],
+        ["rdb", "RDB snapshot (default save 3600 1 300 100 60 10000)"],
+        ["aof", "AOF (appendfsync everysec)"]
+      ] }
+    ],
+    measure: ({ feature, store, restarted, persistence, restartType }) => {
+      const res = redisMemcachedOutcome(feature, store, restarted, persistence, restartType);
+      return {
+        chart: "Capability and restart survival",
+        unit: "",
+        scale: 10,
+        bars: [
+          ["Cache hit without DB fallback (10 = yes)", res.dbHit ? 0 : 10],
+          ["Native sorted-set ranking (10 = yes)", res.nativeSortedSet ? 10 : 0],
+          ["Survives selected restart (10 = all 4 writes, 0 = none)", res.restored * 2.5]
+        ],
+        stats: [
+          ["Store", store === "redis" ? "Redis" : "Memcached"],
+          ["Operation", res.operation],
+          ["After restart", res.survival],
+          ["Writes available", res.available + " / 4"],
+          ["Writes lost", String(res.lost)]
+        ],
+        status: res.status
+      };
+    }
   }
 };

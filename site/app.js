@@ -725,6 +725,8 @@ function skillPage(row) {
   if (illustrated) globalThis.StickySessionsSim?.connect(main, row);
   if (illustrated) globalThis.CacheEvictionDiagram?.connect(main, row);
   if (illustrated) globalThis.CacheEvictionSim?.connect(main, row);
+  if (illustrated) globalThis.RedisMemcachedDiagram?.connect(main, row);
+  if (illustrated) globalThis.RedisMemcachedSim?.connect(main, row);
   if (scalability || illustrated) connectQuizzes(main);
   if (packRecord) stopSkillPack = attachSkillPack(packRecord);
   main.querySelectorAll("[data-jump]").forEach(button => button.addEventListener("click", () => {

@@ -153,5 +153,86 @@ const cachingLessons = {
     "function evictionResult(policy, clockSeconds, ttlSeconds) {\n  if (policy === 'ttl') return clockSeconds > ttlSeconds ? 'expired' : 'hit';\n  return policy === 'lfu' ? 'B' : 'A';\n}\n\nconsole.assert(evictionResult('lru', 0, 10) === 'A');\nconsole.assert(evictionResult('lfu', 0, 10) === 'B');\nconsole.assert(evictionResult('ttl', 11, 10) === 'expired');",
     "redis"
   ]
+},
+  29: {
+  "artTile": 0,
+  "summary": "Compare Memcached and Redis for plain byte caching, sorted-set leaderboards, replication, and restart recovery.",
+  "art": [
+    "An application server using Memcached for plain cached bytes and Redis for sorted-set rankings with RDB persistence on by default",
+    "Both serve fast key-value hits, while Redis adds native data structures, replication, and persistence (RDB snapshots on by default)."
+  ],
+  "heading": "Match the cache engine to data structures and restart rules",
+  "intro": "Both Redis and Memcached serve sub-millisecond in-memory reads (Memcached documents queries well under 1 ms) and handle cache-aside storage of plain serialized bytes such as a rendered HTML page under book:7 with a 5-minute expiry. Where they diverge is structure and durability. Memcached stores opaque key-value bytes only; its servers do not talk to each other, do not replicate, and leave server selection to the client. Redis adds native data structures such as sorted sets (ZADD in O(log N) and ZRANGE ... REV for ordered top-10 leaderboards), supports replication, and provides persistence through RDB snapshots, Append Only File (AOF), both, or none. In Redis 7 and 8, RDB snapshots are on by default (default save 3600 1 300 100 60 10000), while AOF is off by default (appendonly no). To turn persistence off, set save \"\" with AOF off.",
+  "terms": [
+    [
+      "Plain key-value bytes (Memcached & Redis)",
+      "Stores serialized blobs such as rendered HTML for book:7. A plain cached blob cannot return an updated top-10 order after one score changes without rewriting the whole blob."
+    ],
+    [
+      "Sorted sets (Redis only)",
+      "Orders members by score (for example 10, 12, 8, 14). ZADD updates one player's score in O(log N), and ZRANGE game:scores 0 9 REV returns the top 10 in order."
+    ],
+    [
+      "Persistence (RDB / AOF)",
+      "Memcached comes back empty after a crash or a normal restart. The exception, since Memcached 1.5.18, is a warm restart (-e with SIGUSR1), which keeps data across a graceful restart only. Memcached has no replication. Redis 7 and 8 enable RDB snapshots by default (save 3600 1 300 100 60 10000); AOF is off by default (appendonly no). Turning off Redis persistence requires save \"\" together with appendonly no."
+    ],
+    [
+      "Server selection & replication",
+      "Memcached nodes are independent and do not replicate—the client picks the server. Redis supports replication across primaries and replicas."
+    ]
+  ],
+  "example": [
+    "Serve book:7 HTML and a top-10 leaderboard across restarts",
+    [
+      "For a rendered page under key book:7 (with a 5-minute cache-aside expiry), the app stores HTML bytes in either Memcached or Redis. The next read hits the cache and the database stays idle.",
+      "For a top-10 game leaderboard with scores 10, 12, 8, and 14, Redis accepts ZADD game:scores 1840 player:9 in O(log N) and answers ZRANGE game:scores 0 9 REV with an ordered top 10.",
+      "Memcached has no sorted set. To maintain rankings on Memcached, the app must fetch stored scores and sort them itself, or rewrite an entire pre-sorted blob whenever any score changes.",
+      "Restart the cache server: Memcached comes back empty unless it performs a configured warm restart. Redis also comes back empty if persistence is off. If Redis uses RDB alone and crashes, it restores only the last snapshot; writes after that snapshot are lost. A graceful shutdown runs SAVE first, so a clean restart loses nothing. AOF with appendfsync everysec can lose about 1 second of writes if Redis crashes."
+    ]
+  ],
+  "takeaway": [
+    "Use Memcached for simple ephemeral bytes; use Redis when you need structures, replication, or reloadable state",
+    "Choose Memcached when you only need a fast, horizontally partitioned key-value byte cache where clients pick the node and empty restarts are acceptable. Choose Redis when native structures like sorted sets avoid rewriting blobs, or when replication and RDB/AOF persistence matter—and remember that RDB snapshots are on by default, while AOF needs appendonly yes."
+  ],
+  "refs": [
+    "sorted",
+    "redisPersistence",
+    "memcachedDocs",
+    "memcachedRestart",
+    "elasticacheEngine",
+    "cache"
+  ],
+  "quiz": [
+    [
+      "Which command pair updates a player's score and reads the top 10 in descending order in Redis?",
+      [
+        "GET and SET on a plain HTML blob",
+        "ZADD and ZRANGE ... REV on a sorted set",
+        "Memcached ZADD and ZRANGE"
+      ],
+      1,
+      "Redis sorted sets support O(log N) score updates with ZADD and ordered top-10 reads with ZRANGE ... REV. Memcached has no sorted sets.",
+      "sorted"
+    ],
+    [
+      "After a process crash, when does cached data reload automatically?",
+      [
+        "Always in Memcached and always in Redis",
+        "Only in Redis when RDB or AOF persistence is enabled",
+        "In Memcached via node-to-node replication"
+      ],
+      1,
+      "Memcached has no replication and normally restarts empty; only a warm restart (1.5.18+, -e with SIGUSR1) keeps data across a graceful restart. In Redis 7 and 8, RDB snapshots are on by default (save 3600 1 300 100 60 10000) and AOF is off by default (appendonly no); turning persistence off needs save \"\" with AOF off.",
+      "redisPersistence"
+    ]
+  ],
+  "code": [
+    "JavaScript",
+    "Return true when the cache reloads some data after a crash. Memcached comes back empty after a crash (false); its optional warm restart (-e with SIGUSR1, since 1.5.18) applies only to graceful restarts. Redis reloads some data when persistence is 'rdb' or 'aof' (not 'off').",
+    "reloadsAfterRestart('memcached', 'rdb') → false\nreloadsAfterRestart('redis', 'off') → false\nreloadsAfterRestart('redis', 'aof') → true",
+    "Check the store name first; Memcached comes back empty after a crash.",
+    "function reloadsAfterRestart(store, persistence) {\n  if (store !== 'redis') return false;\n  return persistence === 'rdb' || persistence === 'aof';\n}\n\nconsole.assert(reloadsAfterRestart('memcached', 'rdb') === false);\nconsole.assert(reloadsAfterRestart('redis', 'off') === false);\nconsole.assert(reloadsAfterRestart('redis', 'aof') === true);",
+    "redisPersistence"
+  ]
 }
 };
