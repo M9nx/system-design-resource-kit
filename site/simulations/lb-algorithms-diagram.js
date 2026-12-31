@@ -61,13 +61,75 @@
     return fig;
   }
 
+  function c4DynamicDiagram() {
+    const p = "lb22-dyn";
+    const svg = [
+      '<svg class="sd-svg" viewBox="0 0 960 320" role="img" aria-label="C4 Dynamic diagram showing 4 numbered HTTP requests routed A, B, A, B under round robin">',
+      arrowDefs(p),
+      '<rect class="sd-bg" x="0" y="0" width="960" height="320"/>',
+      c4Box(24, 96, 224, 124, "balancer", "Load Balancer", "[Round robin · default]", [
+        "Rotates per HTTP request",
+        "Ignores A's 2 long",
+        "5 s connections"
+      ]),
+      c4Box(656, 34, 280, 110, "api", "Server A", "[Starts: 2 active]", [
+        "Receives #1 and #3",
+        "Reaches 4 active connections"
+      ]),
+      c4Box(656, 176, 280, 110, "inventory", "Server B", "[Starts: 0 active]", [
+        "Receives #2 and #4",
+        "Reaches 2 active connections"
+      ]),
+      '<path class="c4-arrow" d="M 248 122 L 652 70" marker-end="url(#' + p + '-arr)"/>',
+      '<text class="c4-arrow-label" x="450" y="84" text-anchor="middle">1. Request #1 -> A (A=3, B=0)</text>',
+      '<path class="c4-arrow" d="M 248 148 L 652 108" marker-end="url(#' + p + '-arr)"/>',
+      '<text class="c4-arrow-label" x="450" y="138" text-anchor="middle">3. Request #3 -> A (A=4, B=1)</text>',
+      '<path class="c4-arrow" d="M 248 172 L 652 212" marker-end="url(#' + p + '-arr)"/>',
+      '<text class="c4-arrow-label" x="450" y="186" text-anchor="middle">2. Request #2 -> B (A=3, B=1)</text>',
+      '<path class="c4-arrow" d="M 248 198 L 652 250" marker-end="url(#' + p + '-arr)"/>',
+      '<text class="c4-arrow-label" x="450" y="244" text-anchor="middle">4. Request #4 -> B (A=4, B=2)</text>',
+      "</svg>"
+    ].join("");
+
+    const fig = document.createElement("figure");
+    fig.className = "sd-figure";
+    fig.dataset.skillDiagram = "c4-lb-algorithms-dynamic";
+    fig.innerHTML =
+      '<figcaption class="sd-caption"><span class="sd-kind">C4 Dynamic</span><span>4 numbered requests from the load balancer to servers A and B (round robin)</span></figcaption>' +
+      '<div class="sd-scroll">' + svg + "</div>";
+    return fig;
+  }
+
+  function renderTableHtml(plan, algoLabel, addC) {
+    return '<table class="lesson-table" style="width:100%;border-collapse:collapse;font-size:.92rem">' +
+      '<thead><tr>' +
+        '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">Request</th>' +
+        '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">Algorithm</th>' +
+        '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">Chosen server</th>' +
+        '<th style="text-align:right;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">A active</th>' +
+        '<th style="text-align:right;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">B active</th>' +
+        (addC ? '<th style="text-align:right;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">C active</th>' : "") +
+      '</tr></thead><tbody>' +
+      plan.rows.map(r =>
+        '<tr>' +
+          '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)">#' + r.request + '</td>' +
+          '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)">' + esc(algoLabel) + '</td>' +
+          '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)"><strong>Server ' + esc(r.chosen) + '</strong></td>' +
+          '<td style="text-align:right;padding:.4rem .6rem;border-bottom:1px solid var(--ink)">' + r.activeA + '</td>' +
+          '<td style="text-align:right;padding:.4rem .6rem;border-bottom:1px solid var(--ink)">' + r.activeB + '</td>' +
+          (addC ? '<td style="text-align:right;padding:.4rem .6rem;border-bottom:1px solid var(--ink)">' + r.activeC + '</td>' : "") +
+        '</tr>'
+      ).join("") +
+      '</tbody></table>';
+  }
+
   function connect(root, row) {
     if (row !== 22 || !root) return;
     const walk = root.querySelector("#walkthrough");
     if (walk && !walk.querySelector('[data-skill-diagram="c4-lb-algorithms-deployment"]')) {
-      walk.append(c4DeploymentDiagram());
+      walk.append(c4DeploymentDiagram(), c4DynamicDiagram());
     }
   }
 
-  globalThis.LbAlgorithmsDiagram = { connect };
+  globalThis.LbAlgorithmsDiagram = { connect, renderTableHtml };
 })();
