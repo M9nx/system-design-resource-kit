@@ -75,6 +75,9 @@ const skillCodingChecks = {
   28: { language: "javascript", signature: "function acceptsRefill(readVersion, currentGeneration)", tests: [
     ["acceptsRefill(1, 2)", "false"], ["acceptsRefill(2, 2)", "true"], ["acceptsRefill(1, 1)", "true"]
   ] },
+  29: { language: "javascript", signature: "function reloadsAfterRestart(store, persistence)", tests: [
+    ["reloadsAfterRestart('memcached', 'rdb')", "false"], ["reloadsAfterRestart('redis', 'off')", "false"], ["reloadsAfterRestart('redis', 'aof')", "true"]
+  ] },
   31: { language: "javascript", signature: "function databaseReads(requests, singleFlight)", tests: [
     ["databaseReads(100, false)", "100"], ["databaseReads(100, true)", "1"], ["databaseReads(0, true)", "0"]
   ] },
