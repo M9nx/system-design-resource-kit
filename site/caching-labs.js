@@ -137,7 +137,7 @@ const cachingLabs = {
   },
   29: {
     title: "Compare Redis and Memcached on cached pages, rankings, and restarts",
-    description: "Switch between caching rendered HTML under book:7 (5-minute expiry) and serving a top-10 leaderboard (scores 10, 12, 8, 14 + player:9 at 1840). Choose a crash or a graceful restart and a Redis persistence mode (off, RDB, AOF). Teaching example: the cache holds 4 writes. The last RDB snapshot holds the first 2, and AOF synced the first 3 before the final second. The illustrated read after a restart looks up the earliest write.",
+    description: "Switch between caching rendered HTML under book:7 (5-minute expiry) and serving a top-10 leaderboard (scores 10, 12, 8, 14 + player:9 at 1840). Choose a crash or a graceful restart and a Redis persistence mode (off, RDB, AOF). Teaching example: the cache holds 4 writes. The last RDB snapshot holds the first 2, and AOF synced the first 3 before the final second. The illustrated read after a restart looks up the earliest write. The warm restart option assumes Memcached 1.5.18 or newer; for Redis, that option behaves like a graceful restart.",
     fields: [
       { key: "feature", label: "Workload", value: "page", options: [
         ["page", "Rendered page (book:7)"],
@@ -150,7 +150,8 @@ const cachingLabs = {
       { key: "restarted", label: "Restart cache store", value: false },
       { key: "restartType", label: "Restart type", value: "crash", options: [
         ["crash", "Crash"],
-        ["graceful", "Graceful restart"]
+        ["graceful", "Graceful restart"],
+        ["warm", "Graceful warm restart (Memcached -e + SIGUSR1)"]
       ] },
       { key: "persistence", label: "Redis persistence", value: "rdb", options: [
         ['off', 'Off (save "", AOF off)'],

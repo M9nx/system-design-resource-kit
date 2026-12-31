@@ -174,7 +174,7 @@ const cachingLessons = {
     ],
     [
       "Persistence (RDB / AOF)",
-      "Memcached has no persistence and always restarts empty. Redis 7 and 8 enable RDB snapshots by default (save 3600 1 300 100 60 10000); AOF is off by default (appendonly no). Turning off Redis persistence requires save \"\" together with appendonly no."
+      "Memcached comes back empty after a crash or a normal restart. The exception, since Memcached 1.5.18, is a warm restart (-e with SIGUSR1), which keeps data across a graceful restart only. Memcached has no replication. Redis 7 and 8 enable RDB snapshots by default (save 3600 1 300 100 60 10000); AOF is off by default (appendonly no). Turning off Redis persistence requires save \"\" together with appendonly no."
     ],
     [
       "Server selection & replication",
@@ -187,7 +187,7 @@ const cachingLessons = {
       "For a rendered page under key book:7 (with a 5-minute cache-aside expiry), the app stores HTML bytes in either Memcached or Redis. The next read hits the cache and the database stays idle.",
       "For a top-10 game leaderboard with scores 10, 12, 8, and 14, Redis accepts ZADD game:scores 1840 player:9 in O(log N) and answers ZRANGE game:scores 0 9 REV with an ordered top 10.",
       "Memcached has no sorted set. To maintain rankings on Memcached, the app must fetch stored scores and sort them itself, or rewrite an entire pre-sorted blob whenever any score changes.",
-      "Restart the cache server: Memcached always comes back empty. Redis also comes back empty if persistence is off. If Redis uses RDB alone and crashes, it restores only the last snapshot; writes after that snapshot are lost. A graceful shutdown runs SAVE first, so a clean restart loses nothing. AOF with appendfsync everysec can lose about 1 second of writes if Redis crashes."
+      "Restart the cache server: Memcached comes back empty unless it performs a configured warm restart. Redis also comes back empty if persistence is off. If Redis uses RDB alone and crashes, it restores only the last snapshot; writes after that snapshot are lost. A graceful shutdown runs SAVE first, so a clean restart loses nothing. AOF with appendfsync everysec can lose about 1 second of writes if Redis crashes."
     ]
   ],
   "takeaway": [
@@ -198,6 +198,7 @@ const cachingLessons = {
     "sorted",
     "redisPersistence",
     "memcachedDocs",
+    "memcachedRestart",
     "elasticacheEngine",
     "cache"
   ],
@@ -214,22 +215,22 @@ const cachingLessons = {
       "sorted"
     ],
     [
-      "After a process restart, when does cached data reload automatically?",
+      "After a process crash, when does cached data reload automatically?",
       [
         "Always in Memcached and always in Redis",
         "Only in Redis when RDB or AOF persistence is enabled",
         "In Memcached via node-to-node replication"
       ],
       1,
-      "Memcached has no persistence or replication. In Redis 7 and 8, RDB snapshots are on by default (save 3600 1 300 100 60 10000) and AOF is off by default (appendonly no); turning persistence off needs save \"\" with AOF off.",
+      "Memcached has no replication and normally restarts empty; only a warm restart (1.5.18+, -e with SIGUSR1) keeps data across a graceful restart. In Redis 7 and 8, RDB snapshots are on by default (save 3600 1 300 100 60 10000) and AOF is off by default (appendonly no); turning persistence off needs save \"\" with AOF off.",
       "redisPersistence"
     ]
   ],
   "code": [
     "JavaScript",
-    "Return true when the cache reloads data after a restart. Memcached always restarts empty (false). Redis reloads only when persistence is 'rdb' or 'aof' (not 'off').",
+    "Return true when the cache reloads some data after a crash. Memcached comes back empty after a crash (false); its optional warm restart (-e with SIGUSR1, since 1.5.18) applies only to graceful restarts. Redis reloads some data when persistence is 'rdb' or 'aof' (not 'off').",
     "reloadsAfterRestart('memcached', 'rdb') → false\nreloadsAfterRestart('redis', 'off') → false\nreloadsAfterRestart('redis', 'aof') → true",
-    "Check the store name first; Memcached has no persistence.",
+    "Check the store name first; Memcached comes back empty after a crash.",
     "function reloadsAfterRestart(store, persistence) {\n  if (store !== 'redis') return false;\n  return persistence === 'rdb' || persistence === 'aof';\n}\n\nconsole.assert(reloadsAfterRestart('memcached', 'rdb') === false);\nconsole.assert(reloadsAfterRestart('redis', 'off') === false);\nconsole.assert(reloadsAfterRestart('redis', 'aof') === true);",
     "redisPersistence"
   ]

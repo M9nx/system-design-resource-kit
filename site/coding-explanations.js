@@ -235,11 +235,11 @@ const skillCodingExplanations = {
   ],
   29: [
     "Takes the cache engine name and the persistence setting.",
-    "Returns false for Memcached because it stores ephemeral bytes with no persistence.",
+    "Returns false for Memcached because it comes back empty after a crash.",
     "For Redis, returns true only when RDB or AOF persistence is enabled.",
     "Closes the restart check.",
     null,
-    "Checks that Memcached comes back empty after a restart.",
+    "Checks that Memcached comes back empty after a crash.",
     "Checks that Redis comes back empty when persistence is off.",
     "Checks that Redis reloads when AOF persistence is turned on."
   ],

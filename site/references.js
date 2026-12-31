@@ -70,6 +70,7 @@ const references = {
   memcachedBasic: ["Memcached · Basic protocol and TTL", "https://docs.memcached.org/protocols/basic/"],
   sorted: ["Redis · Sorted sets", "https://redis.io/docs/latest/develop/data-types/sorted-sets/"],
   redisPersistence: ["Redis · Persistence (RDB and AOF)", "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/"],
+  memcachedRestart: ["Memcached · Warm restart", "https://docs.memcached.org/features/restart/"],
   memcachedDocs: ["Memcached · Documentation", "https://docs.memcached.org/"],
   elasticacheEngine: ["AWS ElastiCache · Comparing Redis and Memcached", "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html"],
   postgres: ["PostgreSQL · Tutorial", "https://www.postgresql.org/docs/current/tutorial.html"],

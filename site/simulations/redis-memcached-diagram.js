@@ -36,7 +36,7 @@
       c4Box(386, 82, 246, 108, "dns", "Memcached", "[Container: KV Bytes]", [
         "Plain serialized bytes (<1 ms)",
         "No sorted sets · No replication",
-        "Restarts empty"
+        "Empty unless warm restart"
       ]),
 
       c4Box(386, 214, 246, 110, "balancer", "Redis", "[Container: Data Structures]", [
@@ -66,7 +66,7 @@
     fig.className = "sd-figure";
     fig.dataset.skillDiagram = "c4-redis-memcached-containers";
     fig.innerHTML =
-      '<figcaption class="sd-caption"><span class="sd-kind">C4 Container</span><span>App, Memcached (KV bytes), Redis (KV + sorted sets), and Database</span></figcaption>' +
+      '<figcaption class="sd-caption"><span class="sd-kind">C4 Container</span><span>App, Memcached (KV bytes), Redis (KV + sorted sets), and Database. Memcached warm restart (1.5.18+, -e with SIGUSR1) keeps data only across a graceful restart.</span></figcaption>' +
       '<div class="sd-scroll">' + svg + "</div>";
     return fig;
   }
@@ -75,9 +75,9 @@
     const rows = [
       ["Plain key-value bytes", "Yes (serialized bytes, <1 ms)", "Yes (strings/bytes)"],
       ["Sorted sets (top-10)", "No (app must sort or rewrite blob)", "Yes (ZADD O(log N), ZRANGE ... REV)"],
-      ["Persistence", "None (restarts empty)", "RDB on by default in Redis 7 and 8 (save 3600 1 300 100 60 10000); AOF off by default (appendonly no). Can enable both, or turn off with save \"\" and AOF off"],
+      ["Persistence", "Restarts empty after a crash or normal restart. Since 1.5.18, warm restart (-e with SIGUSR1) keeps data across a graceful restart only", "RDB on by default in Redis 7 and 8 (save 3600 1 300 100 60 10000); AOF off by default (appendonly no). Can enable both, or turn off with save \"\" and AOF off"],
       ["Crash", "Empty", "RDB alone: restores the last snapshot; later writes are lost. AOF (appendfsync everysec): can lose about 1 second of writes. Persistence off: empty"],
-      ["Graceful restart", "Empty", "RDB: runs SAVE before shutting down and restores all writes. AOF: restores all writes. Persistence off: empty"],
+      ["Graceful restart", "Empty after a normal restart; keeps data with warm restart (-e with SIGUSR1, 1.5.18+)", "RDB: runs SAVE before shutting down and restores all writes. AOF: restores all writes. Persistence off: empty"],
       ["Replication", "No (servers do not talk to each other)", "Yes (primary-replica replication)"],
       ["Who picks the server", "Client hashes key to choose node", "Client or cluster routing"]
     ];
