@@ -85,7 +85,7 @@ test("skill 22 Reset lab and FlowSim Reset restore defaults, counter, and table"
     await expect(page.locator('[data-lesson-lab-form] [name="addC"]')).not.toBeChecked();
     await expect(page.locator("[data-lb-alg-seq]")).toHaveText("A, B, A, B");
     await expect(page.locator("[data-lb-alg-active]")).toHaveText("4 / 2");
-    await expect(sim.locator('[data-fs-node="srvC"]')).toContainText("Not added");
+    await expect(sim.locator('[data-fs-node="srvC"]')).toHaveClass(/is-down/);
     await expect(page.locator("[data-lesson-lab-status]")).toContainText("A, B, A, B");
   };
 
