@@ -62,6 +62,8 @@ test("skill 11 renders requirements table, UML activity diagram, grader, and ani
   await expect(page.locator("[data-req-func]")).toHaveText("Failed (duplicate entry)");
   await expect(page.locator("[data-req-verdict]")).toHaveText("Failed (functional bug)");
   await expect(sim.locator('[data-fs-node="idemp"]')).toHaveClass(/is-down/);
+  await expect(page.locator("[data-req-sim-status]")).toContainText("drives a candidate");
+  await expect(page.locator("[data-req-sim-status]")).not.toContainText("requires");
   await expect(page.locator("[data-req-sim-status]")).toContainText("Idempotency Store is bypassed");
 
   // Relax availability & latency targets via sim toggles -> removes Replica & Cache and updates lab form
