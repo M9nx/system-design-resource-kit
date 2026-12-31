@@ -93,3 +93,24 @@ function evictionTrace(policy, sequenceKey, stepLimit, clockSeconds) {
     rows: rows.slice(0, limit)
   };
 }
+
+function redisMemcachedOutcome(feature, store, restarted, persistence) {
+  const isRedis = store === "redis";
+  const nativeSortedSet = isRedis && feature === "ranking";
+  const reloaded = !restarted || (isRedis && persistence !== "off");
+  const dbHit = !reloaded || (feature === "ranking" && !isRedis);
+  return {
+    feature,
+    store,
+    restarted,
+    persistence: isRedis ? persistence : "none",
+    nativeSortedSet,
+    reloaded,
+    dbHit,
+    operation: feature === "page"
+      ? (reloaded ? "GET book:7 (hit)" : "Cold miss -> DB -> SET book:7")
+      : (isRedis
+        ? (reloaded ? "ZADD + ZRANGE 0 9 REV" : "Cold miss -> rebuild sorted set")
+        : "No sorted set: app fetches & re-sorts blob")
+  };
+}
