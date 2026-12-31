@@ -60,6 +60,12 @@ function connectCompletion(group, id, pendingLabel, doneLabel) {
     const done = button.getAttribute("aria-pressed") !== "true";
     button.setAttribute("aria-pressed", String(done));
     button.textContent = done ? doneLabel : pendingLabel;
+    if (group === "done") {
+      const labels = main.querySelector(".reader-header .skill-labels");
+      const chip = labels?.querySelector("[data-studied-chip]");
+      if (done && labels && !chip) labels.insertAdjacentHTML("beforeend", '<span class="chip studied" data-studied-chip>Studied</span>');
+      if (!done && chip) chip.remove();
+    }
     studyProgress.update(progress => {
       if (done) progress[group].add(id);
       else progress[group].delete(id);
@@ -409,7 +415,7 @@ function skillCard([row, category, title, level]) {
   const full = row === 5 || skillLessons.has(row);
   const action = full ? "Read lesson" : "Open skill";
   const preview = row === 5 ? "Compare a bigger server with a fleet of smaller ones. Test rising traffic, an API failure, and a database bottleneck." : skillLessons.get(row)?.lesson.summary || explanation;
-  return `<article class="note-card skill-card${row === 5 ? " featured-skill" : ""}">
+  return `<article class="note-card skill-card${row === 5 ? " featured-skill" : ""}${study.done.has(row) ? " is-studied" : ""}">
     <div class="skill-labels"><span class="chip">${escapeHtml(level)}</span>${study.done.has(row) ? '<span class="chip studied">Studied</span>' : ""}</div>
     <h2>${escapeHtml(title)}</h2>
     <p class="meta">${escapeHtml(category)} · Phase ${phase}</p>
@@ -665,7 +671,7 @@ function skillPage(row) {
     <nav class="breadcrumbs" aria-label="Breadcrumb"><ol>
       <li><a href="#${skillCatalogPath}">Skills</a></li><li><a href="#phase-${phase}">Phase ${phase}: ${escapeHtml(phaseTitles[phase] || "")}</a></li><li><span aria-current="page">${escapeHtml(title)}</span></li>
     </ol></nav>
-    <header class="reader-header"><div class="skill-labels"><span class="chip">${escapeHtml(level)}</span><span class="chip muted-chip">${escapeHtml(category)}</span></div>
+    <header class="reader-header"><div class="skill-labels"><span class="chip">${escapeHtml(level)}</span><span class="chip muted-chip">${escapeHtml(category)}</span>${study.done.has(row) ? '<span class="chip studied" data-studied-chip>Studied</span>' : ""}</div>
       <h1 class="page-title">${escapeHtml(title)}</h1>
       ${skillMetaByRow.get(row) ? `<p class="meta">Status <span class="chip" data-skill-status="${skillMetaByRow.get(row).status}">${escapeHtml(skillMetaByRow.get(row).status)}</span></p>` : ""}
       <p>${escapeHtml(summary)}</p>
@@ -784,7 +790,7 @@ function collectionPage(kind, phase = null) {
     <label>Filter by ${kind === "cases" ? "level" : "category"}<select id="category"><option value="">All</option>
       ${categories.map(value => `<option>${escapeHtml(value)}</option>`).join("")}</select></label>
     <button type="button" class="button" id="clear-filters">Clear filters</button></div>
-    <div class="catalog-meta"><p class="result-count meta" aria-live="polite"></p><div class="source-links">${sheetLink(tab)}${phase === null ? "" : `<a href="#${kind}">Show all phases</a>`}</div></div>
+    <div class="catalog-meta"><p class="result-count meta" aria-live="polite"></p>${kind === "skills" ? `<p class="catalog-progress meta" data-studied-count>${eligible.filter(item => study.done.has(item[0])).length} of ${eligible.length} marked studied</p>` : ""}<div class="source-links">${sheetLink(tab)}${phase === null ? "" : `<a href="#${kind}">Show all phases</a>`}</div></div>
     <div class="card-list catalog-grid${kind === "skills" ? " skill-grid" : ""}"></div>
   </section>`;
   const query = main.querySelector("#query");

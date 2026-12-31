@@ -252,6 +252,10 @@ fieldset input { flex: 0 0 auto; }
 .skill-card { display: flex; flex-direction: column; gap: .45rem; }
 .skill-card h2 { font-size: clamp(1.2rem, 2vw, 1.45rem); letter-spacing: -.035em; }
 .skill-card.featured-skill { background: var(--yellow); box-shadow: var(--shadow); }
+/* Studied cards get the mint used by the Studied chip, with a thicker left edge
+   so the state is visible while scanning and not carried by the chip alone. */
+.skill-card.is-studied { background: var(--mint); border-inline-start-width: 6px; }
+.catalog-progress { margin: 0; font-weight: 680; }
 .featured-skill .button.primary { background: var(--ink); color: var(--white); box-shadow: 3px 3px 0 var(--white); }
 .featured-skill .button.primary:hover { background: var(--white); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 .skill-labels { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
