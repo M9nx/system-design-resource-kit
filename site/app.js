@@ -662,7 +662,9 @@ function skillPage(row) {
     : illustrated?.lesson.summary || packRecord?.definition || explanation;
   studyProgress.update(progress => { progress.last = row; });
   main.innerHTML = `<div class="shell content-section skill-reader">
-    <div class="breadcrumbs"><a href="#${skillCatalogPath}">Back to skills</a><a href="#phase-${phase}">Phase ${phase}</a></div>
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><ol>
+      <li><a href="#${skillCatalogPath}">Skills</a></li><li><a href="#phase-${phase}">Phase ${phase}: ${escapeHtml(phaseTitles[phase] || "")}</a></li><li><span aria-current="page">${escapeHtml(title)}</span></li>
+    </ol></nav>
     <header class="reader-header"><div class="skill-labels"><span class="chip">${escapeHtml(level)}</span><span class="chip muted-chip">${escapeHtml(category)}</span></div>
       <h1 class="page-title">${escapeHtml(title)}</h1>
       ${skillMetaByRow.get(row) ? `<p class="meta">Status <span class="chip" data-skill-status="${skillMetaByRow.get(row).status}">${escapeHtml(skillMetaByRow.get(row).status)}</span></p>` : ""}
