@@ -128,3 +128,24 @@ test("skill 30 node text fits inside boxes at 1280px and 390px across all toggle
     }
   }
 });
+
+test("skill 30 distinguishes Cloudflare BYPASS from DYNAMIC for private responses", async ({ page }) => {
+  await openSkill30(page);
+  const note = "Cloudflare returns BYPASS for Cache-Control: private when the request was otherwise cache-eligible; a non-eligible request shows DYNAMIC.";
+  await expect(page.locator("#concept")).toContainText(note);
+  await expect(page.locator('[data-skill-diagram="c4-multilevel-dynamic"] figcaption')).toContainText(note);
+  await expect(page.locator('#references a[href="https://developers.cloudflare.com/cache/concepts/cache-responses/"]')).toBeVisible();
+
+  const control = name => page.locator('[data-lesson-lab-form] [name="' + name + '"]');
+  await control("isPrivate").check();
+  for (const appFresh of [true, false]) {
+    await control("appFresh").setChecked(appFresh);
+    await expect(page.locator("[data-ml-cf]")).toHaveText("BYPASS");
+    for (const selector of ["[data-lesson-lab-status]", "[data-ml-status]"]) {
+      await expect(page.locator(selector)).toContainText("BYPASS applies because this lab request is otherwise cache-eligible; a non-eligible request shows DYNAMIC.");
+    }
+  }
+  await page.locator("[data-lesson-lab-reset]").click();
+  await expect(page.locator("[data-ml-cf]")).toHaveText("HIT");
+  await expect(page.locator("[data-lesson-lab-status]")).not.toContainText("DYNAMIC");
+});
