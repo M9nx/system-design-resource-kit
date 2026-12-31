@@ -60,11 +60,68 @@
     return fig;
   }
 
+  function umlSequenceDiagram() {
+    const p = "st25-seq";
+    const cols = [
+      { x: 96, label: "Browser", kind: "client" },
+      { x: 288, label: "Load Balancer", kind: "balancer" },
+      { x: 480, label: "App A", kind: "api" },
+      { x: 672, label: "App B", kind: "inventory" },
+      { x: 864, label: "Shared Store", kind: "health" }
+    ];
+    const heads = cols.map(c =>
+      '<rect class="sd-head-shadow" x="' + (c.x - 66) + '" y="22" width="136" height="40" rx="4"/>' +
+      '<rect class="sd-head is-' + c.kind + '" x="' + (c.x - 70) + '" y="18" width="136" height="40" rx="4"/>' +
+      '<text class="sd-head-label" x="' + (c.x - 2) + '" y="44" text-anchor="middle">' + esc(c.label) + '</text>' +
+      '<line class="sd-life" x1="' + c.x + '" y1="58" x2="' + c.x + '" y2="412"/>'
+    ).join("");
+
+    const msg = (x1, x2, y, text, reply = false) =>
+      '<line class="sd-msg' + (reply ? ' is-reply' : '') + '" x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" marker-end="url(#' + p + '-arr)"/>' +
+      '<text class="sd-msg-label" x="' + ((x1 + x2) / 2) + '" y="' + (y - 7) + '" text-anchor="middle">' + esc(text) + '</text>';
+
+    const svg = [
+      '<svg class="sd-svg" viewBox="0 0 960 430" role="img" aria-label="UML sequence diagram comparing sticky sessions in App A memory against a shared session store when App A fails">',
+      arrowDefs(p),
+      '<rect class="sd-bg" x="0" y="0" width="960" height="430"/>',
+      heads,
+
+      // Lane 1: Sticky
+      '<rect class="sd-frame" x="18" y="76" width="924" height="156" rx="4"/>',
+      '<rect class="sd-frame-tab" x="18" y="76" width="210" height="24" rx="2"/>',
+      '<text class="sd-frame-label" x="28" y="93">alt  Sticky (A memory)</text>',
+      msg(96, 288, 122, "1. Add item -> LB"),
+      msg(288, 480, 144, "2. Route to A; Set-Cookie; save C7 in A RAM"),
+      '<text class="sd-note" x="480" y="168" text-anchor="middle">[App A fails -> RAM lost]</text>',
+      msg(96, 288, 194, "3. Next request (with cookie)"),
+      msg(288, 672, 216, "4. A down -> route to B (B has no cart C7)"),
+
+      // Lane 2: Shared store
+      '<rect class="sd-frame" x="18" y="248" width="924" height="162" rx="4"/>',
+      '<rect class="sd-frame-tab" x="18" y="248" width="224" height="24" rx="2"/>',
+      '<text class="sd-frame-label" x="28" y="265">alt  Shared session store</text>',
+      msg(96, 480, 294, "1. Add item -> A"),
+      msg(480, 864, 316, "2. SET cart:C7 (external store)"),
+      '<text class="sd-note" x="480" y="340" text-anchor="middle">[App A fails]</text>',
+      msg(96, 672, 366, "3. Next request -> LB picks B"),
+      msg(672, 864, 388, "4. GET cart:C7 (5 ms) -> cart intact", true),
+      "</svg>"
+    ].join("");
+
+    const fig = document.createElement("figure");
+    fig.className = "sd-figure";
+    fig.dataset.skillDiagram = "uml-sticky-sequence";
+    fig.innerHTML =
+      '<figcaption class="sd-caption"><span class="sd-kind">UML Sequence</span><span>Sticky session failover vs shared session store for cart C7</span></figcaption>' +
+      '<div class="sd-scroll">' + svg + "</div>";
+    return fig;
+  }
+
   function connect(root, row) {
     if (row !== 25 || !root) return;
     const walk = root.querySelector("#walkthrough");
     if (walk && !walk.querySelector('[data-skill-diagram="c4-sticky-deployment"]')) {
-      walk.append(c4DeploymentDiagram());
+      walk.append(c4DeploymentDiagram(), umlSequenceDiagram());
     }
   }
 
