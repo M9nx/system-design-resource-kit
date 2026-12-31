@@ -30,7 +30,21 @@ async function assertNodesFit(page) {
     }
     return issues;
   });
+  const estimatedOverflows = await page.evaluate(() => {
+    const issues = [];
+    for (const node of document.querySelectorAll("#simulator [data-flow-sim] [data-fs-node]")) {
+      const box = node.querySelector(".fs-node-box");
+      const detail = node.querySelector("[data-fs-detail]");
+      if (!box || !detail) continue;
+      const width = box.getBBox().width;
+      const height = box.getBBox().height;
+      const text = detail.textContent || "";
+      if (height !== 64 || 12 + text.length * 7.5 > width) issues.push({ text, width, height });
+    }
+    return issues;
+  });
   expect(overflows).toEqual([]);
+  expect(estimatedOverflows).toEqual([]);
 }
 
 test("skill 29 renders C4 Container, features table, C4 Dynamic ranking, and synced FlowSim", async ({ page }) => {
@@ -108,16 +122,19 @@ test("skill 29 node text fits inside boxes at 1280px and 390px across all toggle
   for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(vp);
     await openSkill29(page);
+    const control = name => page.locator('[data-lesson-lab-form] [name="' + name + '"]');
     for (const feature of ["page", "ranking"]) {
-      await page.locator('[data-lesson-lab-form] [name="feature"]').selectOption(feature);
+      await control("feature").selectOption(feature);
       for (const store of ["redis", "memcached"]) {
-        await page.locator('[data-lesson-lab-form] [name="store"]').selectOption(store);
+        await control("store").selectOption(store);
         for (const restarted of [false, true]) {
-          if (restarted) await page.locator('[data-lesson-lab-form] [name="restarted"]').check();
-          else await page.locator('[data-lesson-lab-form] [name="restarted"]').uncheck();
-          for (const persistence of ["off", "rdb", "aof"]) {
-            await page.locator('[data-lesson-lab-form] [name="persistence"]').selectOption(persistence);
-            await assertNodesFit(page);
+          await control("restarted").setChecked(restarted);
+          for (const restartType of ["crash", "graceful", "warm"]) {
+            await control("restartType").selectOption(restartType);
+            for (const persistence of ["off", "rdb", "aof"]) {
+              await control("persistence").selectOption(persistence);
+              await assertNodesFit(page);
+            }
           }
         }
       }
