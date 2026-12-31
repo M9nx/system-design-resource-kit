@@ -137,7 +137,7 @@ const cachingLabs = {
   },
   29: {
     title: "Compare Redis and Memcached on cached pages, rankings, and restarts",
-    description: "Switch between caching rendered HTML under book:7 (5-minute expiry) and serving a top-10 leaderboard (scores 10, 12, 8, 14 + player:9 at 1840). Toggle a store restart and Redis persistence (off, RDB, AOF) to see what reloads.",
+    description: "Switch between caching rendered HTML under book:7 (5-minute expiry) and serving a top-10 leaderboard (scores 10, 12, 8, 14 + player:9 at 1840). Choose a crash or a graceful restart and a Redis persistence mode (off, RDB, AOF). Teaching example: the cache holds 4 writes. The last RDB snapshot holds the first 2, and AOF synced the first 3 before the final second. The illustrated read after a restart looks up the earliest write.",
     fields: [
       { key: "feature", label: "Workload", value: "page", options: [
         ["page", "Rendered page (book:7)"],
@@ -148,26 +148,18 @@ const cachingLabs = {
         ["memcached", "Memcached"]
       ] },
       { key: "restarted", label: "Restart cache store", value: false },
+      { key: "restartType", label: "Restart type", value: "crash", options: [
+        ["crash", "Crash"],
+        ["graceful", "Graceful restart"]
+      ] },
       { key: "persistence", label: "Redis persistence", value: "rdb", options: [
         ['off', 'Off (save "", AOF off)'],
         ["rdb", "RDB snapshot (default save 3600 1 300 100 60 10000)"],
         ["aof", "AOF (appendfsync everysec)"]
       ] }
     ],
-    measure: ({ feature, store, restarted, persistence }) => {
-      const res = redisMemcachedOutcome(feature, store, restarted, persistence);
-      let status = "";
-      if (feature === "page") {
-        status = res.reloaded
-          ? (store === "redis" ? "Redis" : "Memcached") + " serves book:7 HTML bytes from memory (" + (store === "memcached" ? "well under 1 ms" : "sub-ms") + "); DB stays idle."
-          : (store === "redis" ? "Redis (persistence off)" : "Memcached") + " came back empty after restart, so book:7 misses and reloads from DB.";
-      } else if (store === "redis") {
-        status = res.reloaded
-          ? "Redis runs ZADD game:scores 1840 player:9 in O(log N) and returns the ordered top 10 with ZRANGE game:scores 0 9 REV."
-          : "Redis restarted with persistence off, so the sorted set is empty until reloaded from DB.";
-      } else {
-        status = "Memcached has no sorted set. The app must fetch stored scores and sort them itself (or rewrite a pre-sorted blob on every score change)" + (restarted ? ", and restart empties Memcached." : ".");
-      }
+    measure: ({ feature, store, restarted, persistence, restartType }) => {
+      const res = redisMemcachedOutcome(feature, store, restarted, persistence, restartType);
       return {
         chart: "Capability and restart survival",
         unit: "",
@@ -175,14 +167,16 @@ const cachingLabs = {
         bars: [
           ["Cache hit without DB fallback (10 = yes)", res.dbHit ? 0 : 10],
           ["Native sorted-set ranking (10 = yes)", res.nativeSortedSet ? 10 : 0],
-          ["Survives restart (10 = yes)", res.reloaded ? 10 : 0]
+          ["Survives selected restart (10 = all 4 writes, 0 = none)", res.restored * 2.5]
         ],
         stats: [
           ["Store", store === "redis" ? "Redis" : "Memcached"],
           ["Operation", res.operation],
-          ["After restart", res.reloaded ? "Data available" : "Empty (cold)"]
+          ["After restart", res.survival],
+          ["Writes available", res.available + " / 4"],
+          ["Writes lost", String(res.lost)]
         ],
-        status
+        status: res.status
       };
     }
   }

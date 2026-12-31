@@ -76,6 +76,8 @@
       ["Plain key-value bytes", "Yes (serialized bytes, <1 ms)", "Yes (strings/bytes)"],
       ["Sorted sets (top-10)", "No (app must sort or rewrite blob)", "Yes (ZADD O(log N), ZRANGE ... REV)"],
       ["Persistence", "None (restarts empty)", "RDB on by default in Redis 7 and 8 (save 3600 1 300 100 60 10000); AOF off by default (appendonly no). Can enable both, or turn off with save \"\" and AOF off"],
+      ["Crash", "Empty", "RDB alone: restores the last snapshot; later writes are lost. AOF (appendfsync everysec): can lose about 1 second of writes. Persistence off: empty"],
+      ["Graceful restart", "Empty", "RDB: runs SAVE before shutting down and restores all writes. AOF: restores all writes. Persistence off: empty"],
       ["Replication", "No (servers do not talk to each other)", "Yes (primary-replica replication)"],
       ["Who picks the server", "Client hashes key to choose node", "Client or cluster routing"]
     ];

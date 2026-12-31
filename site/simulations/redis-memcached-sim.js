@@ -12,13 +12,14 @@
     const store = form?.elements.namedItem("store")?.value || "redis";
     const restarted = Boolean(form?.elements.namedItem("restarted")?.checked);
     const persistence = form?.elements.namedItem("persistence")?.value || "rdb";
-    return { feature, store, restarted, persistence };
+    const restartType = form?.elements.namedItem("restartType")?.value || "crash";
+    return { feature, store, restarted, persistence, restartType };
   }
 
   function buildGraph(s, res) {
     const useRedis = s.store === "redis";
-    const redisDown = !useRedis || (s.restarted && s.persistence === "off");
-    const memDown = useRedis || s.restarted;
+    const redisDown = !useRedis || (s.restarted && !res.reloaded);
+    const memDown = useRedis || (s.restarted && !res.reloaded);
     const nodes = [
       {
         id: "client",
@@ -41,8 +42,8 @@
         label: "Redis",
         detail: !useRedis
           ? "Not selected"
-          : (s.restarted && s.persistence === "off"
-            ? "Empty (no disk)"
+          : (s.restarted
+            ? res.detail
             : (s.feature === "ranking" ? "ZADD / ZRANGE" : "book:7 (" + s.persistence.toUpperCase() + ")")),
         down: redisDown
       },
@@ -54,7 +55,7 @@
         detail: useRedis
           ? "Not selected"
           : (s.restarted
-            ? "Empty (restart)"
+            ? res.detail
             : (s.feature === "ranking" ? "No sorted set" : "book:7 (<1 ms)")),
         down: memDown
       },
@@ -66,6 +67,7 @@
         detail: res.dbHit ? "Fallback read" : "Idle (cache hit)"
       }
     ];
+    nodes.forEach(n => { n.downDetail = n.detail; });
     const edges = [
       { id: "c-app", from: "client", to: "app" },
       { id: "app-r", from: "app", to: "redis", dashed: !useRedis },
@@ -87,12 +89,14 @@
     holder.dataset.rmSim = "";
     holder.innerHTML =
       '<h3>Watch page hits, ZADD/ZRANGE rankings, and store restarts</h3>' +
-      '<p class="meta">Switch between book:7 HTML caching and top-10 rankings, toggle a restart, and test Redis RDB/AOF persistence.</p>' +
+      '<p class="meta">Switch between book:7 HTML caching and top-10 rankings, compare a crash with a graceful restart, and test Redis RDB/AOF persistence.</p>' +
       '<div data-rm-host></div>' +
       '<dl class="fs-counters" data-rm-counters>' +
         '<div><dt>Active engine</dt><dd data-rm-engine></dd></div>' +
         '<div><dt>Operation</dt><dd data-rm-op></dd></div>' +
         '<div><dt>After restart</dt><dd data-rm-restart></dd></div>' +
+        '<div><dt>Writes available</dt><dd data-rm-available></dd></div>' +
+        '<div><dt>Writes lost</dt><dd data-rm-lost></dd></div>' +
         '<div><dt>DB read needed</dt><dd data-rm-db></dd></div>' +
       '</dl>' +
       '<p class="meta" data-rm-status></p>';
@@ -107,7 +111,7 @@
 
     function route() {
       const s = readSettings(form);
-      const res = globalThis.redisMemcachedOutcome(s.feature, s.store, s.restarted, s.persistence);
+      const res = globalThis.redisMemcachedOutcome(s.feature, s.store, s.restarted, s.persistence, s.restartType);
       const cacheEdge = s.store === "redis" ? "app-r" : "app-m";
       if (!res.dbHit) {
         return [{ path: ["c-app", cacheEdge], note: s.feature === "ranking" ? "ZRANGE" : "HIT" }];
@@ -119,7 +123,7 @@
     }
 
     const initS = readSettings(form);
-    const initRes = globalThis.redisMemcachedOutcome(initS.feature, initS.store, initS.restarted, initS.persistence);
+    const initRes = globalThis.redisMemcachedOutcome(initS.feature, initS.store, initS.restarted, initS.persistence, initS.restartType);
     const sim = globalThis.FlowSim.mount(holder.querySelector("[data-rm-host]"), {
       ...buildGraph(initS, initRes),
       route,
@@ -132,7 +136,7 @@
 
     function sync() {
       const s = readSettings(form);
-      const res = globalThis.redisMemcachedOutcome(s.feature, s.store, s.restarted, s.persistence);
+      const res = globalThis.redisMemcachedOutcome(s.feature, s.store, s.restarted, s.persistence, s.restartType);
       const graph = buildGraph(s, res);
       sim.update(graph);
       const cur = new Set(sim.down());
@@ -142,15 +146,11 @@
 
       engineEl.textContent = s.store === "redis" ? "Redis" : "Memcached";
       opEl.textContent = res.operation;
-      restartEl.textContent = res.reloaded ? "Reloaded" : "Empty";
+      restartEl.textContent = res.survival;
+      holder.querySelector("[data-rm-available]").textContent = res.available + " / 4";
+      holder.querySelector("[data-rm-lost]").textContent = String(res.lost);
       dbEl.textContent = res.dbHit ? "Yes" : "No (idle)";
-      statusEl.textContent = res.dbHit
-        ? (s.feature === "ranking" && s.store === "memcached"
-          ? "Memcached has no sorted set: the app must fetch scores and sort them or rewrite a pre-sorted blob."
-          : "Store restarted empty (" + (s.store === "redis" ? "persistence off" : "Memcached has no persistence") + "), so requests fall back to the DB.")
-        : (s.feature === "ranking"
-          ? "Redis updates player:9 with ZADD (O(log N)) and returns the top 10 via ZRANGE game:scores 0 9 REV."
-          : "Cache serves book:7 HTML bytes directly; the database stays idle.");
+      statusEl.textContent = res.status;
     }
 
     form.addEventListener("input", sync);

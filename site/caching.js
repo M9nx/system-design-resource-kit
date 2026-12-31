@@ -187,7 +187,7 @@ const cachingLessons = {
       "For a rendered page under key book:7 (with a 5-minute cache-aside expiry), the app stores HTML bytes in either Memcached or Redis. The next read hits the cache and the database stays idle.",
       "For a top-10 game leaderboard with scores 10, 12, 8, and 14, Redis accepts ZADD game:scores 1840 player:9 in O(log N) and answers ZRANGE game:scores 0 9 REV with an ordered top 10.",
       "Memcached has no sorted set. To maintain rankings on Memcached, the app must fetch stored scores and sort them itself, or rewrite an entire pre-sorted blob whenever any score changes.",
-      "Restart the cache server: Memcached always comes back empty. Redis also comes back empty if persistence is off, but reloads saved state when RDB or AOF persistence is enabled."
+      "Restart the cache server: Memcached always comes back empty. Redis also comes back empty if persistence is off. If Redis uses RDB alone and crashes, it restores only the last snapshot; writes after that snapshot are lost. A graceful shutdown runs SAVE first, so a clean restart loses nothing. AOF with appendfsync everysec can lose about 1 second of writes if Redis crashes."
     ]
   ],
   "takeaway": [

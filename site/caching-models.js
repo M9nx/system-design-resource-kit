@@ -94,23 +94,86 @@ function evictionTrace(policy, sequenceKey, stepLimit, clockSeconds) {
   };
 }
 
-function redisMemcachedOutcome(feature, store, restarted, persistence) {
+function redisMemcachedOutcome(feature, store, restarted, persistence, restartType = "crash") {
   const isRedis = store === "redis";
   const nativeSortedSet = isRedis && feature === "ranking";
-  const reloaded = !restarted || (isRedis && persistence !== "off");
+  const graceful = restartType === "graceful" || restartType === "warm";
+  // Teaching values: 4 writes; the last RDB snapshot holds 2, and AOF synced 3 before a crash.
+  let restored = 0;
+  let detail = "";
+  let explanation = "";
+  if (isRedis && persistence === "off") {
+    detail = "Empty: persistence off";
+    explanation = 'Redis persistence is off (save "", AOF off), so ' + (graceful ? "a graceful restart" : "a crash") + " leaves the cache empty: 0 of 4 writes survive.";
+  } else if (isRedis && graceful) {
+    restored = 4;
+    detail = persistence.toUpperCase() + ": 4/4 restored";
+    explanation = persistence === "rdb"
+      ? "Graceful restart: Redis runs SAVE before shutting down, so RDB restores all 4 writes."
+      : "Graceful restart: Redis flushes its AOF writes before shutting down and restores all 4 writes.";
+  } else if (isRedis && persistence === "rdb") {
+    restored = 2;
+    detail = "RDB crash: 2/4 restored";
+    explanation = "Crash: RDB restores only the last snapshot (2 of 4 writes). The 2 writes after the last snapshot are lost.";
+  } else if (isRedis && persistence === "aof") {
+    restored = 3;
+    detail = "AOF crash: 3/4 restored";
+    explanation = "Crash: AOF with appendfsync everysec can lose about 1 second of writes. In this example, 3 of 4 writes are restored and the final write is lost.";
+  } else if (!isRedis && restartType === "warm") {
+    restored = 4;
+    detail = "Warm: 4/4 restored";
+    explanation = "Memcached 1.5.18 or newer with warm restart (-e and SIGUSR1) keeps all 4 writes across this graceful restart.";
+  } else {
+    detail = "Empty: Memcached";
+    explanation = "Memcached comes back empty after " + (graceful ? "a normal graceful restart" : "a crash") + ": 0 of 4 writes survive.";
+  }
+  const available = restarted ? restored : 4;
+  const lost = 4 - available;
+  const reloaded = available > 0;
   const dbHit = !reloaded || (feature === "ranking" && !isRedis);
+  const survival = !restarted ? "Not restarted" : available === 0 ? "Empty" : available === 4 ? "All 4 writes restored" : lost + (lost === 1 ? " write lost" : " writes lost") + " (" + available + "/4 restored)";
+  let operation;
+  if (feature === "page") {
+    operation = reloaded ? "GET book:7 (hit)" : "Cold miss -> DB -> SET book:7";
+  } else if (isRedis) {
+    operation = restarted
+      ? (reloaded ? "GET restored ranking" : "Cold miss -> rebuild sorted set")
+      : "ZADD + ZRANGE 0 9 REV";
+  } else {
+    operation = "No sorted set: app fetches & re-sorts blob";
+  }
+  if (restarted && isRedis && feature === "ranking" && reloaded) operation = "ZRANGE 0 9 REV";
+
+  let status;
+  const memRanking = "Memcached has no sorted set. The app must fetch stored scores and sort them itself (or rewrite a pre-sorted blob on every score change).";
+  if (restarted) {
+    status = explanation + " ";
+    if (feature === "ranking" && !isRedis) status += memRanking;
+    else if (!reloaded) status += feature === "page" ? "The book:7 read misses and reloads from DB." : "The sorted set must be rebuilt from DB.";
+    else status += (feature === "page" ? "The illustrated book:7 read" : "The illustrated top-10 read") + " uses the earliest write, which survived, so DB stays idle.";
+  } else if (feature === "page") {
+    status = (isRedis ? "Redis" : "Memcached") + " serves book:7 HTML bytes from memory (" + (isRedis ? "sub-ms" : "well under 1 ms") + "); DB stays idle.";
+  } else if (isRedis) {
+    status = "Redis runs ZADD game:scores 1840 player:9 in O(log N) and returns the ordered top 10 with ZRANGE game:scores 0 9 REV.";
+  } else {
+    status = memRanking;
+  }
+
   return {
     feature,
     store,
     restarted,
+    restartType,
     persistence: isRedis ? persistence : "none",
     nativeSortedSet,
     reloaded,
     dbHit,
-    operation: feature === "page"
-      ? (reloaded ? "GET book:7 (hit)" : "Cold miss -> DB -> SET book:7")
-      : (isRedis
-        ? (reloaded ? "ZADD + ZRANGE 0 9 REV" : "Cold miss -> rebuild sorted set")
-        : "No sorted set: app fetches & re-sorts blob")
+    operation,
+    restored,
+    available,
+    lost,
+    detail,
+    survival,
+    status
   };
 }
