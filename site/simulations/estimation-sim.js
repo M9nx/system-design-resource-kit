@@ -142,6 +142,7 @@
         '<div><dt>Peak bandwidth</dt><dd data-est-bw></dd></div>' +
         '<div><dt>Storage (day / 30d / 1yr)</dt><dd data-est-storage></dd></div>' +
       '</dl>' +
+      '<p class="meta" data-est-storage-note>Storage uses the lesson assumption: 1% of DAU upload one 200 KB object per day, so it does not change with the inputs above.</p>' +
       '<p class="meta" data-est-status></p>';
 
     const liveTable = section.querySelector("[data-estimation-live]");
