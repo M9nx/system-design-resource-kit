@@ -107,11 +107,11 @@
     holder.dataset.reqSim = "";
     holder.innerHTML =
       '<h3>Watch requirements add or remove architecture components</h3>' +
-      '<p class="meta">Toggle functional idempotency and non-functional SLO targets to see which requirement forces the Idempotency Store, Read Cache, or Standby Replica.</p>' +
+      '<p class="meta">Toggle functional idempotency and non-functional SLO targets to see which candidate component each requirement drives. A requirement sets a target; the component is one way to meet it.</p>' +
       '<div class="placement-options" role="group" aria-label="Requirement toggles">' +
         '<button type="button" class="button" data-req-toggle-func aria-pressed="true">Functional: Idempotent (1 row)</button>' +
-        '<button type="button" class="button" data-req-toggle-avail aria-pressed="true">Availability &gt;= 99% (Replica)</button>' +
-        '<button type="button" class="button" data-req-toggle-lat aria-pressed="true">Latency &gt;= 95% (Cache)</button>' +
+        '<button type="button" class="button" data-req-toggle-avail aria-pressed="true">Availability &gt;= 99% (candidate: replica)</button>' +
+        '<button type="button" class="button" data-req-toggle-lat aria-pressed="true">Latency &gt;= 95% (candidate: cache)</button>' +
       '</div>' +
       '<div data-req-host></div>' +
       '<p class="meta" data-req-sim-status></p>';
@@ -172,9 +172,9 @@
       funcBtn.setAttribute("aria-pressed", String(!s.dupe));
       funcBtn.textContent = s.dupe ? "Functional: Duplicate bug (2 rows)" : "Functional: Idempotent (1 row)";
       availBtn.setAttribute("aria-pressed", String(s.needReplica));
-      availBtn.textContent = s.needReplica ? "Availability >= 99% (Replica)" : "Availability < 99% (Single DB)";
+      availBtn.textContent = s.needReplica ? "Availability >= 99% (candidate: replica)" : "Availability < 99% (single DB)";
       latBtn.setAttribute("aria-pressed", String(s.needCache));
-      latBtn.textContent = s.needCache ? "Latency >= 95% (Cache)" : "Latency < 95% (No Cache)";
+      latBtn.textContent = s.needCache ? "Latency >= 95% (candidate: cache)" : "Latency < 95% (no cache)";
 
       const graph = buildGraph(s);
       sim.update(graph);
@@ -190,13 +190,13 @@
 
       const funcPart = s.dupe
         ? "Functional bug: Idempotency Store is bypassed, so repeat saves create 2 entries."
-        : "Functional requirement (idempotent save) keeps the Idempotency Store active (1 entry).";
+        : "Functional requirement (saving the same book twice keeps 1 entry) is met here with an idempotency key store; a unique (user_id, book_id) constraint is the simpler option when a natural key exists.";
       const availPart = (s.needReplica
-        ? "Availability target (>= " + fmt(s.successTarget) + "%) requires Standby Replica"
-        : "Relaxed availability target (>= " + fmt(s.successTarget) + "%) allows a single Primary DB") +
+        ? "Availability target (>= " + fmt(s.successTarget) + "%) drives a candidate: a standby replica removes the DB as a single point of failure"
+        : "Relaxed availability target (>= " + fmt(s.successTarget) + "%) can run on a single Primary DB") +
         " (measured " + fmt(s.res.successfulPercent) + "%: " + (s.res.successPass ? "Passed" : "Missed") + ").";
       const latPart = (s.needCache
-        ? "Latency target (>= " + fmt(s.fastTarget) + "% <= 300ms) requires Read Cache"
+        ? "Latency target (>= " + fmt(s.fastTarget) + "% <= 300ms) drives a candidate: a read cache (an index or a lighter query may also work, and a cache can serve stale reads)"
         : "Relaxed latency target (>= " + fmt(s.fastTarget) + "% <= 300ms) skips Read Cache") +
         " (measured " + fmt(s.res.fastPercent) + "%: " + (s.res.fastPass ? "Passed" : "Missed") + ").";
       const allPass = !s.dupe && s.res.successPass && s.res.fastPass;
