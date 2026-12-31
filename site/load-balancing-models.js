@@ -97,3 +97,18 @@ function lbAlgorithmPlan(algorithm, activeA, activeB, hashKey, addC) {
 
   return { servers, start, active, counts, rows, totalRequests, movedKeys };
 }
+
+function stickySessionOutcome(mode, failA) {
+  const shared = mode === "shared";
+  const target = failA ? "B" : "A";
+  const cartAvailable = shared || !failA;
+  const storeReadMs = shared ? 5 : 0;
+  return {
+    mode,
+    failA,
+    target,
+    cartAvailable,
+    storeReadMs,
+    cartLocation: shared ? "Shared store (C7)" : (failA ? "Lost (A down)" : "Server A RAM (C7)")
+  };
+}
