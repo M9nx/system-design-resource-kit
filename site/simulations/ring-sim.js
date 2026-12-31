@@ -136,6 +136,72 @@
       defs(m) + p.join("") + "</svg></div></figure>";
   }
 
+  // ---------- UML sequence ----------
+
+  function sequenceDiagram() {
+    const id = "h38-sequence";
+    const W = 960, H = 730;
+    const lanes = [
+      ["Client", "[Person]", 96, "is-client"],
+      ["Coordinator", "[Finds the owner]", 294, "is-balancer"],
+      ["Node 30", "[Added later]", 490, "is-health"],
+      ["Node 40", "[Ring node]", 678, "is-api"],
+      ["Node 80", "[Ring node]", 864, "is-inventory"]
+    ];
+    const p = ['<rect class="sd-bg" x="0" y="0" width="' + W + '" height="' + H + '"/>'];
+
+    lanes.forEach(([label, type, cx, kind], i) => {
+      p.push('<line class="sd-life" x1="' + cx + '" y1="' + (i === 2 ? 386 : 80) + '" x2="' + cx + '" y2="650"/>');
+      p.push('<g data-diagram-box><rect class="sd-head-shadow" x="' + (Number(cx) - 76) + '" y="22" width="160" height="62" rx="4"/>' +
+        '<rect class="sd-head ' + kind + '" x="' + (Number(cx) - 80) + '" y="18" width="160" height="62" rx="4"/>' +
+        '<text class="sd-head-label" x="' + cx + '" y="44" text-anchor="middle">' + esc(label) + '</text>' +
+        '<text class="c4-type" x="' + cx + '" y="66" text-anchor="middle">' + esc(type) + '</text></g>');
+    });
+
+    const frame = (y, h, text, w) => {
+      p.push('<rect class="sd-frame" x="16" y="' + y + '" width="928" height="' + h + '" rx="3"/>');
+      p.push('<g data-diagram-frame><path class="sd-frame-tab" d="M16 ' + y + ' h' + w + ' v28 h-' + (w - 12) + ' l-12 -12 z"/>' +
+        '<text class="sd-frame-label" x="26" y="' + (y + 19) + '">' + esc(text) + '</text></g>');
+    };
+    const msg = (y, from, to, lines) => {
+      const x1 = Number(lanes[from][2]), x2 = Number(lanes[to][2]);
+      const dir = x2 > x1 ? 1 : -1;
+      p.push('<line class="sd-msg" x1="' + x1 + '" y1="' + y + '" x2="' + (x2 - dir * 3) + '" y2="' + y + '" marker-end="url(#' + id + '-head)"/>');
+      lines.forEach((line, i) => {
+        p.push('<text class="sd-msg-label" x="' + (x1 + x2) / 2 + '" y="' + (y - 9 - (lines.length - 1 - i) * 18) + '" text-anchor="middle">' + esc(line) + '</text>');
+      });
+    };
+    const note = (y, text) => {
+      p.push('<g data-diagram-box><rect class="sd-head is-balancer" x="190" y="' + y + '" width="580" height="34" rx="4"/>' +
+        '<text class="c4-deploy-title" x="480" y="' + (y + 22) + '" text-anchor="middle" >' + esc(text) + '</text></g>');
+    };
+
+    frame(96, 274, "lookup [nodes at 40 and 80]", 270);
+    msg(164, 0, 1, ["1. Keys 10, 50 and 90"]);
+    note(180, "2. Key position, then first node clockwise (strictly larger)");
+    msg(254, 1, 3, ["3. Key 10 → Node 40"]);
+    msg(300, 1, 4, ["4. Key 50 → Node 80"]);
+    msg(346, 1, 3, ["5. Key 90 wraps → Node 40"]);
+
+    frame(386, 272, "add node 30 [nodes at 30, 40 and 80]", 370);
+    msg(452, 0, 1, ["6. Keys 10, 50 and 90"]);
+    note(468, "7. Key position, then first node clockwise on the new ring");
+    msg(542, 1, 2, ["8. Key 10 → Node 30"]);
+    msg(588, 1, 4, ["9. Key 50 → Node 80"]);
+    msg(634, 1, 2, ["10. Key 90 → Node 30"]);
+
+    p.push('<text class="sd-note" x="480" y="688" text-anchor="middle">Only keys between 80 and 30, wrapping around, move to node 30. Key 10 and key 90 move; key 50 stays at 80.</text>');
+    p.push('<text class="sd-note" x="480" y="712" text-anchor="middle">This lab uses the key positions as given and does not hash them first.</text>');
+
+    return '<figure class="sd-figure" data-skill-diagram="' + id + '">' +
+      '<figcaption class="sd-caption"><span class="sd-kind">UML sequence</span> Looking up keys on the ring before and after adding node 30</figcaption>' +
+      '<div class="sd-scroll"><svg class="sd-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-labelledby="' + id + '-title ' + id + '-desc">' +
+      '<title id="' + id + '-title">UML sequence of lookups on a consistent hashing ring</title>' +
+      '<desc id="' + id + '-desc">With nodes at 40 and 80, key 10 goes to node 40, key 50 goes to node 80, and key 90 wraps around to node 40. After adding node 30, keys 10 and 90 go to node 30, and key 50 stays at node 80.</desc>' +
+      '<defs><marker id="' + id + '-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="sd-arrow-filled"/></marker></defs>' +
+      p.join("") + '</svg></div></figure>';
+  }
+
   // ---------- simulation ----------
 
   function lessonNodes(added, removed) {
@@ -175,7 +241,7 @@
     if (row !== 38 || !root) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
-      walkthrough.insertAdjacentHTML("beforeend", ringDiagram() + vnodeRing());
+      walkthrough.insertAdjacentHTML("beforeend", ringDiagram() + sequenceDiagram() + vnodeRing());
     }
     const section = root.querySelector("#simulator");
     const output = section?.querySelector("[data-lesson-lab-output]");
