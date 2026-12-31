@@ -251,7 +251,7 @@ const cachingLessons = {
     ],
     [
       "Shared cache (CDN edge)",
-      "Serves many users from edge servers close to them. Uses s-maxage before max-age (e.g. 3600 s = 1 h), reports CF-Cache-Status (HIT, MISS, BYPASS), and must not store private responses."
+      "Serves many users from edge servers close to them. Uses s-maxage before max-age (e.g. 3600 s = 1 h), reports CF-Cache-Status (HIT, MISS, BYPASS, DYNAMIC), and must not store private responses. Cloudflare returns BYPASS for Cache-Control: private when the request was otherwise cache-eligible; a non-eligible request shows DYNAMIC."
     ],
     [
       "Origin application cache",

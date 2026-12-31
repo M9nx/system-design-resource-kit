@@ -183,7 +183,7 @@ const cachingLabs = {
   },
   30: {
     title: "Trace cover:7 across browser, CDN edge, app cache, and DB",
-    description: "Toggle freshness at each layer and Cache-Control: private. Teaching latencies: browser 0 ms, CDN edge 20 ms, app cache 80 ms, DB 180 ms. Browser TTL (max-age=7200) and edge TTL (s-maxage=3600) are independent.",
+    description: "Toggle freshness at each layer and Cache-Control: private. Teaching latencies: browser 0 ms, CDN edge 20 ms, app cache 80 ms, DB 180 ms. Browser TTL (max-age=7200) and edge TTL (s-maxage=3600) are independent. Cloudflare returns BYPASS for Cache-Control: private when the request was otherwise cache-eligible; a non-eligible request shows DYNAMIC. This lab assumes the request is otherwise cache-eligible.",
     fields: [
       { key: "browserFresh", label: "Browser cache fresh", value: false },
       { key: "edgeFresh", label: "CDN edge fresh", value: true },
@@ -202,6 +202,7 @@ const cachingLabs = {
       } else {
         status = "All caches miss (" + (isPrivate ? "CF-Cache-Status: BYPASS, edge does not store private" : "CF-Cache-Status: MISS, response fills app cache and edge on return") + "); DB answers in 180 ms.";
       }
+      if (res.cfStatus === "BYPASS") status += " BYPASS applies because this lab request is otherwise cache-eligible; a non-eligible request shows DYNAMIC.";
       return {
         chart: "Request latency by answering layer",
         unit: "ms",

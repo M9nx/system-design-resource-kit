@@ -178,6 +178,8 @@ function redisMemcachedOutcome(feature, store, restarted, persistence, restartTy
   };
 }
 
+// This model assumes the request is otherwise cache-eligible, so a private response is BYPASS.
+// Cloudflare returns DYNAMIC for a non-eligible request.
 function multiLevelOutcome(browserFresh, edgeFresh, appFresh, isPrivate) {
   if (browserFresh) {
     return {

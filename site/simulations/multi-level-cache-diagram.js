@@ -62,7 +62,7 @@
     fig.className = "sd-figure";
     fig.dataset.skillDiagram = "c4-multilevel-dynamic";
     fig.innerHTML =
-      '<figcaption class="sd-caption"><span class="sd-kind">C4 Dynamic</span><span>Numbered hops of one cover:7 request and where each layer can answer</span></figcaption>' +
+      '<figcaption class="sd-caption"><span class="sd-kind">C4 Dynamic</span><span>Numbered hops of one cover:7 request and where each layer can answer. Cloudflare returns BYPASS for Cache-Control: private when the request was otherwise cache-eligible; a non-eligible request shows DYNAMIC.</span></figcaption>' +
       '<div class="sd-scroll">' + svg + "</div>";
     return fig;
   }

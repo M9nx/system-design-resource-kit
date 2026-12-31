@@ -83,7 +83,7 @@
     holder.dataset.mlSim = "";
     holder.innerHTML =
       '<h3>Watch cover:7 stop at the first fresh allowed layer</h3>' +
-      '<p class="meta">Toggle browser, CDN edge, and app cache freshness or enable Cache-Control: private to see which layer answers.</p>' +
+      '<p class="meta">Toggle browser, CDN edge, and app cache freshness or enable Cache-Control: private to see which layer answers. Cloudflare returns BYPASS for Cache-Control: private when the request was otherwise cache-eligible; a non-eligible request shows DYNAMIC.</p>' +
       '<div data-ml-host></div>' +
       '<dl class="fs-counters" data-ml-counters>' +
         '<div><dt>Answering layer</dt><dd data-ml-layer></dd></div>' +
@@ -152,6 +152,7 @@
           : res.answeringLayer === "App cache"
             ? "Origin app cache answers cover:7 in 80 ms (CF-Cache-Status: " + res.cfStatus + "); DB stays idle."
             : "All caches miss; DB answers in 180 ms and fills app cache" + (s.isPrivate ? " only (edge cannot store private)." : " and CDN edge on return.");
+      if (res.cfStatus === "BYPASS") statusEl.textContent += " BYPASS applies because this lab request is otherwise cache-eligible; a non-eligible request shows DYNAMIC.";
     }
 
     form.addEventListener("input", sync);
