@@ -8,11 +8,11 @@
   "reference": "cdn",
   "explanation": "A request can hit more than one cache layer. Each layer has its own key and freshness rules.",
   "example": "A browser asks an edge server for a cover image. An edge hit avoids the origin. An edge miss may still hit the origin's application cache.",
-  "lessonId": null,
+  "lessonId": "illustrated",
   "features": {
-    "lesson": false,
-    "quiz": false,
-    "coding": false,
-    "lab": false
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
   }
 }

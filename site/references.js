@@ -59,6 +59,8 @@ const references = {
   awsRel05: ["AWS Well-Architected · Stateless services (REL05-BP06)", "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp06.html"],
   dnsroute: ["Amazon Route 53 · Routing policies", "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"],
   cdn: ["MDN · CDN", "https://developer.mozilla.org/en-US/docs/Glossary/CDN"],
+  cfCacheControl: ["Cloudflare · Cache-Control directives", "https://developers.cloudflare.com/cache/concepts/cache-control/"],
+  cfCacheResponses: ["Cloudflare · Default cache behavior and CF-Cache-Status", "https://developers.cloudflare.com/cache/concepts/cache-responses/"],
   cache: ["Azure Architecture Center · Cache-aside", "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside"],
   elasticachePatterns: ["AWS · Caching patterns", "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"],
   azureSqlCache: ["Azure SQL · Improve performance by using a cache", "https://learn.microsoft.com/en-us/azure/azure-sql/database/how-to-cache?view=azuresql"],

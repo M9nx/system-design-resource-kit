@@ -78,6 +78,9 @@ const skillCodingChecks = {
   29: { language: "javascript", signature: "function reloadsAfterRestart(store, persistence)", tests: [
     ["reloadsAfterRestart('memcached', 'rdb')", "false"], ["reloadsAfterRestart('redis', 'off')", "false"], ["reloadsAfterRestart('redis', 'aof')", "true"]
   ] },
+  30: { language: "javascript", signature: "function layerLatency(browserFresh, edgeFresh, appFresh, isPrivate)", tests: [
+    ["layerLatency(true, false, false, false)", "0"], ["layerLatency(false, true, false, false)", "20"], ["layerLatency(false, true, true, true)", "80"], ["layerLatency(false, false, false, false)", "180"]
+  ] },
   31: { language: "javascript", signature: "function databaseReads(requests, singleFlight)", tests: [
     ["databaseReads(100, false)", "100"], ["databaseReads(100, true)", "1"], ["databaseReads(0, true)", "0"]
   ] },

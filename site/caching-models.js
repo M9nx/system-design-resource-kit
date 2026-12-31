@@ -177,3 +177,46 @@ function redisMemcachedOutcome(feature, store, restarted, persistence, restartTy
     status
   };
 }
+
+// This model assumes the request is otherwise cache-eligible, so a private response is BYPASS.
+// Cloudflare returns DYNAMIC for a non-eligible request.
+function multiLevelOutcome(browserFresh, edgeFresh, appFresh, isPrivate) {
+  if (browserFresh) {
+    return {
+      answeringLayer: "Browser cache",
+      latencyMs: 0,
+      cfStatus: "NONE (local)",
+      edgeStores: !isPrivate,
+      originHit: false,
+      dbHit: false
+    };
+  }
+  if (edgeFresh && !isPrivate) {
+    return {
+      answeringLayer: "CDN edge",
+      latencyMs: 20,
+      cfStatus: "HIT",
+      edgeStores: true,
+      originHit: false,
+      dbHit: false
+    };
+  }
+  if (appFresh) {
+    return {
+      answeringLayer: "App cache",
+      latencyMs: 80,
+      cfStatus: isPrivate ? "BYPASS" : "MISS",
+      edgeStores: !isPrivate,
+      originHit: true,
+      dbHit: false
+    };
+  }
+  return {
+    answeringLayer: "Database",
+    latencyMs: 180,
+    cfStatus: isPrivate ? "BYPASS" : "MISS",
+    edgeStores: !isPrivate,
+    originHit: true,
+    dbHit: true
+  };
+}
