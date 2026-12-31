@@ -717,6 +717,7 @@ function skillPage(row) {
   if (illustrated) globalThis.EstimationDiagram?.connect(main, row);
   if (illustrated) globalThis.EstimationSim?.connect(main, row);
   if (illustrated) globalThis.RequirementsDiagram?.connect(main, row);
+  if (illustrated) globalThis.RequirementsSim?.connect(main, row);
   if (illustrated) globalThis.SpofSim?.connect(main, row);
   if (scalability || illustrated) connectQuizzes(main);
   if (packRecord) stopSkillPack = attachSkillPack(packRecord);
