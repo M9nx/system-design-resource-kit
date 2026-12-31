@@ -77,13 +77,54 @@
     return fig;
   }
 
+  function renderTraceTableHtml(trace) {
+    const metaHeader = trace.policy === "lru" ? "Recency (newest > oldest)" : trace.policy === "lfu" ? "Access counts" : "Clock / TTL";
+    return '<table class="lesson-table" style="width:100%;border-collapse:collapse;font-size:.92rem">' +
+      '<thead><tr>' +
+        '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">Step</th>' +
+        '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">Access</th>' +
+        '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">Slot 1</th>' +
+        '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">Slot 2</th>' +
+        '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">' + esc(metaHeader) + '</th>' +
+        '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">Evicted / expired</th>' +
+      '</tr></thead><tbody>' +
+      trace.rows.map(r =>
+        '<tr>' +
+          '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)">' + r.step + '</td>' +
+          '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)"><strong>' + esc(r.access) + '</strong></td>' +
+          '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)">' + esc(r.slot1) + '</td>' +
+          '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)">' + esc(r.slot2) + '</td>' +
+          '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)">' + esc(r.meta) + '</td>' +
+          '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)">' + esc(r.evicted) + '</td>' +
+        '</tr>'
+      ).join("") +
+      '</tbody></table>';
+  }
+
+  function walkthroughTables() {
+    const fig = document.createElement("figure");
+    fig.className = "sd-figure";
+    fig.dataset.skillDiagram = "eviction-policy-table";
+    const lruTrace = globalThis.evictionTrace("lru", "aaabc", 5, 11);
+    const lfuTrace = globalThis.evictionTrace("lfu", "aaabc", 5, 11);
+    fig.innerHTML =
+      '<figcaption class="sd-caption"><span class="sd-kind">Table</span><span>LRU vs LFU on sequence A, A, A, B, C (capacity 2)</span></figcaption>' +
+      '<div class="sd-scroll" style="padding:.6rem">' +
+        '<p class="meta" style="margin:0 0 .4rem"><strong>LRU</strong> — evicts A when C arrives:</p>' +
+        renderTraceTableHtml(lruTrace) +
+        '<p class="meta" style="margin:.8rem 0 .4rem"><strong>LFU</strong> — evicts B when C arrives:</p>' +
+        renderTraceTableHtml(lfuTrace) +
+      '</div>';
+    return fig;
+  }
+
   function connect(root, row) {
     if (row !== 27 || !root) return;
     const walk = root.querySelector("#walkthrough");
     if (walk && !walk.querySelector('[data-skill-diagram="uml-eviction-state-machine"]')) {
-      walk.append(umlStateMachineDiagram());
+      walk.append(umlStateMachineDiagram(), walkthroughTables());
     }
   }
 
-  globalThis.CacheEvictionDiagram = { connect };
+  globalThis.CacheEvictionDiagram = { connect, renderTraceTableHtml };
 })();
