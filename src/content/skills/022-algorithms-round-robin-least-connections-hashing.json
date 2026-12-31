@@ -8,11 +8,11 @@
   "reference": "nginx",
   "explanation": "Round robin rotates through servers. Least connections favors a server with fewer active connections. Hashing maps a value to a predictable server.",
   "example": "For four equal requests, round robin sends A, B, A, B. For two long-running connections already on A, least connections can prefer B.",
-  "lessonId": null,
+  "lessonId": "illustrated",
   "features": {
-    "lesson": false,
-    "quiz": false,
-    "coding": false,
-    "lab": false
+    "lesson": true,
+    "quiz": true,
+    "coding": true,
+    "lab": true
   }
 }

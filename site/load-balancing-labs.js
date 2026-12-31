@@ -94,5 +94,62 @@ const loadBalancingLabs = {
         status
       };
     }
+  },
+  22: {
+    title: "Compare routing algorithms across active connections and server churn",
+    description: "Server A starts with 2 long-running connections (5 s teaching duration) and Server B starts with 0. Four short 20 ms HTTP requests arrive (or 5 requests for weighted 3:1:1). Toggle Server C to see how modulo hashing and consistent hashing remap keys.",
+    fields: [
+      { key: "algorithm", label: "Algorithm", value: "rr", options: [
+        ["rr", "Round robin"],
+        ["lc", "Least connections"],
+        ["hash", "Plain modulo hash"],
+        ["chash", "Consistent hash"],
+        ["wrr", "Weighted round robin (3:1:1)"]
+      ] },
+      { key: "activeA", label: "Server A starting active connections", value: 2, min: 0, max: 20 },
+      { key: "activeB", label: "Server B starting active connections", value: 0, min: 0, max: 20 },
+      { key: "hashKey", label: "Hash key", value: "user=7", options: [["user=7", "user=7"], ["user=8", "user=8"]] },
+      { key: "addC", label: "Add Server C", value: false }
+    ],
+    measure: ({ algorithm, activeA, activeB, hashKey, addC }) => {
+      const plan = lbAlgorithmPlan(algorithm, activeA, activeB, hashKey, addC);
+      const seq = plan.rows.map(r => r.chosen).join(", ");
+      const algoNames = {
+        rr: "Round robin",
+        lc: "Least connections",
+        hash: "Plain modulo hash",
+        chash: "Consistent hash",
+        wrr: "Weighted round robin (3:1:1)"
+      };
+      let status = "";
+      if (algorithm === "rr") {
+        status = "Round robin sends the " + plan.totalRequests + " requests in order (" + seq + "), ignoring A's " + activeA + " and B's " + activeB + " active connections.";
+      } else if (algorithm === "lc") {
+        status = "Least connections checks active counts before each request and routes (" + seq + "), finishing with A=" + plan.active.A + ", B=" + plan.active.B + (addC ? ", C=" + plan.active.C : "") + " active connections.";
+      } else if (algorithm === "hash") {
+        status = "Plain modulo hash sends every " + hashKey + " request to Server " + plan.rows[0].chosen + ". Adding Server C remaps " + plan.movedKeys + " of 6 sample keys (" + Math.round(plan.movedKeys * 100 / 6) + "%).";
+      } else if (algorithm === "chash") {
+        status = "Consistent hash sends every " + hashKey + " request to Server " + plan.rows[0].chosen + ". Adding Server C remaps " + plan.movedKeys + " of 6 sample keys (about 1/3).";
+      } else {
+        status = "Weighted round robin sends " + plan.counts.A + " to A, " + plan.counts.B + " to B" + (addC ? ", and " + plan.counts.C + " to C" : "") + " over " + plan.totalRequests + " requests (" + seq + ").";
+      }
+      const bars = [
+        ["Server A requests", plan.counts.A],
+        ["Server B requests", plan.counts.B]
+      ];
+      if (addC) bars.push(["Server C requests", plan.counts.C]);
+      return {
+        chart: "Requests routed to each server",
+        unit: "requests",
+        scale: Math.max(plan.totalRequests, 1),
+        bars,
+        stats: [
+          ["Algorithm", algoNames[algorithm]],
+          ["Route order", seq],
+          ["A / B active end", plan.active.A + " / " + plan.active.B + (addC ? " (C: " + plan.active.C + ")" : "")]
+        ],
+        status
+      };
+    }
   }
 };
