@@ -48,7 +48,7 @@ test("skill 10 renders C4 Container diagram, flow chart, live table, and animate
   await expect(page.locator("[data-est-peak-qps]")).toHaveText("66.67 req/s");
   await expect(page.locator("[data-est-bw]")).toHaveText("2.67 MB/s (21.33 Mbps)");
   await expect(page.locator("[data-est-storage]")).toHaveText("240 MB / 7.2 GB / 87.6 GB");
-  await expect(page.locator("[data-est-storage-note]")).toContainText("1% of DAU upload one 200 KB object per day");
+  await expect(page.locator("[data-est-storage-note]")).toContainText("Storage scales with users only (lesson assumption: 1% of DAU upload one 200 KB object per day)");
   await expect(sim.locator('[data-fs-node="lb"]')).toContainText("Peak 66.7/s");
   await expect(sim.locator('[data-fs-node="api"]')).toContainText("2.67 MB/s (40KB)");
   await expect(sim.locator('[data-fs-node="db"]')).toContainText("7.2 GB / 30d");
