@@ -52,7 +52,7 @@
         id: "idemp",
         column: "controls",
         kind: "dns",
-        label: "Idempotency Store",
+        label: "Idempotency",
         detail: s.dupe ? "Bypassed (2 rows)" : "Active (1 row)",
         down: s.dupe
       },
