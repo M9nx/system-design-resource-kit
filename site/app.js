@@ -1125,6 +1125,14 @@ function render(focus = false) {
     if (link.dataset.section === active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+  // On narrow screens the nav is one scrollable row, so bring the current link into view.
+  const currentLink = document.querySelector(".mast nav [aria-current]");
+  const navRow = currentLink?.parentElement;
+  if (navRow && navRow.scrollWidth > navRow.clientWidth) {
+    const linkBox = currentLink.getBoundingClientRect();
+    const rowBox = navRow.getBoundingClientRect();
+    navRow.scrollLeft += linkBox.left - rowBox.left - (rowBox.width - linkBox.width) / 2;
+  }
   if (roadmapAnchor) {
     document.getElementById(page)?.scrollIntoView();
   } else if (focus) {
