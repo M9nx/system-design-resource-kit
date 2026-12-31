@@ -97,7 +97,7 @@ const loadBalancingLabs = {
   },
   22: {
     title: "Compare routing algorithms across active connections and server churn",
-    description: "Server A starts with 2 long-running connections (5 s teaching duration) and Server B starts with 0. Four short 20 ms HTTP requests arrive (or 5 requests for weighted 3:1:1). Toggle Server C to see how modulo hashing and consistent hashing remap keys.",
+    description: "Server A starts with 2 long-running connections (5 s teaching duration) and Server B starts with 0. Four short 20 ms HTTP requests arrive together, before any finishes (or 5 requests for weighted 3:1:1). Least connections assigns B, B, A, B in this default case. If the default starting counts stay the same and the 20 ms requests arrive one after another, each finishing before the next arrives, all 4 would go to B. Toggle Server C to see how modulo hashing and consistent hashing remap keys.",
     fields: [
       { key: "algorithm", label: "Algorithm", value: "rr", options: [
         ["rr", "Round robin"],
@@ -125,7 +125,7 @@ const loadBalancingLabs = {
       if (algorithm === "rr") {
         status = "Round robin sends the " + plan.totalRequests + " requests in order (" + seq + "), ignoring A's " + activeA + " and B's " + activeB + " active connections.";
       } else if (algorithm === "lc") {
-        status = "Least connections checks active counts before each request and routes (" + seq + "), finishing with A=" + plan.active.A + ", B=" + plan.active.B + (addC ? ", C=" + plan.active.C : "") + " active connections.";
+        status = "Least connections assumes the requests arrive together, before any finishes, checks active counts before each request and routes (" + seq + "), finishing with A=" + plan.active.A + ", B=" + plan.active.B + (addC ? ", C=" + plan.active.C : "") + " active connections.";
       } else if (algorithm === "hash") {
         status = "Plain modulo hash sends every " + hashKey + " request to Server " + plan.rows[0].chosen + ". Adding Server C remaps " + plan.movedKeys + " of 6 sample keys (" + Math.round(plan.movedKeys * 100 / 6) + "%).";
       } else if (algorithm === "chash") {

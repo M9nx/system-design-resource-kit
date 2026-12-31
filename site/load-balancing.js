@@ -104,9 +104,9 @@ const loadBalancingLessons = {
   "example": [
     "Route 4 requests across A and B when A holds 2 long connections",
     [
-      "Server A already holds 2 long-running connections (5 s each in this teaching setup), while Server B has 0 active connections. Four short 20 ms HTTP requests arrive.",
+      "Server A already holds 2 long-running connections (5 s each in this teaching setup), while Server B has 0 active connections. Four short 20 ms HTTP requests arrive together, before any of them finishes.",
       "Under round robin, the load balancer ignores active connections and sends the 4 requests in order: A, B, A, B. Server A receives 2 more requests even though it is already busy.",
-      "Under least connections, the load balancer checks active counts before each request. Because A starts at 2 and B at 0, the first two requests go to B (bringing B to 2), and the remaining two split between A and B.",
+      "Under least connections, the load balancer checks active counts before each request. The 4 requests arrive together, before any finishes. Because A starts at 2 and B at 0, the first two requests go to B (bringing B to 2), and the remaining two split between A and B. If the 20 ms requests instead arrive one after another and each finishes before the next arrives, all 4 would go to B, because B still has 0 active connections and A still has 2.",
       "Under key hashing, every request for user=7 maps to the same server while user=8 can map to another. If you add Server C under plain modulo hashing, most keys remap; under consistent hashing (or Envoy Maglev with a 65537-slot table), only about 1/3 of keys move to C.",
       "With weighted round robin (weights 3, 1, 1 across A, B, C), every 5 requests split 3 to A, 1 to B, and 1 to C."
     ]

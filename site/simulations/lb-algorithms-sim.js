@@ -161,7 +161,7 @@
       } else if (s.algorithm === "chash") {
         statusEl.textContent = "Consistent hash routes " + s.hashKey + " to Server " + plan.rows[0].chosen + ". Adding Server C remaps " + plan.movedKeys + " of 6 sample keys (near 1/3).";
       } else {
-        statusEl.textContent = algoLabel + " routes " + plan.totalRequests + " requests as " + seq + ". Active connections finish at A=" + plan.active.A + ", B=" + plan.active.B + (s.addC ? ", C=" + plan.active.C : "") + ".";
+        statusEl.textContent = algoLabel + " routes " + plan.totalRequests + " requests as " + seq + ". " + (s.algorithm === "lc" ? "Requests arrive together, before any finishes. " : "") + "Active connections finish at A=" + plan.active.A + ", B=" + plan.active.B + (s.addC ? ", C=" + plan.active.C : "") + ".";
       }
     }
 
