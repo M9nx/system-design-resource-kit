@@ -71,11 +71,84 @@
     return fig;
   }
 
+  function featuresTable() {
+    const rows = [
+      ["Plain key-value bytes", "Yes (serialized bytes, <1 ms)", "Yes (strings/bytes)"],
+      ["Sorted sets (top-10)", "No (app must sort or rewrite blob)", "Yes (ZADD O(log N), ZRANGE ... REV)"],
+      ["Persistence", "None (restarts empty)", "Optional: RDB (save 60 1000), AOF, both, or off"],
+      ["Replication", "No (servers do not talk to each other)", "Yes (primary-replica replication)"],
+      ["Who picks the server", "Client hashes key to choose node", "Client or cluster routing"]
+    ];
+    const fig = document.createElement("figure");
+    fig.className = "sd-figure";
+    fig.dataset.skillDiagram = "redis-memcached-features";
+    fig.innerHTML =
+      '<figcaption class="sd-caption"><span class="sd-kind">Table</span><span>Memcached vs Redis feature comparison</span></figcaption>' +
+      '<div class="sd-scroll">' +
+        '<table class="lesson-table" style="width:100%;border-collapse:collapse;font-size:.92rem">' +
+          '<thead><tr>' +
+            '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">Feature</th>' +
+            '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">Memcached</th>' +
+            '<th style="text-align:left;padding:.45rem .6rem;border-bottom:2px solid var(--ink)">Redis</th>' +
+          '</tr></thead><tbody>' +
+          rows.map(([f, m, r]) =>
+            '<tr>' +
+              '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)"><strong>' + esc(f) + '</strong></td>' +
+              '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)">' + esc(m) + '</td>' +
+              '<td style="padding:.4rem .6rem;border-bottom:1px solid var(--ink)">' + esc(r) + '</td>' +
+            '</tr>'
+          ).join("") +
+        '</tbody></table>' +
+      '</div>';
+    return fig;
+  }
+
+  function c4DynamicRankingDiagram() {
+    const p = "rm29-dyn";
+    const svg = [
+      '<svg class="sd-svg" viewBox="0 0 960 290" role="img" aria-label="C4 Dynamic diagram showing ZADD score update and ZRANGE REV top-10 read on Redis">',
+      arrowDefs(p),
+      '<rect class="sd-bg" x="0" y="0" width="960" height="290"/>',
+      c4Box(22, 86, 190, 114, "client", "Player Client", "[Person]", [
+        "Finishes match",
+        "Score: 1840",
+        "Opens leaderboard"
+      ]),
+      c4Box(332, 86, 224, 114, "api", "Game API", "[Container: App]", [
+        "Sends single ZADD",
+        "Reads ordered top 10",
+        "No full-blob rewrite"
+      ]),
+      c4Box(692, 86, 246, 114, "balancer", "Redis", "[Sorted Set: game:scores]", [
+        "Ordered by score",
+        "O(log N) update",
+        "Returns top 10 DESC"
+      ]),
+      '<path class="c4-arrow" d="M 212 120 L 328 120" marker-end="url(#' + p + '-arr)"/>',
+      '<text class="c4-arrow-label" x="270" y="108" text-anchor="middle">1. Submit 1840</text>',
+      '<path class="c4-arrow" d="M 556 116 L 688 116" marker-end="url(#' + p + '-arr)"/>',
+      '<text class="c4-arrow-label" x="622" y="102" text-anchor="middle">2. ZADD 1840 player:9</text>',
+      '<path class="c4-arrow" d="M 556 154 L 688 154" marker-end="url(#' + p + '-arr)"/>',
+      '<text class="c4-arrow-label" x="622" y="142" text-anchor="middle">3. ZRANGE 0 9 REV</text>',
+      '<path class="c4-arrow is-dashed" d="M 688 184 L 556 184" marker-end="url(#' + p + '-arr)"/>',
+      '<text class="c4-arrow-label" x="622" y="204" text-anchor="middle">4. Ordered top 10</text>',
+      "</svg>"
+    ].join("");
+
+    const fig = document.createElement("figure");
+    fig.className = "sd-figure";
+    fig.dataset.skillDiagram = "c4-redis-ranking-dynamic";
+    fig.innerHTML =
+      '<figcaption class="sd-caption"><span class="sd-kind">C4 Dynamic</span><span>Ranking update (ZADD) and ordered top-10 read (ZRANGE ... REV) on Redis</span></figcaption>' +
+      '<div class="sd-scroll">' + svg + "</div>";
+    return fig;
+  }
+
   function connect(root, row) {
     if (row !== 29 || !root) return;
     const walk = root.querySelector("#walkthrough");
     if (walk && !walk.querySelector('[data-skill-diagram="c4-redis-memcached-containers"]')) {
-      walk.append(c4ContainerDiagram());
+      walk.append(c4ContainerDiagram(), featuresTable(), c4DynamicRankingDiagram());
     }
   }
 
