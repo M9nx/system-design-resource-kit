@@ -126,6 +126,65 @@
       p.join("") + '</svg></div></figure>';
   }
 
+  // ---------- C4 dynamic view ----------
+
+  function dynamicDiagram() {
+    const id = "p37-dynamic";
+    const W = 960, H = 704;
+    const p = ['<rect class="sd-bg" x="0" y="0" width="' + W + '" height="' + H + '"/>'];
+    const c4 = (x, y, w, kind, name, type, desc) =>
+      '<g data-diagram-box><rect class="sd-head-shadow" x="' + (x + 4) + '" y="' + (y + 4) + '" width="' + w + '" height="92" rx="4"/>' +
+      '<rect class="c4-box ' + kind + '" x="' + x + '" y="' + y + '" width="' + w + '" height="92" rx="4"/>' +
+      '<text class="c4-name" x="' + (x + w / 2) + '" y="' + (y + 27) + '" text-anchor="middle">' + esc(name) + '</text>' +
+      '<text class="c4-type" x="' + (x + w / 2) + '" y="' + (y + 47) + '" text-anchor="middle">[' + esc(type) + ']</text>' +
+      desc.map((line, i) => '<text class="c4-desc" x="' + (x + w / 2) + '" y="' + (y + 66 + i * 17) + '" text-anchor="middle">' + esc(line) + '</text>').join("") +
+      '</g>';
+    const arrow = (d, head = true) => '<path class="c4-arrow" d="' + d + '"' + (head ? ' marker-end="url(#' + id + '-head)"' : '') + '/>';
+    const label = (x, y, text, anchor = "middle") => '<text class="c4-arrow-label" x="' + x + '" y="' + y + '" text-anchor="' + anchor + '">' + esc(text) + '</text>';
+
+    p.push('<rect class="c4-deploy" x="16" y="12" width="928" height="290" rx="6"/>');
+    p.push('<text class="c4-deploy-title" x="36" y="40">With the partition key: Customer 1</text>');
+    p.push(c4(48, 56, 250, "is-client", "App", "Container", ["Reads Customer 1 orders"]));
+    p.push(c4(658, 56, 250, "is-balancer", "Router", "PostgreSQL", ["Maps partition key", "to a partition"]));
+    p.push(arrow("M 298 102 L 654 102"));
+    p.push(label(476, 91, "1. Read Customer 1 orders"));
+
+    p.push(arrow("M 783 148 L 783 190"));
+    p.push(label(768, 174, "2. Look up the customer key", "end"));
+    p.push(c4(658, 194, 250, "is-api", "Key lookup", "Partition key: customer", ["Customer key:", "Customer 1"]));
+    p.push(c4(48, 194, 250, "is-inventory", "orders_c1", "Partition", ["Customer 1 orders", "Other 3 partitions skipped"]));
+    p.push(arrow("M 658 240 L 302 240"));
+    p.push(label(480, 229, "3. Read 1 partition"));
+
+    p.push('<rect class="c4-deploy" x="16" y="318" width="928" height="318" rx="6"/>');
+    p.push('<text class="c4-deploy-title" x="36" y="346">Without the partition key: all customers</text>');
+    p.push(c4(48, 360, 250, "is-client", "App", "Container", ["Reads all customers' orders"]));
+    p.push(c4(658, 360, 250, "is-balancer", "Router", "PostgreSQL", ["No partition key:", "scans every partition"]));
+    p.push(arrow("M 298 406 L 654 406"));
+    p.push(label(476, 395, "4. Read all customers' orders"));
+
+    const parts = [40, 266, 492, 718];
+    const centers = parts.map(x => x + 100);
+    p.push(arrow("M 783 452 L 783 486", false));
+    p.push(label(768, 476, "5. Scan all 4 partitions", "end"));
+    p.push(arrow("M " + centers[0] + " 486 L " + centers[3] + " 486", false));
+    parts.forEach((x, i) => {
+      p.push(arrow("M " + centers[i] + " 486 L " + centers[i] + " 526"));
+      p.push(c4(x, 530, 200, "is-inventory", "orders_c" + (i + 1), "Partition", ["Customer " + (i + 1) + " orders"]));
+    });
+
+    p.push('<text class="sd-note" x="480" y="664" text-anchor="middle">A range can follow dates. A hash uses a modulus and a remainder. The range from 1 to 10 excludes 10.</text>');
+    p.push('<text class="sd-note" x="480" y="688" text-anchor="middle">By month, one customer\'s full year does not name a month, so it touches all 12 month partitions.</text>');
+
+    return '<figure class="sd-figure" data-skill-diagram="' + id + '">' +
+      '<figcaption class="sd-caption"><span class="sd-kind">C4 dynamic</span> A customer key reads one partition; all customers read four</figcaption>' +
+      '<div class="sd-scroll"><svg class="sd-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-labelledby="' + id + '-title ' + id + '-desc">' +
+      '<title id="' + id + '-title">C4 dynamic view of routing queries to customer partitions</title>' +
+      '<desc id="' + id + '-desc">1. The app asks to read Customer 1 orders. 2. The router maps the customer partition key. 3. It reads orders_c1. 4 and 5. A query for all customers does not name the partition key, so the router scans orders_c1, orders_c2, orders_c3 and orders_c4.</desc>' +
+      '<defs><marker id="' + id + '-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="sd-arrow-filled"/></marker></defs>' +
+      p.join("") + '</svg></div></figure>';
+  }
+
   // ---------- simulation ----------
 
   function partitionCount(settings) {
@@ -215,7 +274,7 @@
     if (row !== 37 || !root || !globalThis.FlowSim) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
-      walkthrough.insertAdjacentHTML("beforeend", partitionTables() + routingChart());
+      walkthrough.insertAdjacentHTML("beforeend", partitionTables() + dynamicDiagram() + routingChart());
     }
     const section = root.querySelector("#simulator");
     const output = section?.querySelector("[data-lesson-lab-output]");
