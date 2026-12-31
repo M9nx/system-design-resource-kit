@@ -180,5 +180,43 @@ const cachingLabs = {
         status: res.status
       };
     }
+  },
+  30: {
+    title: "Trace cover:7 across browser, CDN edge, app cache, and DB",
+    description: "Toggle freshness at each layer and Cache-Control: private. Teaching latencies: browser 0 ms, CDN edge 20 ms, app cache 80 ms, DB 180 ms. Browser TTL (max-age=7200) and edge TTL (s-maxage=3600) are independent.",
+    fields: [
+      { key: "browserFresh", label: "Browser cache fresh", value: false },
+      { key: "edgeFresh", label: "CDN edge fresh", value: true },
+      { key: "appFresh", label: "Origin app cache fresh", value: true },
+      { key: "isPrivate", label: "Cache-Control: private", value: false }
+    ],
+    measure: ({ browserFresh, edgeFresh, appFresh, isPrivate }) => {
+      const res = multiLevelOutcome(browserFresh, edgeFresh, appFresh, isPrivate);
+      let status = "";
+      if (res.answeringLayer === "Browser cache") {
+        status = "Browser cache is fresh for cover:7 (0 ms). Nothing leaves the browser.";
+      } else if (res.answeringLayer === "CDN edge") {
+        status = "Browser is stale; CDN edge serves cover:7 in 20 ms (CF-Cache-Status: HIT). Origin API and DB stay idle.";
+      } else if (res.answeringLayer === "App cache") {
+        status = (isPrivate ? "Cache-Control: private bypasses the CDN edge (CF-Cache-Status: BYPASS); " : "CDN edge misses (CF-Cache-Status: MISS); ") + "origin API serves cover:7 from the app cache in 80 ms with no DB read.";
+      } else {
+        status = "All caches miss (" + (isPrivate ? "CF-Cache-Status: BYPASS, edge does not store private" : "CF-Cache-Status: MISS, response fills app cache and edge on return") + "); DB answers in 180 ms.";
+      }
+      return {
+        chart: "Request latency by answering layer",
+        unit: "ms",
+        scale: 180,
+        bars: [
+          ["Request latency (ms)", res.latencyMs],
+          ["DB reference (180 ms)", 180]
+        ],
+        stats: [
+          ["Answering layer", res.answeringLayer],
+          ["CF-Cache-Status", res.cfStatus],
+          ["Edge may store", res.edgeStores ? "Yes" : "No (private)"]
+        ],
+        status
+      };
+    }
   }
 };
