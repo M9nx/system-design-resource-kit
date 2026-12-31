@@ -686,8 +686,8 @@ function skillPage(row) {
         </section><section class="panel lesson-section" id="references" tabindex="-1">
           <h2>References</h2>${sourceLinks(sources, sheetLink("Skills Matrix", row))}
         </section>`}
-        <nav class="skill-neighbors" aria-label="Other skills">${neighbors.map((other, i) => other ? `
-          <a class="panel" href="#skills/${other[0]}"><span class="eyebrow">${i === 0 ? "Previous skill" : "Next skill"}</span><strong>${escapeHtml(other[2])}</strong></a>` : "").join("")}        </nav>
+        <nav class="skill-neighbors" aria-label="Previous and next skill">${neighbors.map((other, i) => other ? `
+          <a class="panel${i === 0 ? "" : " is-next"}" href="#skills/${other[0]}" rel="${i === 0 ? "prev" : "next"}"><span class="eyebrow">${i === 0 ? "← Previous skill" : "Next skill →"}</span><strong>${escapeHtml(other[2])}</strong></a>` : "").join("")}        </nav>
       </div>
     </div></div>`;
   connectCompletion("done", row, "Mark skill studied", "Studied · undo");

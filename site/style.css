@@ -415,6 +415,9 @@ fieldset input { flex: 0 0 auto; }
 .skill-neighbors { display: flex; flex-wrap: wrap; gap: 1rem; }
 .skill-neighbors a { flex: 1 1 13rem; display: grid; gap: .35rem; text-decoration: none; font-size: 1.05rem; }
 .skill-neighbors a:hover { background: var(--yellow); }
+.skill-neighbors a.is-next { text-align: end; }
+.skill-neighbors a.is-next .eyebrow { justify-self: end; }
+
 .viz-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; padding: 0; gap: .5rem; margin-block: .65rem; }
 .viz-flow li { display: grid; place-items: center; text-align: center; background: var(--mint); border: var(--edge); padding: .55rem; font-weight: 680; overflow-wrap: anywhere; }
 figcaption { font-size: .94rem; font-weight: 740; }
