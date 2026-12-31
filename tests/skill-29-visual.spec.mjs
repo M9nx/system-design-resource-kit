@@ -55,13 +55,13 @@ test("skill 29 renders C4 Container, features table, C4 Dynamic ranking, and syn
   await expect(page.locator("[data-rm-db]")).toHaveText("Yes");
   await expect(sim.locator('[data-fs-node="memcached"]')).toContainText("No sorted set");
 
-  // Restart Redis with persistence off -> Empty; switch to AOF -> Reloaded
+  // Restart Redis with persistence off -> Empty; switch to AOF -> partial restore
   await page.locator('[data-lesson-lab-form] [name="store"]').selectOption("redis");
   await page.locator('[data-lesson-lab-form] [name="persistence"]').selectOption("off");
   await page.locator('[data-lesson-lab-form] [name="restarted"]').check();
   await expect(page.locator("[data-rm-restart]")).toHaveText("Empty");
   await page.locator('[data-lesson-lab-form] [name="persistence"]').selectOption("aof");
-  await expect(page.locator("[data-rm-restart]")).toHaveText("Reloaded");
+  await expect(page.locator("[data-rm-restart]")).toHaveText("1 write lost (3/4 restored)");
 });
 
 test("skill 29 Step animates packets across cache and DB paths", async ({ page }) => {
@@ -137,4 +137,66 @@ test("skill 29 explains Redis 7 and 8 default persistence", async ({ page }) => 
   await expect(persistence).toHaveValue("rdb");
   await expect(persistence.locator('option[value="off"]')).toHaveText('Off (save "", AOF off)');
   await expect(page.locator("main")).not.toContainText("Redis is not durable unless");
+});
+
+async function assertRestartViews(page, expected) {
+  const text = expected.survival;
+  await expect(page.locator("[data-rm-restart]")).toHaveText(text);
+  await expect(page.locator("[data-rm-available]")).toHaveText(expected.current + " / 4");
+  await expect(page.locator("[data-rm-lost]")).toHaveText(String(4 - expected.current));
+  const lab = page.locator("#simulator [data-lesson-lab-output]");
+  const stat = name => lab.locator(".lesson-stats > div").filter({ has: page.locator("dt", { hasText: new RegExp("^" + name + "$") }) }).locator("dd");
+  await expect(stat("After restart")).toHaveText(text);
+  await expect(stat("Writes available")).toHaveText(expected.current + " / 4");
+  await expect(stat("Writes lost")).toHaveText(String(4 - expected.current));
+  await expect(lab.locator(".lesson-bars > li").nth(2).locator("b")).toHaveText(String(expected.restored * 2.5));
+  const labStatus = await page.locator("[data-lesson-lab-status]").textContent();
+  await expect(page.locator("[data-rm-status]")).toHaveText(labStatus);
+  if (expected.node) {
+    await expect(page.locator('#simulator [data-fs-node="' + (expected.store || "redis") + '"] [data-fs-detail]')).toHaveText(expected.node);
+  }
+  if (expected.other) await expect(page.locator('#simulator [data-fs-node="' + (expected.store === "memcached" ? "redis" : "memcached") + '"]')).toContainText("Not selected");
+}
+
+test("skill 29 RDB crash loses later writes and graceful restart saves everything", async ({ page }) => {
+  const sim = await openSkill29(page);
+  const control = name => page.locator('[data-lesson-lab-form] [name="' + name + '"]');
+  await expect(control("restartType")).toHaveValue("crash");
+  await control("restarted").check();
+  await control("persistence").selectOption("rdb");
+  await assertRestartViews(page, { survival: "2 writes lost (2/4 restored)", current: 2, restored: 2, node: "RDB crash: 2/4 restored" });
+  await expect(page.locator("[data-rm-status]")).toContainText("writes after the last snapshot are lost");
+  await expect(page.locator("[data-lesson-lab-status]")).toContainText("Crash: RDB restores only the last snapshot");
+
+  await control("restartType").selectOption("graceful");
+  await assertRestartViews(page, { survival: "All 4 writes restored", current: 4, restored: 4, node: "RDB: 4/4 restored" });
+  await expect(page.locator("[data-rm-status]")).toContainText("Graceful restart: Redis runs SAVE before shutting down");
+
+  await control("persistence").selectOption("aof");
+  await assertRestartViews(page, { survival: "All 4 writes restored", current: 4, restored: 4, node: "AOF: 4/4 restored" });
+  await control("restartType").selectOption("crash");
+  await assertRestartViews(page, { survival: "1 write lost (3/4 restored)", current: 3, restored: 3, node: "AOF crash: 3/4 restored" });
+  await expect(page.locator("[data-rm-status]")).toContainText("AOF with appendfsync everysec can lose about 1 second of writes");
+
+  await control("persistence").selectOption("off");
+  await assertRestartViews(page, { survival: "Empty", current: 0, restored: 0, node: "Empty: persistence off" });
+  await expect(page.locator("[data-rm-db]")).toHaveText("Yes");
+
+  const table = page.locator('[data-skill-diagram="redis-memcached-features"]');
+  await expect(table.locator("tr").filter({ has: page.getByText("Crash", { exact: true }) })).toContainText("later writes are lost");
+  await expect(table.locator("tr").filter({ has: page.getByText("Graceful restart", { exact: true }) })).toContainText("runs SAVE before shutting down");
+
+  for (const reset of [page.locator("[data-lesson-lab-reset]"), sim.locator("[data-fs-reset]")]) {
+    await sim.locator("[data-fs-step]").click();
+    await control("restarted").check();
+    await control("restartType").selectOption("graceful");
+    await control("persistence").selectOption("rdb");
+    await reset.click();
+    await expect(sim.locator(".fs-tick")).toHaveText("Request 0");
+    await expect(control("restarted")).not.toBeChecked();
+    await expect(control("restartType")).toHaveValue("crash");
+    await expect(control("persistence")).toHaveValue("rdb");
+    await assertRestartViews(page, { survival: "Not restarted", current: 4, restored: 2, node: "book:7 (RDB)", other: true });
+    await expect(page.locator("[data-rm-db]")).toHaveText("No (idle)");
+  }
 });
