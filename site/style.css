@@ -170,6 +170,11 @@ button:disabled { cursor: default; opacity: .58; }
 .page-title + p { max-width: 49rem; color: var(--muted); }
 .phase-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); align-items: start; gap: 1.12rem; margin-top: 1.3rem; }
 .phase-flow, .sidebar, .card-list, .quiz-list, .reader-content { display: grid; gap: 1.05rem; min-width: 0; }
+/* Keep the lesson column inside the viewport on narrow screens. Without an explicit
+   track the implicit auto column grows to the widest min-content child (the code
+   editor's longest line), which stretches the cover, headings and panels past the
+   screen edge. Wide content still scrolls inside its own container. */
+.reader-content { grid-template-columns: minmax(0, 1fr); }
 .panel > p:not(.source-links), .journey-card > p, .lesson p { max-width: 80ch; }
 .panel > :is(h2,h3,p,figure,form,dl,pre,ul) + :is(p,figure,form,dl,pre,ul) { margin-top: .62rem; }
 .lesson + .lesson { margin-top: 1.05rem; border-top: 1px solid var(--ink); padding-top: .98rem; }
