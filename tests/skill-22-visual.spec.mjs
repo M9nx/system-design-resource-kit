@@ -144,3 +144,13 @@ test("skill 22 explains HAProxy hash types and NGINX consistent hashing", async 
   await expect(page.locator('main a[href="https://docs.haproxy.org/3.2/configuration.html"]').first()).toBeVisible();
   await expect(page.locator('main a[href="https://nginx.org/en/docs/http/ngx_http_upstream_module.html"]').first()).toBeVisible();
 });
+
+test("skill 22 states the simultaneous-arrival assumption for least connections", async ({ page }) => {
+  await openSkill22(page);
+  await expect(page.locator("main")).toContainText("The 4 requests arrive together, before any finishes.");
+  await expect(page.locator("main")).toContainText("each finishes before the next arrives, all 4 would go to B");
+  await page.locator('[data-lesson-lab-form] [name="algorithm"]').selectOption("lc");
+  await expect(page.locator("[data-lb-alg-seq]")).toHaveText("B, B, A, B");
+  await expect(page.locator("[data-lesson-lab-status]")).toContainText("arrive together");
+  await expect(page.locator("[data-lb-alg-status]")).toContainText("arrive together");
+});
