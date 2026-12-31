@@ -92,8 +92,10 @@
       const total = Math.max(1, Number(form.elements.namedItem("total")?.valueAsNumber) || 500);
       const succeeded = Math.max(0, Number(form.elements.namedItem("succeeded")?.valueAsNumber) || 0);
       const fast = Math.max(0, Number(form.elements.namedItem("fast")?.valueAsNumber) || 0);
-      const successTarget = Number(form.elements.namedItem("successTarget")?.valueAsNumber) || 99;
-      const fastTarget = Number(form.elements.namedItem("fastTarget")?.valueAsNumber) || 95;
+      const successTargetRaw = Number(form.elements.namedItem("successTarget")?.valueAsNumber);
+      const successTarget = Number.isFinite(successTargetRaw) ? successTargetRaw : 99;
+      const fastTargetRaw = Number(form.elements.namedItem("fastTarget")?.valueAsNumber);
+      const fastTarget = Number.isFinite(fastTargetRaw) ? fastTargetRaw : 95;
       const res = globalThis.requirementsOutcome
         ? globalThis.requirementsOutcome(total, succeeded, fast, successTarget, fastTarget)
         : (fast > succeeded || succeeded > total ? null : {
