@@ -75,8 +75,10 @@
       '<text class="c4-arrow-label" x="704" y="144" text-anchor="middle">R/W</text>',
 
       // Mapping callouts inside boundary
-      '<text class="sd-note" x="254" y="256">Egress bandwidth sizes edge/network · Peak RPS sizes API compute · Daily uploads size storage (+ replicas &amp; indexes).</text>',
-      '<text class="sd-note" x="18" y="324">C4 Container view maps each back-of-the-envelope number to the component whose limit it tests (86,400 s/day, decimal units).</text>',
+      '<text class="sd-note" x="254" y="248">Egress bandwidth sizes edge/network · Peak RPS sizes API compute.</text>',
+      '<text class="sd-note" x="254" y="268">Daily uploads size storage (+ replicas &amp; indexes).</text>',
+      '<text class="sd-note" x="18" y="316">Each number maps to the component whose limit it tests.</text>',
+      '<text class="sd-note" x="18" y="336">86,400 s/day, decimal units.</text>',
       "</svg>"
     ].join("");
     return '<figure class="sd-figure" data-skill-diagram="c4-estimation-containers"><figcaption class="sd-caption"><span class="sd-kind">C4 Container</span> Bookstore catalog containers showing where traffic, bandwidth, and storage estimates apply</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
