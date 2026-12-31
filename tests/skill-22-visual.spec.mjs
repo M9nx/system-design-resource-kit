@@ -154,3 +154,16 @@ test("skill 22 states the simultaneous-arrival assumption for least connections"
   await expect(page.locator("[data-lesson-lab-status]")).toContainText("arrive together");
   await expect(page.locator("[data-lb-alg-status]")).toContainText("arrive together");
 });
+
+test("skill 22 labels consistent-hash ring positions as teaching values", async ({ page }) => {
+  await openSkill22(page);
+  await expect(page.locator("main")).toContainText("A=10, B=50 and C=80 are teaching values");
+  await page.locator('[data-lesson-lab-form] [name="algorithm"]').selectOption("chash");
+  for (const selector of ["[data-lesson-lab-status]", "[data-lb-alg-status]"]) {
+    await expect(page.locator(selector)).toContainText("Ring positions: A=10, B=50 (teaching values).");
+  }
+  await page.locator('[data-lesson-lab-form] [name="addC"]').check();
+  for (const selector of ["[data-lesson-lab-status]", "[data-lb-alg-status]"]) {
+    await expect(page.locator(selector)).toContainText("Ring positions: A=10, B=50, C=80 (teaching values).");
+  }
+});
