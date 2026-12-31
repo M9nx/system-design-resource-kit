@@ -136,3 +136,11 @@ test("skill 22 node text fits inside boxes at 1280px and 390px across extreme in
     }
   }
 });
+
+test("skill 22 explains HAProxy hash types and NGINX consistent hashing", async ({ page }) => {
+  await openSkill22(page);
+  await expect(page.locator("main")).toContainText("HAProxy balance source with the default hash-type map-based remaps many keys; with hash-type consistent only about 1/N move.");
+  await expect(page.locator("main")).toContainText("NGINX hash $key consistent (ketama)");
+  await expect(page.locator('main a[href="https://docs.haproxy.org/3.2/configuration.html"]').first()).toBeVisible();
+  await expect(page.locator('main a[href="https://nginx.org/en/docs/http/ngx_http_upstream_module.html"]').first()).toBeVisible();
+});
