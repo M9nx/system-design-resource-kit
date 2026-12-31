@@ -164,3 +164,14 @@ test("skill 11 node text fits inside boxes at 1280px and 390px across extreme in
     }
   }
 });
+
+test("skill 11 checklist and simulation agree when both targets are 0%", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#skills/11");
+  const form = page.locator("[data-lesson-lab-form]").first();
+  await form.locator('[name="successTarget"]').fill("0");
+  await form.locator('[name="fastTarget"]').fill("0");
+  await expect(page.locator("[data-req-sim-status]")).toContainText("Verdict: Passed all checks");
+  await expect(page.locator("[data-req-avail]")).toHaveText("98% (Passed)");
+  await expect(page.locator("[data-req-verdict]")).toHaveText("Passed all checks");
+});
