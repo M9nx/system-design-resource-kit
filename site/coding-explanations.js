@@ -165,6 +165,16 @@ const skillCodingExplanations = {
     "Checks that three copies cover all 600 calls.",
     "Checks that no API traffic produces no unserved inventory calls."
   ],
+  22: [
+    "Takes the routing algorithm, the zero-based request index, and active connection counts for A and B.",
+    "In least-connections mode, sends the request to B only when B has strictly fewer active connections than A.",
+    "In round-robin mode, alternates between A on even indexes and B on odd indexes.",
+    "Closes the routing helper.",
+    null,
+    "Checks that round robin sends request 0 to A even when A holds 2 active connections.",
+    "Checks that least connections prefers B when B has 0 active connections and A has 2.",
+    "Checks that a tie in active connections goes to A."
+  ],
   23: [
     "Takes the routing layer and the two request rates.",
     "Returns only the order rate when the balancer can split by path.",

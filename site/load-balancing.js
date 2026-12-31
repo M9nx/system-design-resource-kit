@@ -73,5 +73,86 @@ const loadBalancingLessons = {
       ["B is already out. The return threshold is 2 and B has 1 success. Where do new requests go in this lab?", ["Only to A", "Only to B", "A and B split them"], 0, "One success is below the return threshold, so B stays out.", "albHealth"]
     ],
     code: ["JavaScript", "Return true when the server still accepts new requests. It stays in while failures is below failureLimit. After it is out, it returns only once successes reaches successLimit.", "inRotation(3, 2, 1, 2) → false\ninRotation(1, 2, 0, 2) → true", "Check the failure count first. The success count matters only after removal.", "function inRotation(failures, failureLimit, successes, successLimit) {\n  if (failures < failureLimit) return true;\n  return successes >= successLimit;\n}\n\nconsole.assert(inRotation(3, 2, 1, 2) === false);\nconsole.assert(inRotation(1, 2, 0, 2) === true);\nconsole.assert(inRotation(3, 2, 2, 2) === true);", "albHealth"]
-  }
+  },
+  22: {
+  "artTile": 1,
+  "summary": "Compare round robin, least connections, weighted round robin, and hashing when request durations differ or servers join.",
+  "art": [
+    "A load balancer distributing requests across servers A, B, and C using rotation, active connection counts, or key hashing",
+    "Each algorithm chooses a target using different state: rotation order, open connections, weights, or a key hash."
+  ],
+  "heading": "Pick the algorithm that matches how work arrives",
+  "intro": "A load balancer chooses which backend server handles each HTTP request. Round robin is the default in NGINX and HAProxy and rotates through servers in order, per request, without looking at how long earlier requests take. Least connections sends the next request to the server with the fewest active connections, which helps when long connections sit alongside short ones. Hashing maps a client key such as a user ID or IP address to a predictable server; plain modulo hashing moves many keys when a server is added, while consistent hashing (such as NGINX ketama or Envoy ring hash and Maglev) keeps moves near 1/N.",
+  "terms": [
+    [
+      "Round robin",
+      "Rotates across servers in turn for each HTTP request (A, B, A, B), ignoring active connection counts or request duration."
+    ],
+    [
+      "Weighted round robin",
+      "Assigns a weight to each server so stronger hosts receive proportionally more requests. In NGINX, weights 3, 1, 1 split every 5 requests as 3 to A, 1 to B, and 1 to C."
+    ],
+    [
+      "Least connections",
+      "Picks the server with the fewest active connections (NGINX least_conn, HAProxy leastconn). Envoy least request with equal weights samples 2 random hosts and picks the one with fewer active requests."
+    ],
+    [
+      "Hashing and consistent hashing",
+      "Maps a request key to a server. NGINX ip_hash hashes the first three octets of IPv4, so clients behind one /24 NAT share a server. Plain modulo hash moves many keys when a server joins. HAProxy balance source with the default hash-type map-based remaps many keys; with hash-type consistent only about 1/N move. NGINX hash $key consistent (ketama) is another consistent option, and consistent hashing moves about 1/N of keys."
+    ]
+  ],
+  "example": [
+    "Route 4 requests across A and B when A holds 2 long connections",
+    [
+      "Server A already holds 2 long-running connections (5 s each in this teaching setup), while Server B has 0 active connections. Four short 20 ms HTTP requests arrive together, before any of them finishes.",
+      "Under round robin, the load balancer ignores active connections and sends the 4 requests in order: A, B, A, B. Server A receives 2 more requests even though it is already busy.",
+      "Under least connections, the load balancer checks active counts before each request. The 4 requests arrive together, before any finishes. Because A starts at 2 and B at 0, the first two requests go to B (bringing B to 2), and the remaining two split between A and B. If the 20 ms requests instead arrive one after another and each finishes before the next arrives, all 4 would go to B, because B still has 0 active connections and A still has 2.",
+      "Under key hashing, every request for user=7 maps to the same server while user=8 can map to another. In the lab, the consistent-hash ring positions A=10, B=50 and C=80 are teaching values. If you add Server C under plain modulo hashing, most keys remap; under consistent hashing (or Envoy Maglev with a 65537-slot table), only about 1/3 of keys move to C.",
+      "With weighted round robin (weights 3, 1, 1 across A, B, C), every 5 requests split 3 to A, 1 to B, and 1 to C."
+    ]
+  ],
+  "takeaway": [
+    "Match the routing rule to request length and server churn",
+    "Use round robin when servers are identical and requests finish in similar times. Switch to least connections (or Envoy's two-choice least request) when some connections stay open much longer than others. Reach for consistent hashing only when locality helps, and remember that plain modulo hashing or ip_hash remaps most clients when capacity changes—and ip_hash groups an entire IPv4 /24 behind one NAT onto a single server."
+  ],
+  "refs": [
+    "nginxHttp",
+    "f5NginxLb",
+    "envoyLb",
+    "haproxyConfig",
+    "nginxUpstream"
+  ],
+  "quiz": [
+    [
+      "Server A has 2 active connections and Server B has 0. Under NGINX least_conn, which server gets the next request?",
+      [
+        "Server A",
+        "Server B",
+        "Alternates regardless of active connections"
+      ],
+      1,
+      "Least connections picks the server with the fewest active connections, so B gets the next request.",
+      "nginxHttp"
+    ],
+    [
+      "In Envoy least request with equal weights, how does the load balancer choose a host?",
+      [
+        "Scans every host in the cluster on every request",
+        "Samples 2 random hosts and picks the one with fewer active requests",
+        "Hashes the first three octets of the client IPv4 address"
+      ],
+      1,
+      "Envoy least request with equal weights picks 2 random hosts and uses the one with fewer active requests.",
+      "envoyLb"
+    ]
+  ],
+  "code": [
+    "JavaScript",
+    "Return 'A' or 'B' for the next request. For 'rr', send even-indexed requests (0, 2, ...) to 'A' and odd to 'B'. For 'lc', pick the server with fewer active connections (ties go to 'A').",
+    "pickServer('rr', 0, 2, 0) → 'A'\npickServer('lc', 0, 2, 0) → 'B'\npickServer('lc', 1, 1, 1) → 'A'",
+    "Check the algorithm first. Round robin uses only the request index; least connections compares activeA and activeB.",
+    "function pickServer(algorithm, index, activeA, activeB) {\n  if (algorithm === 'lc') return activeB < activeA ? 'B' : 'A';\n  return index % 2 === 0 ? 'A' : 'B';\n}\n\nconsole.assert(pickServer('rr', 0, 2, 0) === 'A');\nconsole.assert(pickServer('lc', 0, 2, 0) === 'B');\nconsole.assert(pickServer('lc', 1, 1, 1) === 'A');",
+    "nginxHttp"
+  ]
+}
 };
