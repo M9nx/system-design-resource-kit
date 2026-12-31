@@ -99,6 +99,48 @@
     return '<figure class="sd-figure" data-skill-diagram="charts-latency-throughput"><figcaption class="sd-caption"><span class="sd-kind">Charts</span> Throughput ceiling and p50 / p95 latency under increasing load</figcaption><div class="sd-scroll">' + svg + "</div></figure>";
   }
 
+  function dynamicDiagram() {
+    const id = "lt6-dynamic";
+    const W = 960, H = 470;
+    const lanes = [
+      ["Client", "[Person]", 112, "is-client"],
+      ["Queue", "[Waiting time]", 356, "is-balancer"],
+      ["Worker", "[1 of 3 workers]", 600, "is-api"],
+      ["Database", "[Shared store]", 844, "is-inventory"]
+    ];
+    const p = ['<rect class="sd-bg" x="0" y="0" width="' + W + '" height="' + H + '"/>'];
+    lanes.forEach(([label, type, cx, kind]) => {
+      p.push('<line class="sd-life" x1="' + cx + '" y1="80" x2="' + cx + '" y2="374"/>');
+      p.push('<g data-diagram-box><rect class="sd-head-shadow" x="' + (Number(cx) - 84) + '" y="22" width="176" height="62" rx="4"/>' +
+        '<rect class="sd-head ' + kind + '" x="' + (Number(cx) - 88) + '" y="18" width="176" height="62" rx="4"/>' +
+        '<text class="sd-head-label" x="' + cx + '" y="44" text-anchor="middle">' + esc(label) + '</text>' +
+        '<text class="c4-type" x="' + cx + '" y="66" text-anchor="middle">' + esc(type) + '</text></g>');
+    });
+    const messages = [
+      [130, 0, 1, "1. Send request", false],
+      [184, 1, 2, "2. wait 0–300 ms", false],
+      [238, 2, 3, "3. service 100 ms", false],
+      [292, 3, 2, "4. Database result", true],
+      [346, 2, 0, "5. Reply", true]
+    ];
+    messages.forEach(([y, from, to, label, reply]) => {
+      const x1 = Number(lanes[Number(from)][2]);
+      const x2 = Number(lanes[Number(to)][2]);
+      const dir = x2 > x1 ? 1 : -1;
+      p.push('<line class="sd-msg' + (reply ? " is-reply" : "") + '" x1="' + x1 + '" y1="' + y + '" x2="' + (x2 - dir * 3) + '" y2="' + y + '" marker-end="url(#' + id + '-arr)"/>');
+      p.push('<text class="sd-msg-label" x="' + ((x1 + x2) / 2) + '" y="' + (Number(y) - 10) + '" text-anchor="middle">' + esc(label) + '</text>');
+    });
+    p.push('<text class="sd-note" x="480" y="406" text-anchor="middle">Latency = wait + service: 0 + 100 = 100 ms for the first 3 requests; 300 + 100 = 400 ms for the last 3.</text>');
+    p.push('<text class="sd-note" x="480" y="430" text-anchor="middle">12 requests arrive together for 3 workers. Database work is part of the 100 ms service time.</text>');
+    p.push('<text class="sd-note" x="480" y="454" text-anchor="middle">End-to-end latency may also include the network.</text>');
+    return '<figure class="sd-figure" data-skill-diagram="' + id + '">' +
+      '<figcaption class="sd-caption"><span class="sd-kind">C4 dynamic</span> One request through the queue, a worker and the database</figcaption>' +
+      '<div class="sd-scroll"><svg class="sd-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-labelledby="' + id + '-title ' + id + '-desc">' +
+      '<title id="' + id + '-title">C4 dynamic view of one request from the client to the queue, a worker and the database</title>' +
+      '<desc id="' + id + '-desc">1. The client sends a request to the queue. 2. The request waits 0 to 300 ms for one of 3 workers. 3. The worker queries the database as part of 100 ms service. 4. The database returns the result to the worker. 5. The worker replies to the client.</desc>' +
+      arrowDefs(id) + p.join("") + '</svg></div></figure>';
+  }
+
   const COLUMNS = [
     { id: "clients", label: "Clients", nodeX: 16, nodeWidth: 190 },
     { id: "queue", label: "Queue", nodeX: 256, nodeWidth: 190 },
@@ -212,7 +254,7 @@
     if (row !== 6 || !root) return;
     const walkthrough = root.querySelector("#walkthrough");
     if (walkthrough && !walkthrough.querySelector("[data-skill-diagram]")) {
-      walkthrough.insertAdjacentHTML("beforeend", requestFlowDiagram() + curvesDiagram());
+      walkthrough.insertAdjacentHTML("beforeend", dynamicDiagram() + requestFlowDiagram() + curvesDiagram());
     }
     const section = root.querySelector("#simulator");
     const output = section?.querySelector("[data-lesson-lab-output]");
